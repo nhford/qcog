@@ -1033,7 +1033,10 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
 
   check(cudaMemset(device_changed_, 0, sizeof(int)));
   if (gate_capacity_) {
-    check(cudaMemset(device_owning_pattern_, 0x7f,
+    // claim_pattern treats INT_MAX as the unclaimed sentinel.  Since INT_MAX
+    // is all 1 bits, reset with 0xff; 0x7f would produce 0x7f7f7f7f and make
+    // the first claim attempt an out-of-bounds is_selected[previous_owner].
+    check(cudaMemset(device_owning_pattern_, 0xff,
                      gate_capacity_ * sizeof(int)));
     check(cudaMemset(device_is_selected_, 0,
                      gate_capacity_ * sizeof(int)));
