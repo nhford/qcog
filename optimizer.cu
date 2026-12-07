@@ -2,6 +2,7 @@
 #include "optimizer.h"
 
 #include <climits>
+#include <cmath>
 #include <random>
 #include <stdexcept>
 #include <unordered_map>
@@ -41,10 +42,12 @@ CudaOptimizer::~CudaOptimizer() {
 void CudaOptimizer::setup(const Circuit &host) {
   if (ready_)
     throw std::logic_error("Optimizer already set up");
-  if (host.num_gates) {
+  if (host.bytes()) {
     check(cudaMalloc(&device_storage_, host.bytes()));
     check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
                      cudaMemcpyHostToDevice));
+  }
+  if (host.num_gates) {
     /* need to initialize owning pattern to MAX value*/
     check(cudaMalloc(&device_owning_pattern_, host.num_gates * sizeof(int)));
 
@@ -726,6 +729,9 @@ __global__ void not_propagation(int N, int num_qubits, CircuitView &circuit) {
   /* ensure only one thread is launched */
 
   /* need to maintain two bits per qubit: carry of X, Z */
+  for (int qubit = 0; qubit < num_qubits; ++qubit)
+    circuit.xz_carry[qubit] = NO_CARRY;
+
   for (int idx = 0; idx < N; idx++) {
     GATE gate = circuit.gate_type[idx];
     if (gate == GATE::TOMBSTONE) {
@@ -754,7 +760,7 @@ __global__ void not_propagation(int N, int num_qubits, CircuitView &circuit) {
       }
       /* spend Z carry on RZ gate */
       if (circuit.xz_carry[q0] & Z_CARRY) {
-        circuit.angle_pi[0][idx] = (circuit.angle_pi[0][idx] + 1) % 2;
+        circuit.angle_pi[0][idx] = fmodf(circuit.angle_pi[0][idx] + 1, 2.0f);
         circuit.xz_carry[q0] = 0;
       }
     } else { // GATE::CNOT
@@ -939,7 +945,7 @@ void CudaOptimizer::copy_to_host(Circuit &host) const {
     throw std::logic_error("Call setup before copying results");
   if (host.num_gates != num_gates_ || host.num_qubits != num_qubits_)
     throw std::invalid_argument("Host circuit dimensions differ from device");
-  if (num_gates_)
+  if (host.bytes())
     check(cudaMemcpy(host.storage.get(), device_storage_, host.bytes(),
                      cudaMemcpyDeviceToHost));
 }

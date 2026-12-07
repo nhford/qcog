@@ -22,19 +22,23 @@ serve-site:
 	bundle exec jekyll serve
 
 CXX ?= c++
-.PHONY: test test-gpu test-all test-commutation
+.PHONY: test test-gpu test-all test-commutation test-phase-merge
 test: tests/qasm_test
 	./tests/qasm_test benchmarks/small/tof_*.qasm benchmarks/small/vqe_4.qasm
 
 tests/qasm_test: tests/qasm_test.cpp circuit.cpp qasm.cpp circuit.h qasm.h
 	$(CXX) -std=c++17 -Wall -Wextra -I. circuit.cpp qasm.cpp tests/qasm_test.cpp -o $@
 
-test-gpu: tests/gpu_test tests/commutation_test
+test-gpu: tests/gpu_test tests/commutation_test tests/phase_merge_test
 	./tests/gpu_test benchmarks/hadamard/*.qasm
 	./tests/commutation_test
+	./tests/phase_merge_test
 
 test-commutation: tests/commutation_test
 	./tests/commutation_test
+
+test-phase-merge: tests/phase_merge_test
+	./tests/phase_merge_test
 
 test-all: test test-gpu
 
@@ -43,3 +47,6 @@ tests/gpu_test: tests/gpu_test.cu circuit.cpp qasm.cpp optimizer.cu circuit.h qa
 
 tests/commutation_test: tests/commutation_test.cu circuit.cpp qasm.cpp optimizer.cu circuit.h qasm.h optimizer.h
 	$(NVCC) -ccbin $(NVCC_HOST_COMPILER) $(NVCCFLAGS) -I. circuit.cpp qasm.cpp tests/commutation_test.cu -o $@
+
+tests/phase_merge_test: tests/phase_merge_test.cu circuit.cpp qasm.cpp optimizer.cu circuit.h qasm.h optimizer.h
+	$(NVCC) -ccbin $(NVCC_HOST_COMPILER) $(NVCCFLAGS) -I. circuit.cpp qasm.cpp tests/phase_merge_test.cu -o $@
