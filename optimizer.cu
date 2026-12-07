@@ -595,69 +595,84 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
   }
 }
 
-/**
- * @brief Removes tombstones and physically compacts gates in struct of arrays
- * @pre relink has already been run; tombstones are logically skipped, TODO:
- * could remove this assumption
- */
-__global__ void compact(int N, int num_qubits, CircuitView &circuit) {
-  /** walk the length of the gates, if encounter tombstone, then physically move
-   */
-  int fill_gate_idx = 0;
-  int src_gate_idx = 1;
+/** @brief Translate gate index using the map built before compaction. */
+static __device__ inline int remap_compacted_index(int old_idx, int N,
+                                                   const int *old_to_new) {
+  if (old_idx < 0 || old_idx >= N)
+    return -1; // sentinel value for tombstone
+  return old_to_new[old_idx];
+}
 
-  while (fill_gate_idx < N && src_gate_idx < N) {
-    /* only need to compact if encounter tombstone */
-    if (circuit.gate_type[fill_gate_idx] == GATE::TOMBSTONE) {
-      while (src_gate_idx < N &&
-             circuit.gate_type[src_gate_idx] == GATE::TOMBSTONE) {
-        src_gate_idx++
-      }
-      /* no more compaction needed */
-      if (src_gate_idx == N) {
-        return;
-      }
-      /** @post src_gate_idx is the next non-tombstone gate */
+/** @brief Move one live gate to the next compacted slot */
+static __device__ inline void compact_one_gate(int src, int &dst,
+                                               CircuitView &circuit) {
+  if (circuit.gate_type[src] == GATE::TOMBSTONE)
+    return;
 
-      /** TODO: make this an inline device helper */
-      /* move the next non-tombstone gate into this place */
-      circuit.gate_type[fill_gate_idx] = circuit.gate_type[src_gate_idx];
-      circuit.angle_pi[0][fill_gate_idx] = circuit.angle_pi[0][src_gate_idx];
-      circuit.angle_pi[1][fill_gate_idx] = circuit.angle_pi[1][src_gate_idx];
-      circuit.qubit_0[fill_gate_idx] = circuit.qubit_0[src_gate_idx];
-      circuit.qubit_1[fill_gate_idx] = circuit.qubit_1[src_gate_idx];
-      circuit.next_idx[0][fill_gate_idx] = circuit.next_idx[0][src_gate_idx];
-      circuit.next_idx[1][fill_gate_idx] = circuit.next_idx[1][src_gate_idx];
-      circuit.prev_idx[0][fill_gate_idx] = circuit.prev_idx[0][src_gate_idx];
-      circuit.prev_idx[1][fill_gate_idx] = circuit.prev_idx[1][src_gate_idx];
-
-      /* update pointers to this gate */
-      int prev_0_idx = circuit.prev_idx[0][fill_gate_idx];
-      int prev_1_idx = circuit.prev_idx[1][fill_gate_idx];
-      int next_0_idx = circuit.next_idx[0][fill_gate_idx];
-      int next_1_idx = circuit.next_idx[1][fill_gate_idx];
-      /** TODO: tricky CX cases of qubit 0/1 numbering */
-      if (prev_0_idx >= 0) {
-        circuit.next_idx[0][prev_0_idx] = fill_gate_idx;
-      }
-      if (prev_1_idx >= 0) {
-        circuit.next_idx[0][prev_1_idx] = fill_gate_idx;
-      }
-      if (next_0_idx >= 0) {
-        circuit.prev_idx[0][next_0_idx] = fill_gate_idx;
-      }
-      if (next_1_idx >= 0) {
-        circuit.prev_idx[0][next_1_idx] = fill_gate_idx;
-      }
-
-      /* I believe no need to mark the */
-      circuit.gate_type[src_gate_idx] = GATE::TOMBSTONE;
-
-      /* advance the pointer of src_gate_idx */
-      src_gate_idx++;
+  if (dst != src) {
+    circuit.gate_type[dst] = circuit.gate_type[src];
+    circuit.angle_pi[0][dst] = circuit.angle_pi[0][src];
+    circuit.angle_pi[1][dst] = circuit.angle_pi[1][src];
+    circuit.qubit_0[dst] = circuit.qubit_0[src];
+    circuit.qubit_1[dst] = circuit.qubit_1[src];
+    for (int operand = 0; operand < 2; ++operand) {
+      circuit.prev_idx[operand][dst] = circuit.prev_idx[operand][src];
+      circuit.next_idx[operand][dst] = circuit.next_idx[operand][src];
     }
-    fill_gate_idx++;
   }
+  ++dst;
+}
+
+/**
+ * @brief Remove tombstones by stably packing live gates at the front.
+ * @pre relink has run, so live-gate links and wire starts skip tombstones.
+ * The arrays retain their original capacity; the unused tail is tombstoned.
+ */
+__global__ void compact(int N, int num_qubits, CircuitView &circuit,
+                        int *old_to_new) {
+  // This implementation is deliberately serial
+  if (blockIdx.x != 0 || threadIdx.x != 0)
+    return;
+
+  // Build the old-to-new map: Tombstones <-- -1; live gates map to
+  // their stable positions in the compacted prefix.
+  int num_live = 0;
+  for (int idx = 0; idx < N; ++idx) {
+    if (circuit.gate_type[idx] == GATE::TOMBSTONE) {
+      old_to_new[idx] = -1;
+    } else {
+      old_to_new[idx] = num_live++;
+    }
+  }
+
+  // Avoid touching the circuit when it is already compacted.
+  if (num_live == N)
+    return;
+
+  // Remap wire starts and live-gate links
+  for (int qubit = 0; qubit < num_qubits; ++qubit)
+    circuit.qstart_indices[qubit] =
+        remap_compacted_index(circuit.qstart_indices[qubit], N, old_to_new);
+
+  for (int idx = 0; idx < N; ++idx) {
+    if (circuit.gate_type[idx] == GATE::TOMBSTONE)
+      continue;
+    for (int operand = 0; operand < 2; ++operand) {
+      circuit.prev_idx[operand][idx] =
+          remap_compacted_index(circuit.prev_idx[operand][idx], N, old_to_new);
+      circuit.next_idx[operand][idx] =
+          remap_compacted_index(circuit.next_idx[operand][idx], N, old_to_new);
+    }
+  }
+
+  // Stable in-place compaction
+  int dst = 0;
+  for (int src = 0; src < N; ++src)
+    compact_one_gate(src, dst, circuit);
+
+  // unused tail is tombstoned
+  for (int idx = dst; idx < N; ++idx)
+    circuit.gate_type[idx] = GATE::TOMBSTONE;
 }
 
 /**
@@ -773,12 +788,15 @@ void CudaOptimizer::optimize() {
                                      device_is_selected_, next_idx);
   check(cudaGetLastError());
 
+  not_propagation<<<1, 1>>>(num_gates_, num_qubits_, *device_gates_);
+  check(cudaGetLastError());
+
   int qubitBlocks = (num_qubits_ + _num_threads - 1) / _num_threads;
   relink<<<qubitBlocks, _num_threads>>>(num_gates_, num_qubits_,
                                         *device_gates_);
 
-  // launch only one thread
-  not_propagation<<<1, 1>>>(*device_gates_);
+  // The scratch array is no longer needed and can hold compact's index map.
+  compact<<<1, 1>>>(num_gates_, num_qubits_, *device_gates_, next_idx);
 
   check(cudaGetLastError());
 
