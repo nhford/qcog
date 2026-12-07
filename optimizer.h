@@ -50,9 +50,6 @@ public:
 private:
   void setup(const Circuit &host);
   void optimize();
-  // Returns flattened gate indices and group offsets (including the end
-  // offset).
-  std::pair<std::vector<int>, std::vector<int>> label_rz(Circuit &host);
   void copy_to_host(Circuit &host) const;
 
 private:
