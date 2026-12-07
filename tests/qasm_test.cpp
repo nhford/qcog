@@ -23,13 +23,20 @@ int main(int argc, char **argv) {
   assert(c.gates.qtail_indices == c.gates.qstart_indices + c.num_qubits);
   assert(reinterpret_cast<unsigned char *>(c.gates.xz_carry + c.num_qubits) ==
          c.storage.get() + c.bytes());
+  for (int q = 0; q < c.num_qubits; ++q) {
+    assert(c.gates.xz_carry[q] == NO);
+  }
+  const CARRY carries[] = {X, Z, XZ};
+  for (int q = 0; q < c.num_qubits; ++q)
+    c.gates.xz_carry[q] = carries[q];
 
   // A copied storage block must rebuild its view with rebased start pointers.
   Circuit storage_copy(c.num_gates, c.num_qubits);
   std::memcpy(storage_copy.storage.get(), c.storage.get(), c.bytes());
   for (int q = 0; q < c.num_qubits; ++q)
     assert(storage_copy.gates.qstart_indices[q] == c.gates.qstart_indices[q] &&
-           storage_copy.gates.qtail_indices[q] == c.gates.qtail_indices[q]);
+           storage_copy.gates.qtail_indices[q] == c.gates.qtail_indices[q] &&
+           storage_copy.gates.xz_carry[q] == c.gates.xz_carry[q]);
 
   std::istringstream unused_wires("qreg q[3];\ncx q[1],q[0];\n");
   Circuit sparse = read_circuit(unused_wires);

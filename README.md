@@ -10,12 +10,13 @@ different supported compiler.
 The optimizer exposes a single `CudaOptimizer::light_pass(circuit)` call. It
 uploads the circuit once, runs the Light routine sequence
 `1, 3, 2, 3, 1, 2, 4, 3, 2` to a fixed point while keeping circuit state on the
-GPU, then copies the result back once. It prints per-round, per-stage gate
-counts, whether the stage changed the circuit, and CUDA-event elapsed time to
-stderr; pass `false` as the second argument to suppress printing while still
-receiving a `LightPassReport`. Routine 4 is currently recorded as a no-op.
-The project-specific NOT propagation pass is reported separately after each
-sequence.
+GPU between stages, then copies the final result back. Routine 4 copies a
+snapshot to the host to compute parity labels before merging on the GPU. It
+prints per-round, per-stage gate counts, whether the stage changed the circuit,
+and elapsed time to stderr; pass `false` as the second argument to suppress
+printing while still receiving a `LightPassReport`. Routine 4 groups Rz gates by randomized
+affine-parity labels and merges repeated groups on the GPU. The project-specific
+NOT propagation pass is reported separately before each sequence.
 
 Internally, the lifecycle is:
 
@@ -24,8 +25,9 @@ Internally, the lifecycle is:
 2. `CudaOptimizer::setup` allocates device storage, uploads the arrays, and
    constructs a `CircuitView` using device addresses.
 3. Each numbered stage matches and applies only its corresponding rules,
-   relinks the per-wire lists, and compacts tombstones. Routine 4 is a
-   placeholder until phase-polynomial optimization is added.
+   relinks the per-wire lists, and compacts tombstones. Routine 4 labels
+   repeated phase parities on the host, merges their rotations on the GPU,
+   then relinks and compacts.
 4. The optimizer repeats the sequence while any numbered stage or NOT
    propagation changes the circuit, then retrieves the arrays for
    `write_circuit`.

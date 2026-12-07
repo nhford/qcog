@@ -1,18 +1,46 @@
 #include "circuit.h"
 #include "optimizer.h"
+#include <chrono>
 #include <climits>
+#include <cstdint>
 #include <cuda/std/utility>
 #include <cuda_runtime.h>
+#include <functional>
 #include <iomanip>
 #include <iostream>
+#include <random>
 #include <stdexcept>
+#include <unordered_map>
 #include <thrust/device_ptr.h>
+#include <thrust/device_vector.h>
 #include <thrust/fill.h>
 
 static void check(cudaError_t status) {
   if (status != cudaSuccess)
     throw std::runtime_error(cudaGetErrorString(status));
 }
+
+struct ParityLabel {
+  uint64_t high;
+  uint64_t low;
+
+  bool operator==(const ParityLabel &other) const {
+    return high == other.high && low == other.low;
+  }
+};
+
+static ParityLabel operator^(ParityLabel left, ParityLabel right) {
+  return {left.high ^ right.high, left.low ^ right.low};
+}
+
+struct ParityLabelHash {
+  std::size_t operator()(const ParityLabel &label) const {
+    const std::size_t h1 = std::hash<uint64_t>{}(label.high);
+    const std::size_t h2 = std::hash<uint64_t>{}(label.low);
+    return h1 ^ (h2 + static_cast<std::size_t>(0x9e3779b9) + (h1 << 6) +
+                 (h1 >> 2));
+  }
+};
 
 CudaOptimizer::CudaOptimizer(int num_threads) : _num_threads(num_threads) {
   if (num_threads <= 0)
@@ -868,17 +896,137 @@ __global__ void not_propagation(int N, int gate_capacity, int num_qubits,
   }
 }
 
-void CudaOptimizer::run_sequence_stage(int round, int stage,
+/** @brief Merge Rz gates grouped by their affine parity label. */
+__global__ void rz_merge(int num_groups, CircuitView *device_gates,
+                         const int *gate_indices,
+                         const int *group_offsets) {
+  const int group = blockDim.x * blockIdx.x + threadIdx.x;
+  if (group >= num_groups)
+    return;
+
+  const int begin = group_offsets[group];
+  const int end = group_offsets[group + 1];
+  if (end - begin < 2)
+    return;
+
+  const int first_gate = gate_indices[begin];
+  float angle_pi = device_gates->angle_pi[0][first_gate];
+  float angle_remainder = device_gates->angle_pi[1][first_gate];
+  for (int pos = begin + 1; pos < end; ++pos) {
+    const int gate = gate_indices[pos];
+    angle_pi += device_gates->angle_pi[0][gate];
+    angle_remainder += device_gates->angle_pi[1][gate];
+    device_gates->gate_type[gate] = GATE::TOMBSTONE;
+  }
+  device_gates->angle_pi[0][first_gate] = angle_pi;
+  device_gates->angle_pi[1][first_gate] = angle_remainder;
+}
+
+std::pair<std::vector<int>, std::vector<int>>
+CudaOptimizer::label_rz(const Circuit &circuit) {
+  std::unordered_map<ParityLabel, std::vector<int>, ParityLabelHash> groups;
+  std::vector<ParityLabel> wire_labels(circuit.num_qubits);
+  std::mt19937_64 generator(std::random_device{}());
+  auto random_label = [&generator]() {
+    return ParityLabel{generator(), generator()};
+  };
+  for (ParityLabel &label : wire_labels)
+    label = random_label();
+
+  for (int gate = 0; gate < circuit.num_gates; ++gate) {
+    switch (circuit.gates.gate_type[gate]) {
+    case GATE::TOMBSTONE:
+      break;
+    case GATE::CNOT: {
+      const int control = circuit.gates.qubit_0[gate];
+      const int target = circuit.gates.qubit_1[gate];
+      wire_labels[target] = wire_labels[target] ^ wire_labels[control];
+      break;
+    }
+    case GATE::HADAMARD: {
+      const int qubit = circuit.gates.qubit_0[gate];
+      wire_labels[qubit] = random_label();
+      break;
+    }
+    case GATE::RZ: {
+      const int qubit = circuit.gates.qubit_0[gate];
+      groups[wire_labels[qubit]].push_back(gate);
+      break;
+    }
+    case GATE::NOT:
+      // light_pass propagates NOT gates to the output before routine 4.
+      break;
+    }
+  }
+
+  std::vector<int> gate_indices;
+  std::vector<int> group_offsets{0};
+  std::size_t merged_gate_count = 0;
+  std::size_t merge_group_count = 0;
+  for (const auto &entry : groups) {
+    if (entry.second.size() > 1) {
+      merged_gate_count += entry.second.size();
+      ++merge_group_count;
+    }
+  }
+  gate_indices.reserve(merged_gate_count);
+  group_offsets.reserve(merge_group_count + 1);
+  for (const auto &entry : groups) {
+    if (entry.second.size() <= 1)
+      continue;
+    gate_indices.insert(gate_indices.end(), entry.second.begin(),
+                        entry.second.end());
+    group_offsets.push_back(static_cast<int>(gate_indices.size()));
+  }
+  return {std::move(gate_indices), std::move(group_offsets)};
+}
+
+void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
                                        LightPassReport &report) {
   LightPassStageStats stats;
   stats.round = round;
   stats.stage = stage;
   stats.gates_before = num_gates_;
 
-  // Routine 4 is intentionally a placeholder until its phase-polynomial
-  // optimizer is implemented. Keep it in the report and sequence.
+  // Routine 4 groups rotations by the parity function they act on, then
+  // merges each repeated group. X propagation runs before each sequence, so
+  // NOT gates are terminal and do not affect these linear parity labels.
   if (stage == 4) {
+    const auto started = std::chrono::steady_clock::now();
+    copy_to_host(host);
+    auto [gate_indices, group_offsets] = label_rz(host);
+    const int num_groups = static_cast<int>(group_offsets.size()) - 1;
+
+    if (num_groups > 0) {
+      thrust::device_vector<int> device_gate_indices(gate_indices.begin(),
+                                                      gate_indices.end());
+      thrust::device_vector<int> device_group_offsets(group_offsets.begin(),
+                                                       group_offsets.end());
+      const int blocks = (num_groups + _num_threads - 1) / _num_threads;
+      rz_merge<<<blocks, _num_threads>>>(
+          num_groups, device_gates_,
+          thrust::raw_pointer_cast(device_gate_indices.data()),
+          thrust::raw_pointer_cast(device_group_offsets.data()));
+      check(cudaGetLastError());
+
+      if (num_qubits_) {
+        const int qubit_blocks = (num_qubits_ + _num_threads - 1) / _num_threads;
+        relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
+                                               *device_gates_);
+        check(cudaGetLastError());
+      }
+      compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
+                        device_num_gates_);
+      check(cudaGetLastError());
+      check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
+                       cudaMemcpyDeviceToHost));
+      stats.changed = true;
+    }
+
     stats.gates_after = num_gates_;
+    stats.elapsed_ms = std::chrono::duration<float, std::milli>(
+                           std::chrono::steady_clock::now() - started)
+                           .count();
     report.stages.push_back(stats);
     return;
   }
@@ -987,9 +1135,9 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
   do {
     ++report.rounds;
     const std::size_t first_stage = report.stages.size();
-    for (int stage : sequence)
-      run_sequence_stage(report.rounds, stage, report);
     run_not_propagation(report.rounds, report);
+    for (int stage : sequence)
+      run_sequence_stage(report.rounds, stage, circuit, report);
     round_changed = false;
     for (std::size_t i = first_stage; i < report.stages.size(); ++i)
       round_changed = round_changed || report.stages[i].changed;
@@ -1006,7 +1154,7 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
       else
         std::cerr << "  round " << stage.round << " routine " << stage.stage;
       if (stage.stage == 4)
-        std::cerr << " (no-op placeholder)";
+        std::cerr << " (Rz phase merge)";
       std::cerr << ": gates " << stage.gates_before << " -> "
                 << stage.gates_after << " ("
                 << (stage.gates_after - stage.gates_before >= 0 ? "+" : "")

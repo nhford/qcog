@@ -1,6 +1,7 @@
 #pragma once
 #include "circuit.h"
 
+#include <utility>
 #include <vector>
 
 enum Pattern {
@@ -16,7 +17,7 @@ enum Pattern {
 
 struct LightPassStageStats {
   int round = 0;
-  int stage = 0; // Nam routine number; routine 4 is currently a no-op.
+  int stage = 0; // Nam routine number; 0 labels project-specific NOT propagation.
   int gates_before = 0;
   int gates_after = 0;
   bool changed = false;
@@ -38,10 +39,15 @@ public:
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
   LightPassReport light_pass(Circuit &circuit, bool print_stats = true);
+  // Returns flattened gate indices and group offsets (including the end
+  // offset). Singleton RZ groups are omitted.
+  static std::pair<std::vector<int>, std::vector<int>>
+  label_rz(const Circuit &circuit);
 
 private:
   void setup(const Circuit &host);
-  void run_sequence_stage(int round, int stage, LightPassReport &report);
+  void run_sequence_stage(int round, int stage, Circuit &host,
+                          LightPassReport &report);
   void run_not_propagation(int round, LightPassReport &report);
   void copy_to_host(Circuit &host) const;
 
