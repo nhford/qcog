@@ -6,7 +6,7 @@
 std::size_t Circuit::bytes() const {
   return static_cast<std::size_t>(num_gates) *
          (sizeof(GATE) + 2 * sizeof(float) + 6 * sizeof(int)) +
-         static_cast<std::size_t>(num_qubits) * sizeof(int);
+         static_cast<std::size_t>(num_qubits) * (sizeof(int) + sizeof(char));
 }
 
 Circuit::Circuit(int gate_count, int qubit_count)
@@ -15,8 +15,10 @@ Circuit::Circuit(int gate_count, int qubit_count)
                   ? new unsigned char[bytes()]
                   : throw std::invalid_argument("Negative circuit dimensions")), gates{} {
   gates = circuit_view(storage.get(), gate_count, qubit_count);
-  if (num_qubits)
+  if (num_qubits) {
     std::fill_n(gates.qstart_indices, num_qubits, -1);
+    std::fill_n(gates.xz_carry, num_qubits, NO_CARRY);
+  }
 }
 
 CircuitView circuit_view(unsigned char *storage, int count, int qubit_count) {
@@ -40,5 +42,7 @@ CircuitView circuit_view(unsigned char *storage, int count, int qubit_count) {
     cursor += sizeof(int) * static_cast<std::size_t>(count);
   }
   gates.qstart_indices = reinterpret_cast<int *>(cursor);
+  cursor += sizeof(int) * static_cast<std::size_t>(qubit_count);
+  gates.xz_carry = reinterpret_cast<char *>(cursor);
   return gates;
 }

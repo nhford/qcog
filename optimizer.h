@@ -1,5 +1,7 @@
 #pragma once
 #include "circuit.h"
+#include <utility>
+#include <vector>
 
 enum Pattern {
   NONE = 0,
@@ -23,6 +25,8 @@ public:
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
   void setup(const Circuit &host);
   void optimize();
+  // Returns flattened gate indices and group offsets (including the end offset).
+  std::pair<std::vector<int>, std::vector<int>> label_rz(Circuit &host);
   void copy_to_host(Circuit &host) const;
 
 private:

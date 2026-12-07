@@ -1,10 +1,19 @@
 #include "circuit.h"
 #include "optimizer.h"
+
 #include <climits>
+#include <cmath>
+#include <random>
+#include <stdexcept>
+#include <unordered_map>
+#include <vector>
+
+#include <boost/multiprecision/cpp_int.hpp>
+
 #include <cuda/std/utility>
 #include <cuda_runtime.h>
-#include <stdexcept>
 #include <thrust/device_ptr.h>
+#include <thrust/device_vector.h>
 #include <thrust/fill.h>
 
 static void check(cudaError_t status) {
@@ -33,10 +42,12 @@ CudaOptimizer::~CudaOptimizer() {
 void CudaOptimizer::setup(const Circuit &host) {
   if (ready_)
     throw std::logic_error("Optimizer already set up");
-  if (host.num_gates) {
+  if (host.bytes()) {
     check(cudaMalloc(&device_storage_, host.bytes()));
     check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
                      cudaMemcpyHostToDevice));
+  }
+  if (host.num_gates) {
     /* need to initialize owning pattern to MAX value*/
     check(cudaMalloc(&device_owning_pattern_, host.num_gates * sizeof(int)));
 
@@ -718,6 +729,9 @@ __global__ void not_propagation(int N, int num_qubits, CircuitView &circuit) {
   /* ensure only one thread is launched */
 
   /* need to maintain two bits per qubit: carry of X, Z */
+  for (int qubit = 0; qubit < num_qubits; ++qubit)
+    circuit.xz_carry[qubit] = NO_CARRY;
+
   for (int idx = 0; idx < N; idx++) {
     GATE gate = circuit.gate_type[idx];
     if (gate == GATE::TOMBSTONE) {
@@ -746,7 +760,7 @@ __global__ void not_propagation(int N, int num_qubits, CircuitView &circuit) {
       }
       /* spend Z carry on RZ gate */
       if (circuit.xz_carry[q0] & Z_CARRY) {
-        circuit.angle_pi[0][idx] = (circuit.angle_pi[0][idx] + 1) % 2;
+        circuit.angle_pi[0][idx] = fmodf(circuit.angle_pi[0][idx] + 1, 2.0f);
         circuit.xz_carry[q0] = 0;
       }
     } else { // GATE::CNOT
@@ -764,6 +778,27 @@ __global__ void not_propagation(int N, int num_qubits, CircuitView &circuit) {
     if (carry & Z_CARRY) {
       /** TODO: add final Z gate */
     }
+  }
+}
+
+__global__ void
+rz_merge(int N, CircuitView *device_gates, const int *gate_indices,
+         const int *group_offsets) {
+  // TODO - each thread is responsible for merging 1 group of gates
+  int idx = blockDim.x * blockIdx.x + threadIdx.x;
+  if (idx >= N)
+    return;
+
+  // merge all other values to the first one, and set the rest to tombstones
+  int start = group_offsets[idx];
+  int offset = start + 1;
+  for (int offset = start+1; offset < group_offsets[idx+1]; offset++) {
+    // add angles of other rz's to the starting rz
+    int gate = gate_indices[offset];
+    device_gates->angle_pi[0][gate_indices[start]] += device_gates->angle_pi[0][gate];
+    device_gates->angle_pi[1][gate_indices[start]] += device_gates->angle_pi[1][gate];
+    // set current rz's to tombstones
+    device_gates->gate_type[gate] = GATE::TOMBSTONE;
   }
 }
 
@@ -801,6 +836,108 @@ void CudaOptimizer::optimize() {
   check(cudaGetLastError());
 
   check(cudaDeviceSynchronize());
+
+  // label the rz based on the randomized bit strings
+  Circuit host(num_gates_, num_qubits_);
+  copy_to_host(host);
+  auto [gate_indices, group_offsets] = label_rz(host);
+  int num_groups = static_cast<int>(group_offsets.size()) - 1;
+  check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
+                   cudaMemcpyHostToDevice));
+  if (num_groups == 0)
+    return;
+
+  thrust::device_vector<int> device_gate_indices(gate_indices.begin(),
+                                                gate_indices.end());
+  thrust::device_vector<int> device_group_offsets(group_offsets.begin(),
+                                                 group_offsets.end());
+  int rzgroup_blocks = (num_groups + _num_threads - 1) / _num_threads;
+  rz_merge<<<rzgroup_blocks, _num_threads>>>(
+      num_groups, device_gates_,
+      thrust::raw_pointer_cast(device_gate_indices.data()),
+      thrust::raw_pointer_cast(device_group_offsets.data()));
+  check(cudaGetLastError());
+  relink<<<qubitBlocks, _num_threads>>>(num_gates_, num_qubits_,
+                                      *device_gates_);
+  check(cudaGetLastError());
+  check(cudaDeviceSynchronize());
+}
+
+boost::multiprecision::uint128_t randu128() {
+  static thread_local std::mt19937_64 generator(std::random_device{}());
+  boost::multiprecision::uint128_t bits = generator();
+  bits <<= 64;
+  bits |= generator();
+  return bits;
+}
+
+// Groups RZ gates by randomized parity labels after X propagation.
+// host: updated host circuit matching this optimizer's dimensions, in execution order.
+// Returns {flattened gate indices, group offsets}, including a final end offset;
+// group g occupies indices[offsets[g] ... offsets[g + 1]) in the flattened array.
+std::pair<std::vector<int>, std::vector<int>>
+CudaOptimizer::label_rz(Circuit &host) {
+  // maps the bitstring to the groups
+  std::unordered_map<boost::multiprecision::uint128_t, std::vector<int>> groups;
+  // rep bitstrings assigned to each wire
+  std::vector<boost::multiprecision::uint128_t> bitstring(num_qubits_);
+  for (int i = 0; i < num_qubits_; i++) {
+    bitstring[i] = randu128();
+  }
+
+  for (int i = 0; i < num_gates_; i++) {
+    // check gate type (single-qubit gate vs cnot)
+    if (host.gates.gate_type[i] == GATE::CNOT) {
+      // compute the new bitstring from that of both previous qubits
+      int qubit0 = host.gates.qubit_0[i];
+      int qubit1 = host.gates.qubit_1[i];
+      auto xor_bitstring = bitstring[qubit0] ^ bitstring[qubit1];
+      bitstring[qubit1] = xor_bitstring;
+    }
+    else {
+      // single qubit gates: wire identified by qubit0
+      int wire = host.gates.qubit_0[i];
+      // check if hadamard -> reset the bitstring
+      // otherwise rz or not gates would maintain the bitstrings 
+      switch (host.gates.gate_type[i]) {
+        case GATE::HADAMARD: {
+          // reset bitstring to new random one
+          bitstring[wire] = randu128();
+          break;
+        }
+        case GATE::RZ: {
+          // insert the gate into the map
+          groups[bitstring[wire]].push_back(i);
+          break;
+        }
+        default: {
+          // ignore the not gate case
+        }
+      }
+    }
+  } 
+
+  std::vector<int> gate_indices;
+  std::vector<int> group_offsets;
+  std::size_t gate_count = 0;
+  std::size_t merge_group_count = 0;
+  for (const auto &group : groups) {
+    if (group.second.size() > 1) {
+      gate_count += group.second.size();
+      ++merge_group_count;
+    }
+  }
+  gate_indices.reserve(gate_count);
+  group_offsets.reserve(merge_group_count + 1);
+  group_offsets.push_back(0);
+  for (const auto &group : groups) {
+    const auto &indices = group.second;
+    if (indices.size() <= 1)
+      continue;
+    gate_indices.insert(gate_indices.end(), indices.begin(), indices.end());
+    group_offsets.push_back(static_cast<int>(gate_indices.size()));
+  }
+  return {std::move(gate_indices), std::move(group_offsets)};
 }
 
 void CudaOptimizer::copy_to_host(Circuit &host) const {
@@ -808,7 +945,7 @@ void CudaOptimizer::copy_to_host(Circuit &host) const {
     throw std::logic_error("Call setup before copying results");
   if (host.num_gates != num_gates_ || host.num_qubits != num_qubits_)
     throw std::invalid_argument("Host circuit dimensions differ from device");
-  if (num_gates_)
+  if (host.bytes())
     check(cudaMemcpy(host.storage.get(), device_storage_, host.bytes(),
                      cudaMemcpyDeviceToHost));
 }
