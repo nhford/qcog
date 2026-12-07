@@ -1,5 +1,8 @@
 #pragma once
 #include "circuit.h"
+#include <boost/multiprecision/cpp_int.hpp>
+#include <unordered_map>
+#include <vector>
 
 enum Pattern {
   NONE = 0,
@@ -23,6 +26,7 @@ public:
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
   void setup(const Circuit &host);
   void optimize();
+  std::unordered_map<boost::multiprecision::uint128_t, std::vector<int>> label_rz(Circuit &host);
   void copy_to_host(Circuit &host) const;
 
 private:

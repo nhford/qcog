@@ -1,11 +1,16 @@
 #include "circuit.h"
 #include "optimizer.h"
+#include <boost/multiprecision/cpp_int.hpp>
 #include <climits>
 #include <cuda_runtime.h>
 #include <cuda/std/utility>
+#include <random>
 #include <stdexcept>
 #include <thrust/device_ptr.h>
 #include <thrust/fill.h>
+#include <unordered_map>
+#include <vector>
+
 
 static void check(cudaError_t status) {
   if (status != cudaSuccess)
@@ -669,6 +674,11 @@ __global__ void not_propagation(int N, int num_qubits, CircuitView &circuit) {
   }
 }
 
+__global__ void
+rz_merge() {
+
+}
+
 void CudaOptimizer::optimize() {
   if (!ready_)
     throw std::logic_error("Call setup before optimize");
@@ -699,6 +709,66 @@ void CudaOptimizer::optimize() {
   check(cudaGetLastError());
 
   check(cudaDeviceSynchronize());
+
+  // label the rz based on the randomized bit strings
+  auto labeled_rz = label_rz();
+  rz_merge<<<..., _num_threads>>>();
+}
+
+boost::multiprecision::uint128_t randu128() {
+  static thread_local std::mt19937_64 generator(std::random_device{}());
+  boost::multiprecision::uint128_t bits = generator();
+  bits <<= 64;
+  bits |= generator();
+  return bits;
+}
+
+  std::unordered_map<boost::multiprecision::uint128_t, std::vector<int>>
+  CudaOptimizer::label_rz(Circuit &host) {
+  // maps the bitstring to the groups
+  std::unordered_map<boost::multiprecision::uint128_t, std::vector<int>> groups;
+  // rep bitstrings assigned to each wire
+  std::vector<boost::multiprecision::uint128_t> bitstring(num_qubits_);
+  for (int i = 0; i < num_qubits_; i++) {
+    bitstring[i] = randu128();
+  }
+
+  for (int i = 0; i < num_gates_; i++) {
+    // check gate type (single-qubit gate vs cnot)
+    if (host.gates.gate_type[i] == GATE::CNOT) {
+      // compute the new bitstring from that of both previous qubits
+      int qubit0 = host.gates.qubit_0[i];
+      int qubit1 = host.gates.qubit_1[i];
+      auto xor_bitstring = bitstring[qubit0] ^ bitstring[qubit1];
+      bitstring[qubit1] = xor_bitstring;
+    }
+    else {
+      // single qubit gates: wire identified by qubit0
+      int wire = host.gates.qubit_0[i];
+      // check if hadamard -> reset the bitstring
+      // otherwise rz or not gates would maintain the bitstrings 
+      switch (host.gates.gate_type[i]) {
+        case GATE::HADAMARD: {
+          // reset bitstring to new random one
+          bitstring[wire] = randu128();
+          break;
+        }
+        case GATE::RZ: {
+          // insert the gate into the map
+          if (groups.find(bitstring[wire]) == groups.end()) {
+            groups[bitstring[wire]] = std::vector<int>();
+          }
+          groups[bitstring[wire]].push_back(i);
+          break;
+        }
+        default: {
+          // ignore the not gate case
+        }
+      }
+    }
+  } 
+
+  return groups;
 }
 
 void CudaOptimizer::copy_to_host(Circuit &host) const {
