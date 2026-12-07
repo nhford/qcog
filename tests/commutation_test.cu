@@ -243,7 +243,7 @@ static Result evaluate(const Circuit &c, int start, Operation op,
   check(cudaMemcpy(d.result, &result, sizeof(result), cudaMemcpyHostToDevice));
   int next = c.gates.next_idx[0][start];
   require(op != PAIR || next >= 0, "pair fixture must have a next gate");
-  probe<<<1, 1>>>(circuit_view(d.storage, c.num_gates, c.num_qubits), start, next, op,
+  probe<<<1, 1>>>(circuit_view(d.storage, c.gate_capacity, c.num_qubits), start, next, op,
                   d.owners, d.selected, d.result, capacity);
   check(cudaGetLastError());
   check(cudaDeviceSynchronize());

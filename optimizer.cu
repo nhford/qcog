@@ -3,6 +3,8 @@
 #include <climits>
 #include <cuda/std/utility>
 #include <cuda_runtime.h>
+#include <iomanip>
+#include <iostream>
 #include <stdexcept>
 #include <thrust/device_ptr.h>
 #include <thrust/fill.h>
@@ -20,6 +22,10 @@ CudaOptimizer::CudaOptimizer(int num_threads) : _num_threads(num_threads) {
 CudaOptimizer::~CudaOptimizer() {
   if (next_idx)
     cudaFree(next_idx);
+  if (device_num_gates_)
+    cudaFree(device_num_gates_);
+  if (device_changed_)
+    cudaFree(device_changed_);
   if (device_gates_)
     cudaFree(device_gates_);
   if (device_owning_pattern_)
@@ -33,28 +39,33 @@ CudaOptimizer::~CudaOptimizer() {
 void CudaOptimizer::setup(const Circuit &host) {
   if (ready_)
     throw std::logic_error("Optimizer already set up");
-  if (host.num_gates) {
+  if (host.gate_capacity) {
     check(cudaMalloc(&device_storage_, host.bytes()));
     check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
                      cudaMemcpyHostToDevice));
     /* need to initialize owning pattern to MAX value*/
-    check(cudaMalloc(&device_owning_pattern_, host.num_gates * sizeof(int)));
+    check(cudaMalloc(&device_owning_pattern_, host.gate_capacity * sizeof(int)));
 
     /** TODO: re-initialize these two on successive passes */
 
     auto begin = thrust::device_pointer_cast(device_owning_pattern_);
-    thrust::fill(begin, begin + host.num_gates, INT_MAX);
+    thrust::fill(begin, begin + host.gate_capacity, INT_MAX);
 
-    check(cudaMalloc(&device_is_selected_, host.num_gates * sizeof(int)));
+    check(cudaMalloc(&device_is_selected_, host.gate_capacity * sizeof(int)));
     begin = thrust::device_pointer_cast(device_is_selected_);
-    thrust::fill(begin, begin + host.num_gates, Pattern::NONE);
-    check(cudaMalloc(&next_idx, host.num_gates * sizeof(int)));
-    check(cudaMemset(next_idx, 0xff, host.num_gates * sizeof(int)));
+    thrust::fill(begin, begin + host.gate_capacity, Pattern::NONE);
+    check(cudaMalloc(&next_idx, host.gate_capacity * sizeof(int)));
+    check(cudaMemset(next_idx, 0xff, host.gate_capacity * sizeof(int)));
   }
   num_gates_ = host.num_gates;
+  gate_capacity_ = host.gate_capacity;
   num_qubits_ = host.num_qubits;
+  check(cudaMalloc(&device_num_gates_, sizeof(int)));
+  check(cudaMalloc(&device_changed_, sizeof(int)));
+  check(cudaMemcpy(device_num_gates_, &num_gates_, sizeof(int),
+                   cudaMemcpyHostToDevice));
   const CircuitView view =
-      circuit_view(device_storage_, num_gates_, num_qubits_);
+      circuit_view(device_storage_, gate_capacity_, num_qubits_);
   check(cudaMalloc(&device_gates_, sizeof(CircuitView)));
   check(cudaMemcpy(device_gates_, &view, sizeof(CircuitView),
                    cudaMemcpyHostToDevice));
@@ -362,7 +373,8 @@ advance_cnot(const CircuitView &circuit, const int idx,
 static __device__ inline bool match_pair(int idx, int next_1_idx,
                                          const CircuitView &circuit,
                                          int *owning_pattern, int *is_selected,
-                                         int *next_index, int threadidx) {
+                                         int *next_index, int threadidx,
+                                         int stage) {
   int gate_indices[pair_gate_capacity] = {idx};
   int gate_count = 1;
 
@@ -370,7 +382,8 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
   if (next_1_idx < 0)
     return false;
   // Handle adjacent self-inverse single-qubit gates first.
-  if (circuit.gate_type[idx] == circuit.gate_type[next_1_idx]) {
+  if (stage == 2 &&
+      circuit.gate_type[idx] == circuit.gate_type[next_1_idx]) {
     switch (circuit.gate_type[idx]) {
     case GATE::HADAMARD: {
       gate_indices[gate_count++] = next_1_idx;
@@ -390,7 +403,7 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
       break;
     }
   }
-  if (circuit.gate_type[idx] == GATE::RZ) {
+  if (stage == 2 && circuit.gate_type[idx] == GATE::RZ) {
     int candidate = next_1_idx;
     while (candidate >= 0) {
       if (circuit.gate_type[candidate] == GATE::RZ &&
@@ -409,7 +422,7 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
         return false;
       candidate = next;
     }
-  } else if (circuit.gate_type[idx] == GATE::CNOT) {
+  } else if (stage == 3 && circuit.gate_type[idx] == GATE::CNOT) {
     cuda::std::pair<int, int> next_qubits = {circuit.next_idx[0][idx],
                                              circuit.next_idx[1][idx]};
     for (;;) {
@@ -442,7 +455,7 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
      H - CNOT target  - H => CNOT control
  */
 __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
-                      int *is_selected, int *next_index) {
+                      int *is_selected, int *next_index, int stage) {
   int idx = blockDim.x * blockIdx.x + threadIdx.x;
   if (idx >= N || circuit.gate_type[idx] == GATE::TOMBSTONE)
     return;
@@ -450,8 +463,8 @@ __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
   if (next_1_idx < 0)
     return;
 
-  // Three-gate Hadamard rules retain priority over pair reductions.
-  if (circuit.gate_type[idx] == GATE::HADAMARD) {
+  // Nam routine 1: Hadamard-reduction identities.
+  if (stage == 1 && circuit.gate_type[idx] == GATE::HADAMARD) {
     const int next_2_idx = circuit.next_idx[0][next_1_idx];
     if (next_2_idx >= 0) {
       if (match_hp(idx, next_1_idx, next_2_idx, circuit, owning_pattern,
@@ -465,8 +478,9 @@ __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
         return;
     }
   }
-  match_pair(idx, next_1_idx, circuit, owning_pattern, is_selected, next_index,
-             idx);
+  if (stage == 2 || stage == 3)
+    match_pair(idx, next_1_idx, circuit, owning_pattern, is_selected,
+               next_index, idx, stage);
 }
 
 /**
@@ -474,11 +488,13 @@ __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
  * next_index stores the partner recorded by match_pair for every pair rule.
  */
 __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
-                      int *next_index) {
+                      int *next_index, int *device_changed) {
   // index of the first (h) block
   int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
   if (idx < N) {
+    if (device_is_selected[idx] != Pattern::NONE)
+      atomicExch(device_changed, 1);
     // check if the device is selected
     switch (device_is_selected[idx]) {
     case Pattern::NONE: {
@@ -629,7 +645,7 @@ static __device__ inline void compact_one_gate(int src, int &dst,
  * The arrays retain their original capacity; the unused tail is tombstoned.
  */
 __global__ void compact(int N, int num_qubits, CircuitView &circuit,
-                        int *old_to_new) {
+                        int *old_to_new, int *num_gates_out) {
   // This implementation is deliberately serial
   if (blockIdx.x != 0 || threadIdx.x != 0)
     return;
@@ -644,6 +660,7 @@ __global__ void compact(int N, int num_qubits, CircuitView &circuit,
       old_to_new[idx] = num_live++;
     }
   }
+  *num_gates_out = num_live;
 
   // Avoid touching the circuit when it is already compacted.
   if (num_live == N)
@@ -653,6 +670,9 @@ __global__ void compact(int N, int num_qubits, CircuitView &circuit,
   for (int qubit = 0; qubit < num_qubits; ++qubit)
     circuit.qstart_indices[qubit] =
         remap_compacted_index(circuit.qstart_indices[qubit], N, old_to_new);
+  for (int qubit = 0; qubit < num_qubits; ++qubit)
+    circuit.qtail_indices[qubit] =
+        remap_compacted_index(circuit.qtail_indices[qubit], N, old_to_new);
 
   for (int idx = 0; idx < N; ++idx) {
     if (circuit.gate_type[idx] == GATE::TOMBSTONE)
@@ -689,6 +709,7 @@ __global__ void relink(int N, int num_qubits, CircuitView &circuit) {
     int prev = -1;
     int prev_operand = 0;
     circuit.qstart_indices[qubit] = -1;
+    circuit.qtail_indices[qubit] = -1;
 
     while (next != -1) {
       // Use operands rather than gate type: a tombstone may have been a CNOT.
@@ -706,64 +727,115 @@ __global__ void relink(int N, int num_qubits, CircuitView &circuit) {
       }
       next = successor;
     }
-    if (prev != -1)
+    if (prev != -1) {
       circuit.next_idx[prev_operand][prev] = -1;
+      circuit.qtail_indices[qubit] = prev;
+    }
   }
 }
 
+/** @brief Append one single-qubit gate after the current live tail of a wire. */
+static __device__ inline void append_wire_gate(int qubit, GATE gate,
+                                               int &next_gate, int capacity,
+                                               CircuitView &circuit) {
+  // The caller reserves two slots per qubit, which is enough for all carries.
+  if (next_gate >= capacity)
+    return;
+
+  const int idx = next_gate++;
+  circuit.gate_type[idx] = gate;
+  circuit.angle_pi[0][idx] = gate == GATE::RZ ? 1.0f : 0.0f;
+  circuit.angle_pi[1][idx] = 0.0f;
+  circuit.qubit_0[idx] = qubit;
+  circuit.qubit_1[idx] = -1;
+  const int tail = circuit.qtail_indices[qubit];
+  circuit.prev_idx[0][idx] = tail;
+  circuit.next_idx[0][idx] = -1;
+  circuit.prev_idx[1][idx] = -1;
+  circuit.next_idx[1][idx] = -1;
+
+  if (tail == -1) {
+    circuit.qstart_indices[qubit] = idx;
+  } else {
+    const int tail_operand = circuit.qubit_0[tail] == qubit ? 0 : 1;
+    circuit.next_idx[tail_operand][tail] = idx;
+  }
+
+  circuit.qtail_indices[qubit] = idx;
+}
+
 /**
- * @brief pushes X gates to end of circuit, cancels where applicable
+ * @brief Push X/Z Pauli gates to the end of each wire.
+ * @pre relink has run after apply, so the current wire chains are traversable.
+ * At most one X and one Z are appended per qubit; capacity must reserve 2Q
+ * slots beyond N. Global phase from Pauli reordering is ignored.
  */
-__global__ void not_propagation(int N, int num_qubits, CircuitView &circuit) {
-  /* ensure only one thread is launched */
+__global__ void not_propagation(int N, int gate_capacity, int num_qubits,
+                                CircuitView &circuit) {
+  if (blockIdx.x != 0 || threadIdx.x != 0)
+    return;
 
-  /* need to maintain two bits per qubit: carry of X, Z */
-  for (int idx = 0; idx < N; idx++) {
-    GATE gate = circuit.gate_type[idx];
-    if (gate == GATE::TOMBSTONE) {
+  for (int idx = 0; idx < N; ++idx) {
+    const GATE gate = circuit.gate_type[idx];
+    if (gate == GATE::TOMBSTONE)
       continue;
-    }
-    int q0 = circuit.qubit_0[idx];
-    int q1 = circuit.qubit_1[idx];
 
+    const int q0 = circuit.qubit_0[idx];
+    const int q1 = circuit.qubit_1[idx];
     if (gate == GATE::NOT) {
-      /* has X carry -> cancel X gate */
-      if (circuit.xz_carry[q0] & X_CARRY) {
-        circuit.gate_type[idx] = TOMBSTONE;
-        /** TODO: extract helper to clean up links */
-      }
-      circuit.xz_carry[q0] &= X_CARRY;
+      // Absorb this X into the pending Pauli and remove it from the circuit.
+      circuit.xz_carry[q0] ^= X_CARRY;
+      circuit.gate_type[idx] = GATE::TOMBSTONE;
     } else if (gate == GATE::HADAMARD) {
-      int carry = circuit.xz_carry[q0];
-      /* swap the X, Z carry: two lowest bits */
+      // H conjugation swaps X and Z.
+      const int carry = circuit.xz_carry[q0];
       circuit.xz_carry[q0] =
           ((carry & X_CARRY) << 1) | ((carry & Z_CARRY) >> 1);
     } else if (gate == GATE::RZ) {
-      /* X carry negates angle */
-      if (circuit.xz_carry[q0] & X_CARRY) {
-        circuit.angle_pi[0][idx] *= -1;
-        circuit.angle_pi[1][idx] *= -1;
+      int carry = circuit.xz_carry[q0];
+      float angle_pi = circuit.angle_pi[0][idx];
+      float angle_remainder = circuit.angle_pi[1][idx];
+
+      // X Rz(theta) = Rz(-theta) X. A carried Z is folded into Rz(theta)
+      // as an added pi rotation, leaving any carried X in place.
+      if (carry & X_CARRY) {
+        angle_pi = -angle_pi;
+        angle_remainder = -angle_remainder;
       }
-      /* spend Z carry on RZ gate */
-      if (circuit.xz_carry[q0] & Z_CARRY) {
-        circuit.angle_pi[0][idx] = (circuit.angle_pi[0][idx] + 1) % 2;
-        circuit.xz_carry[q0] = 0;
+      if (carry & Z_CARRY) {
+        angle_pi += 1.0f;
+        carry &= ~Z_CARRY;
+        circuit.xz_carry[q0] = static_cast<char>(carry);
       }
-    } else { // GATE::CNOT
-      /* xor control onto target */
-      circuit.xz_carry[q1] ^= circuit.xz_carry[q0];
+
+      if (angle_pi == 0.0f && angle_remainder == 0.0f) {
+        circuit.gate_type[idx] = GATE::TOMBSTONE;
+      } else {
+        circuit.angle_pi[0][idx] = angle_pi;
+        circuit.angle_pi[1][idx] = angle_remainder;
+      }
+    } else if (gate == GATE::CNOT) {
+      // CNOT conjugation: X(control) adds X(target), and Z(target) adds
+      // Z(control). Read both old carries before updating either one.
+      int control_carry = circuit.xz_carry[q0];
+      int target_carry = circuit.xz_carry[q1];
+      if (control_carry & X_CARRY)
+        target_carry ^= X_CARRY;
+      if (target_carry & Z_CARRY)
+        control_carry ^= Z_CARRY;
+      circuit.xz_carry[q0] = static_cast<char>(control_carry);
+      circuit.xz_carry[q1] = static_cast<char>(target_carry);
     }
   }
 
-  /* write final X, or Z to each qubit if has active carry value */
-  for (int qubit = 0; qubit < num_qubits; qubit++) {
-    int carry = circuit.xz_carry[qubit];
-    if (carry & X_CARRY) {
-      /** TODO: add final X gate */
-    }
-    if (carry & Z_CARRY) {
-      /** TODO: add final Z gate */
-    }
+  int next_gate = N;
+  for (int qubit = 0; qubit < num_qubits; ++qubit) {
+    const int carry = circuit.xz_carry[qubit];
+    if (carry & X_CARRY)
+      append_wire_gate(qubit, GATE::NOT, next_gate, gate_capacity, circuit);
+    if (carry & Z_CARRY)
+      append_wire_gate(qubit, GATE::RZ, next_gate, gate_capacity, circuit);
+    circuit.xz_carry[qubit] = NO_CARRY;
   }
 }
 
@@ -783,32 +855,46 @@ void CudaOptimizer::optimize() {
                                      device_is_selected_, next_idx);
   check(cudaGetLastError());
 
-  // apply the apply kernels
+  // Apply leaves tombstones in the wire chains.
   apply<<<numBlocks, _num_threads>>>(num_gates_, *device_gates_,
                                      device_is_selected_, next_idx);
   check(cudaGetLastError());
 
-  not_propagation<<<1, 1>>>(num_gates_, num_qubits_, *device_gates_);
-  check(cudaGetLastError());
-
+  // Make the wire chains valid before not_propagation appends final Pauli
+  // gates to each wire's live tail.
   int qubitBlocks = (num_qubits_ + _num_threads - 1) / _num_threads;
   relink<<<qubitBlocks, _num_threads>>>(num_gates_, num_qubits_,
                                         *device_gates_);
+  check(cudaGetLastError());
 
-  // The scratch array is no longer needed and can hold compact's index map.
-  compact<<<1, 1>>>(num_gates_, num_qubits_, *device_gates_, next_idx);
+  not_propagation<<<1, 1>>>(num_gates_, gate_capacity_, num_qubits_,
+                            *device_gates_);
+  check(cudaGetLastError());
+
+  // not_propagation can tombstone gates and appends final X/Z gates, so
+  // rebuild links before compacting.
+  relink<<<qubitBlocks, _num_threads>>>(num_gates_, num_qubits_,
+                                        *device_gates_);
+  check(cudaGetLastError());
+
+  // The matcher scratch array is no longer needed and can hold compact's map.
+  compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
+                    device_num_gates_);
 
   check(cudaGetLastError());
 
   check(cudaDeviceSynchronize());
+  check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
+                   cudaMemcpyDeviceToHost));
 }
 
 void CudaOptimizer::copy_to_host(Circuit &host) const {
   if (!ready_)
     throw std::logic_error("Call setup before copying results");
-  if (host.num_gates != num_gates_ || host.num_qubits != num_qubits_)
+  if (host.gate_capacity != gate_capacity_ || host.num_qubits != num_qubits_)
     throw std::invalid_argument("Host circuit dimensions differ from device");
-  if (num_gates_)
+  if (gate_capacity_)
     check(cudaMemcpy(host.storage.get(), device_storage_, host.bytes(),
                      cudaMemcpyDeviceToHost));
+  host.num_gates = num_gates_;
 }

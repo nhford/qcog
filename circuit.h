@@ -3,10 +3,8 @@
 #include <cstddef>
 #include <memory>
 
-#define NO_CARRY 0
 #define X_CARRY 1
 #define Z_CARRY 2
-#define BOTH_CARRY 3
 
 enum GATE { HADAMARD, CNOT, NOT, RZ, TOMBSTONE };
 
@@ -20,6 +18,8 @@ struct CircuitView {
   int *prev_idx[2]; /** TODO: need these be initialized to -1? */
   // First gate on each wire, or -1 for an empty wire.
   int *qstart_indices;
+  // Last gate on each wire, or -1 for an empty wire.
+  int *qtail_indices;
 
   // 2 bits per qubit to mark carry of x, z
   char *xz_carry;
@@ -27,7 +27,8 @@ struct CircuitView {
 
 struct Circuit {
   int num_qubits = 0;
-  int num_gates;
+  int num_gates = 0; // logical gate count; may be smaller than gate_capacity
+  int gate_capacity = 0;
   std::unique_ptr<unsigned char[]> storage;
   CircuitView gates;
 
@@ -36,4 +37,6 @@ struct Circuit {
 };
 
 // Construct a view into host or device storage without copying host pointers.
-CircuitView circuit_view(unsigned char *storage, int count, int qubit_count);
+// gate_capacity determines the size and offsets of the gate arrays.
+CircuitView circuit_view(unsigned char *storage, int gate_capacity,
+                         int qubit_count);

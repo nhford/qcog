@@ -1,6 +1,8 @@
 #pragma once
 #include "circuit.h"
 
+#include <vector>
+
 enum Pattern {
   NONE = 0,
   HP_TOGGLE,
@@ -12,8 +14,22 @@ enum Pattern {
   RZ_MERGE
 };
 
-// Like hw2's renderer: load host data, setup device data, run, retrieve
-// results.
+struct LightPassStageStats {
+  int round = 0;
+  int stage = 0; // Nam routine number; routine 4 is currently a no-op.
+  int gates_before = 0;
+  int gates_after = 0;
+  bool changed = false;
+  float elapsed_ms = 0.0f;
+};
+
+struct LightPassReport {
+  int rounds = 0;
+  std::vector<LightPassStageStats> stages;
+};
+
+// Owns the GPU copy for one call to light_pass, iterating the Light routine
+// sequence to a fixed point and copying the result back once.
 class CudaOptimizer {
 public:
   CudaOptimizer() = default;
@@ -21,16 +37,22 @@ public:
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
-  void setup(const Circuit &host);
-  void optimize();
-  void copy_to_host(Circuit &host) const;
+  LightPassReport light_pass(Circuit &circuit);
 
 private:
+  void setup(const Circuit &host);
+  void run_sequence_stage(int round, int stage, LightPassReport &report);
+  void run_not_propagation(int round, LightPassReport &report);
+  void copy_to_host(Circuit &host) const;
+
   unsigned char *device_storage_ = nullptr;
   // The view itself lives on the GPU so kernels can receive it by reference.
   CircuitView *device_gates_ = nullptr;
   int num_gates_ = 0;
+  int gate_capacity_ = 0;
   int num_qubits_ = 0;
+  int *device_num_gates_ = nullptr;
+  int *device_changed_ = nullptr;
   bool ready_ = false;
 
   int _num_threads = 256;

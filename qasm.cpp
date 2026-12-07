@@ -223,6 +223,7 @@ Circuit read_circuit(std::istream &input) {
         circuit.gates.next_idx[last_operand[q]][previous] = i;
       else
         circuit.gates.qstart_indices[q] = i;
+      circuit.gates.qtail_indices[q] = i;
       last_gate[q] = i;
       last_operand[q] = operand;
     }

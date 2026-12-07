@@ -69,8 +69,9 @@ static void equal(const Circuit &actual, const Circuit &expected) {
   require(actual.num_gates == expected.num_gates, "gate count differs");
   require(actual.num_qubits == expected.num_qubits, "qubit count differs");
   for (int q = 0; q < actual.num_qubits; ++q)
-    require(actual.gates.qstart_indices[q] == expected.gates.qstart_indices[q],
-            "wire start differs");
+    require(actual.gates.qstart_indices[q] == expected.gates.qstart_indices[q] &&
+                actual.gates.qtail_indices[q] == expected.gates.qtail_indices[q],
+            "wire boundary differs");
   for (int i = 0; i < actual.num_gates; ++i) {
     require(actual.gates.gate_type[i] == expected.gates.gate_type[i], "gate type differs");
     require(actual.gates.qubit_0[i] == expected.gates.qubit_0[i] &&
@@ -96,17 +97,21 @@ static void check_live_links(const Circuit &circuit) {
                     circuit.gates.qubit_1[i] == q ? 1 : -1;
       if (operand == -1) continue;
       require(circuit.gates.prev_idx[operand][i] == prev, "live previous link differs");
-      if (prev == -1)
+      if (prev == -1) {
         require(circuit.gates.qstart_indices[q] == i, "live wire start differs");
-      else
+      } else {
         require(circuit.gates.next_idx[prev_operand][prev] == i, "live next link differs");
+      }
       prev = i;
       prev_operand = operand;
     }
-    if (prev == -1)
+    if (prev == -1) {
       require(circuit.gates.qstart_indices[q] == -1, "empty wire start differs");
-    else
+      require(circuit.gates.qtail_indices[q] == -1, "empty wire tail differs");
+    } else {
       require(circuit.gates.next_idx[prev_operand][prev] == -1, "wire tail differs");
+      require(circuit.gates.qtail_indices[q] == prev, "wire tail index differs");
+    }
   }
 }
 
