@@ -192,6 +192,7 @@ enum Operation { ADVANCE, TERMINATE, PAIR };
 
 __global__ void probe(CircuitView circuit, int start, int next, Operation op,
                       int *owners, int *selected, Result *result, int capacity) {
+  const int stage = circuit.gate_type[start] == CNOT ? 3 : 2;
   if (op == ADVANCE) {
     int gate_indices[pair_gate_capacity];
     for (int &gate : gate_indices) gate = -777;
@@ -213,9 +214,11 @@ __global__ void probe(CircuitView circuit, int start, int next, Operation op,
       result->gate_indices[i] = gate_indices[i];
   }
   else if (op == TERMINATE)
-    result->value = match_pair(start, next, circuit, owners, selected, &result->next, 0);
+    result->value = match_pair(start, next, circuit, owners, selected,
+                               &result->next, 0, stage);
   else {
-    result->value = match_pair(start, next, circuit, owners, selected, &result->next, 0);
+    result->value = match_pair(start, next, circuit, owners, selected,
+                               &result->next, 0, stage);
     result->pattern = selected[start];
     result->owner_a = owners[start];
     result->owner_b = result->value ? owners[result->next] : INT_MAX;
