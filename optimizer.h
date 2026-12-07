@@ -1,5 +1,7 @@
 #pragma once
 #include "circuit.h"
+#include <utility>
+#include <vector>
 
 #include <utility>
 #include <vector>
@@ -17,7 +19,8 @@ enum Pattern {
 
 struct LightPassStageStats {
   int round = 0;
-  int stage = 0; // Nam routine number; 0 labels project-specific NOT propagation.
+  int stage =
+      0; // Nam routine number; 0 labels project-specific NOT propagation.
   int gates_before = 0;
   int gates_after = 0;
   bool changed = false;
@@ -46,10 +49,17 @@ public:
 
 private:
   void setup(const Circuit &host);
+  void optimize();
+  // Returns flattened gate indices and group offsets (including the end
+  // offset).
+  std::pair<std::vector<int>, std::vector<int>> label_rz(Circuit &host);
+  void copy_to_host(Circuit &host) const;
+
+private:
+  void run_sequence_stage(int round, int stage, LightPassReport &report);
   void run_sequence_stage(int round, int stage, Circuit &host,
                           LightPassReport &report);
   void run_not_propagation(int round, LightPassReport &report);
-  void copy_to_host(Circuit &host) const;
 
   unsigned char *device_storage_ = nullptr;
   // The view itself lives on the GPU so kernels can receive it by reference.

@@ -1,8 +1,17 @@
 #include "circuit.h"
 #include "optimizer.h"
 #include <chrono>
+
 #include <climits>
+#include <cmath>
 #include <cstdint>
+#include <random>
+#include <stdexcept>
+#include <unordered_map>
+#include <vector>
+
+#include <boost/multiprecision/cpp_int.hpp>
+
 #include <cuda/std/utility>
 #include <cuda_runtime.h>
 #include <functional>
@@ -10,10 +19,10 @@
 #include <iostream>
 #include <random>
 #include <stdexcept>
-#include <unordered_map>
 #include <thrust/device_ptr.h>
 #include <thrust/device_vector.h>
 #include <thrust/fill.h>
+#include <unordered_map>
 
 static void check(cudaError_t status) {
   if (status != cudaSuccess)
@@ -37,8 +46,8 @@ struct ParityLabelHash {
   std::size_t operator()(const ParityLabel &label) const {
     const std::size_t h1 = std::hash<uint64_t>{}(label.high);
     const std::size_t h2 = std::hash<uint64_t>{}(label.low);
-    return h1 ^ (h2 + static_cast<std::size_t>(0x9e3779b9) + (h1 << 6) +
-                 (h1 >> 2));
+    return h1 ^
+           (h2 + static_cast<std::size_t>(0x9e3779b9) + (h1 << 6) + (h1 >> 2));
   }
 };
 
@@ -71,8 +80,11 @@ void CudaOptimizer::setup(const Circuit &host) {
     check(cudaMalloc(&device_storage_, host.bytes()));
     check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
                      cudaMemcpyHostToDevice));
+  }
+  if (host.num_gates) {
     /* need to initialize owning pattern to MAX value*/
-    check(cudaMalloc(&device_owning_pattern_, host.gate_capacity * sizeof(int)));
+    check(
+        cudaMalloc(&device_owning_pattern_, host.gate_capacity * sizeof(int)));
 
     auto begin = thrust::device_pointer_cast(device_owning_pattern_);
     thrust::fill(begin, begin + host.gate_capacity, INT_MAX);
@@ -408,8 +420,7 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
   if (next_1_idx < 0)
     return false;
   // Handle adjacent self-inverse single-qubit gates first.
-  if (stage == 2 &&
-      circuit.gate_type[idx] == circuit.gate_type[next_1_idx]) {
+  if (stage == 2 && circuit.gate_type[idx] == circuit.gate_type[next_1_idx]) {
     switch (circuit.gate_type[idx]) {
     case GATE::HADAMARD: {
       gate_indices[gate_count++] = next_1_idx;
@@ -760,7 +771,8 @@ __global__ void relink(int N, int num_qubits, CircuitView &circuit) {
   }
 }
 
-/** @brief Append one single-qubit gate after the current live tail of a wire. */
+/** @brief Append one single-qubit gate after the current live tail of a wire.
+ */
 static __device__ inline void append_wire_gate(int qubit, GATE gate,
                                                int &next_gate, int capacity,
                                                CircuitView &circuit) {
@@ -898,8 +910,7 @@ __global__ void not_propagation(int N, int gate_capacity, int num_qubits,
 
 /** @brief Merge Rz gates grouped by their affine parity label. */
 __global__ void rz_merge(int num_groups, CircuitView *device_gates,
-                         const int *gate_indices,
-                         const int *group_offsets) {
+                         const int *gate_indices, const int *group_offsets) {
   const int group = blockDim.x * blockIdx.x + threadIdx.x;
   if (group >= num_groups)
     return;
@@ -999,9 +1010,9 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
 
     if (num_groups > 0) {
       thrust::device_vector<int> device_gate_indices(gate_indices.begin(),
-                                                      gate_indices.end());
+                                                     gate_indices.end());
       thrust::device_vector<int> device_group_offsets(group_offsets.begin(),
-                                                       group_offsets.end());
+                                                      group_offsets.end());
       const int blocks = (num_groups + _num_threads - 1) / _num_threads;
       rz_merge<<<blocks, _num_threads>>>(
           num_groups, device_gates_,
@@ -1010,7 +1021,8 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
       check(cudaGetLastError());
 
       if (num_qubits_) {
-        const int qubit_blocks = (num_qubits_ + _num_threads - 1) / _num_threads;
+        const int qubit_blocks =
+            (num_qubits_ + _num_threads - 1) / _num_threads;
         relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
                                                *device_gates_);
         check(cudaGetLastError());
@@ -1036,10 +1048,9 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     // claim_pattern treats INT_MAX as the unclaimed sentinel.  Since INT_MAX
     // is all 1 bits, reset with 0xff; 0x7f would produce 0x7f7f7f7f and make
     // the first claim attempt an out-of-bounds is_selected[previous_owner].
-    check(cudaMemset(device_owning_pattern_, 0xff,
-                     gate_capacity_ * sizeof(int)));
-    check(cudaMemset(device_is_selected_, 0,
-                     gate_capacity_ * sizeof(int)));
+    check(
+        cudaMemset(device_owning_pattern_, 0xff, gate_capacity_ * sizeof(int)));
+    check(cudaMemset(device_is_selected_, 0, gate_capacity_ * sizeof(int)));
   }
 
   cudaEvent_t start, stop;
@@ -1084,8 +1095,7 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
   report.stages.push_back(stats);
 }
 
-void CudaOptimizer::run_not_propagation(int round,
-                                        LightPassReport &report) {
+void CudaOptimizer::run_not_propagation(int round, LightPassReport &report) {
   LightPassStageStats stats;
   stats.round = round;
   stats.stage = 0; // Separate project-specific pass, not a Nam routine.
@@ -1149,8 +1159,7 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
   copy_to_host(circuit);
 
   if (print_stats) {
-    std::cerr << "Light pass converged after " << report.rounds
-              << " rounds.\n";
+    std::cerr << "Light pass converged after " << report.rounds << " rounds.\n";
     for (const LightPassStageStats &stage : report.stages) {
       if (stage.stage == 0)
         std::cerr << "  round " << stage.round << " NOT propagation";
@@ -1161,10 +1170,10 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
       std::cerr << ": gates " << stage.gates_before << " -> "
                 << stage.gates_after << " ("
                 << (stage.gates_after - stage.gates_before >= 0 ? "+" : "")
-                << (stage.gates_after - stage.gates_before) << "), changed="
-                << (stage.changed ? "yes" : "no") << ", time="
-                << std::fixed << std::setprecision(3) << stage.elapsed_ms
-                << " ms\n";
+                << (stage.gates_after - stage.gates_before)
+                << "), changed=" << (stage.changed ? "yes" : "no")
+                << ", time=" << std::fixed << std::setprecision(3)
+                << stage.elapsed_ms << " ms\n";
     }
   }
   return report;

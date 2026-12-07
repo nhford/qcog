@@ -14,7 +14,7 @@ static int calculate_gate_capacity(int gate_count, int qubit_count) {
 
 std::size_t Circuit::bytes() const {
   return static_cast<std::size_t>(gate_capacity) *
-         (sizeof(GATE) + 2 * sizeof(float) + 6 * sizeof(int)) +
+             (sizeof(GATE) + 2 * sizeof(float) + 6 * sizeof(int)) +
          static_cast<std::size_t>(num_qubits) *
              (2 * sizeof(int) + sizeof(CARRY));
 }
@@ -44,7 +44,8 @@ Circuit::Circuit(int gate_count, int qubit_count)
 
 CircuitView circuit_view(unsigned char *storage, int gate_capacity,
                          int qubit_count) {
-  if (gate_capacity == 0 && qubit_count == 0) return {};
+  if (gate_capacity == 0 && qubit_count == 0)
+    return {};
   // Each section starts on a four-byte boundary.
   static_assert(sizeof(GATE) == 4 && sizeof(float) == 4 && sizeof(int) == 4);
   static_assert(sizeof(CARRY) == 1);
@@ -57,9 +58,9 @@ CircuitView circuit_view(unsigned char *storage, int gate_capacity,
   gates.angle_pi[1] = reinterpret_cast<float *>(cursor);
   cursor += sizeof(float) * static_cast<std::size_t>(gate_capacity);
 
-  int **sections[] = {&gates.qubit_0, &gates.qubit_1,
-                     &gates.next_idx[0], &gates.next_idx[1],
-                     &gates.prev_idx[0], &gates.prev_idx[1]};
+  int **sections[] = {&gates.qubit_0,     &gates.qubit_1,
+                      &gates.next_idx[0], &gates.next_idx[1],
+                      &gates.prev_idx[0], &gates.prev_idx[1]};
   for (auto section : sections) {
     *section = reinterpret_cast<int *>(cursor);
     cursor += sizeof(int) * static_cast<std::size_t>(gate_capacity);
