@@ -47,7 +47,7 @@ int main(int argc, char **argv) {
   for (int q = 0; q < empty.num_qubits; ++q)
     assert(empty.gates.qstart_indices[q] == -1 &&
            empty.gates.qtail_indices[q] == -1 &&
-           empty.gates.xz_carry[q] == NO_CARRY);
+           empty.gates.xz_carry[q] == NO);
   assert(c.gates.qubit_0[1] == 2 && c.gates.qubit_1[1] == 1);
   assert(c.gates.next_idx[0][0] == 1);
   assert(c.gates.prev_idx[1][1] == 0);

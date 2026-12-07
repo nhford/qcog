@@ -46,8 +46,6 @@ void CudaOptimizer::setup(const Circuit &host) {
     /* need to initialize owning pattern to MAX value*/
     check(cudaMalloc(&device_owning_pattern_, host.gate_capacity * sizeof(int)));
 
-    /** TODO: re-initialize these two on successive passes */
-
     auto begin = thrust::device_pointer_cast(device_owning_pattern_);
     thrust::fill(begin, begin + host.gate_capacity, INT_MAX);
 
@@ -764,6 +762,28 @@ static __device__ inline void append_wire_gate(int qubit, GATE gate,
   circuit.qtail_indices[qubit] = idx;
 }
 
+static __device__ inline bool carry_has_x(CARRY carry) {
+  return carry == X || carry == XZ;
+}
+
+static __device__ inline bool carry_has_z(CARRY carry) {
+  return carry == Z || carry == XZ;
+}
+
+static __device__ inline CARRY make_carry(bool has_x, bool has_z) {
+  if (has_x && has_z)
+    return XZ;
+  if (has_x)
+    return X;
+  if (has_z)
+    return Z;
+  return NO;
+}
+
+static __device__ inline CARRY toggle_x(CARRY carry) {
+  return make_carry(!carry_has_x(carry), carry_has_z(carry));
+}
+
 /**
  * @brief Push X/Z Pauli gates to the end of each wire.
  * @pre relink has run after apply, so the current wire chains are traversable.
@@ -771,7 +791,7 @@ static __device__ inline void append_wire_gate(int qubit, GATE gate,
  * slots beyond N. Global phase from Pauli reordering is ignored.
  */
 __global__ void not_propagation(int N, int gate_capacity, int num_qubits,
-                                CircuitView &circuit) {
+                                CircuitView &circuit, int *device_changed) {
   if (blockIdx.x != 0 || threadIdx.x != 0)
     return;
 
@@ -783,29 +803,36 @@ __global__ void not_propagation(int N, int gate_capacity, int num_qubits,
     const int q0 = circuit.qubit_0[idx];
     const int q1 = circuit.qubit_1[idx];
     if (gate == GATE::NOT) {
+      // A trailing X is already in normal form. Leaving it in place makes
+      // this pass idempotent across fixed-point rounds.
+      if (circuit.qtail_indices[q0] == idx && circuit.xz_carry[q0] == NO)
+        continue;
       // Absorb this X into the pending Pauli and remove it from the circuit.
-      circuit.xz_carry[q0] ^= X_CARRY;
+      circuit.xz_carry[q0] = toggle_x(circuit.xz_carry[q0]);
       circuit.gate_type[idx] = GATE::TOMBSTONE;
+      *device_changed = 1;
     } else if (gate == GATE::HADAMARD) {
-      // H conjugation swaps X and Z.
-      const int carry = circuit.xz_carry[q0];
-      circuit.xz_carry[q0] =
-          ((carry & X_CARRY) << 1) | ((carry & Z_CARRY) >> 1);
+      // H conjugation swaps X and Z; XZ is unchanged up to global phase.
+      if (circuit.xz_carry[q0] == X)
+        circuit.xz_carry[q0] = Z;
+      else if (circuit.xz_carry[q0] == Z)
+        circuit.xz_carry[q0] = X;
     } else if (gate == GATE::RZ) {
-      int carry = circuit.xz_carry[q0];
+      CARRY carry = circuit.xz_carry[q0];
       float angle_pi = circuit.angle_pi[0][idx];
       float angle_remainder = circuit.angle_pi[1][idx];
 
-      // X Rz(theta) = Rz(-theta) X. A carried Z is folded into Rz(theta)
-      // as an added pi rotation, leaving any carried X in place.
-      if (carry & X_CARRY) {
+      // X Rz(theta) = Rz(-theta) X. Fold a carried Z into Rz(theta) as an
+      // added pi rotation, leaving any carried X in place.
+      const bool has_x = carry_has_x(carry);
+      const bool has_z = carry_has_z(carry);
+      if (has_x) {
         angle_pi = -angle_pi;
         angle_remainder = -angle_remainder;
       }
-      if (carry & Z_CARRY) {
+      if (has_z) {
         angle_pi += 1.0f;
-        carry &= ~Z_CARRY;
-        circuit.xz_carry[q0] = static_cast<char>(carry);
+        circuit.xz_carry[q0] = make_carry(has_x, false);
       }
 
       if (angle_pi == 0.0f && angle_remainder == 0.0f) {
@@ -817,75 +844,179 @@ __global__ void not_propagation(int N, int gate_capacity, int num_qubits,
     } else if (gate == GATE::CNOT) {
       // CNOT conjugation: X(control) adds X(target), and Z(target) adds
       // Z(control). Read both old carries before updating either one.
-      int control_carry = circuit.xz_carry[q0];
-      int target_carry = circuit.xz_carry[q1];
-      if (control_carry & X_CARRY)
-        target_carry ^= X_CARRY;
-      if (target_carry & Z_CARRY)
-        control_carry ^= Z_CARRY;
-      circuit.xz_carry[q0] = static_cast<char>(control_carry);
-      circuit.xz_carry[q1] = static_cast<char>(target_carry);
+      const CARRY control_carry = circuit.xz_carry[q0];
+      const CARRY target_carry = circuit.xz_carry[q1];
+      const bool control_x = carry_has_x(control_carry);
+      const bool control_z = carry_has_z(control_carry);
+      const bool target_x = carry_has_x(target_carry);
+      const bool target_z = carry_has_z(target_carry);
+      circuit.xz_carry[q0] = make_carry(control_x, control_z ^ target_z);
+      circuit.xz_carry[q1] = make_carry(target_x ^ control_x, target_z);
     }
   }
 
   int next_gate = N;
   for (int qubit = 0; qubit < num_qubits; ++qubit) {
-    const int carry = circuit.xz_carry[qubit];
-    if (carry & X_CARRY)
+    const CARRY carry = circuit.xz_carry[qubit];
+    if (carry_has_x(carry))
       append_wire_gate(qubit, GATE::NOT, next_gate, gate_capacity, circuit);
-    if (carry & Z_CARRY)
+    if (carry_has_z(carry))
       append_wire_gate(qubit, GATE::RZ, next_gate, gate_capacity, circuit);
-    circuit.xz_carry[qubit] = NO_CARRY;
+    if (carry != NO)
+      *device_changed = 1;
+    circuit.xz_carry[qubit] = NO;
   }
 }
 
-void CudaOptimizer::optimize() {
-  if (!ready_)
-    throw std::logic_error("Call setup before optimize");
-  if (!num_gates_)
+void CudaOptimizer::run_sequence_stage(int round, int stage,
+                                       LightPassReport &report) {
+  LightPassStageStats stats;
+  stats.round = round;
+  stats.stage = stage;
+  stats.gates_before = num_gates_;
+
+  // Routine 4 is intentionally a placeholder until its phase-polynomial
+  // optimizer is implemented. Keep it in the report and sequence.
+  if (stage == 4) {
+    stats.gates_after = num_gates_;
+    report.stages.push_back(stats);
     return;
-  // Bind kernel references to the device-resident view. Its arrays also
-  // reside on the GPU; dereferencing here binds a reference without a host
-  // read.
+  }
 
-  // apply the match kernel
-  int numBlocks = (num_gates_ + _num_threads - 1) / _num_threads;
-  match<<<numBlocks, _num_threads>>>(num_gates_, *device_gates_,
-                                     device_owning_pattern_,
-                                     device_is_selected_, next_idx);
-  check(cudaGetLastError());
+  check(cudaMemset(device_changed_, 0, sizeof(int)));
+  if (gate_capacity_) {
+    check(cudaMemset(device_owning_pattern_, 0x7f,
+                     gate_capacity_ * sizeof(int)));
+    check(cudaMemset(device_is_selected_, 0,
+                     gate_capacity_ * sizeof(int)));
+  }
 
-  // Apply leaves tombstones in the wire chains.
-  apply<<<numBlocks, _num_threads>>>(num_gates_, *device_gates_,
-                                     device_is_selected_, next_idx);
-  check(cudaGetLastError());
+  cudaEvent_t start, stop;
+  check(cudaEventCreate(&start));
+  check(cudaEventCreate(&stop));
+  check(cudaEventRecord(start));
 
-  // Make the wire chains valid before not_propagation appends final Pauli
-  // gates to each wire's live tail.
-  int qubitBlocks = (num_qubits_ + _num_threads - 1) / _num_threads;
-  relink<<<qubitBlocks, _num_threads>>>(num_gates_, num_qubits_,
-                                        *device_gates_);
-  check(cudaGetLastError());
+  if (num_gates_) {
+    const int num_blocks = (num_gates_ + _num_threads - 1) / _num_threads;
+    match<<<num_blocks, _num_threads>>>(num_gates_, *device_gates_,
+                                        device_owning_pattern_,
+                                        device_is_selected_, next_idx, stage);
+    check(cudaGetLastError());
+    apply<<<num_blocks, _num_threads>>>(num_gates_, *device_gates_,
+                                        device_is_selected_, next_idx,
+                                        device_changed_);
+    check(cudaGetLastError());
+  }
 
-  not_propagation<<<1, 1>>>(num_gates_, gate_capacity_, num_qubits_,
-                            *device_gates_);
-  check(cudaGetLastError());
-
-  // not_propagation can tombstone gates and appends final X/Z gates, so
-  // rebuild links before compacting.
-  relink<<<qubitBlocks, _num_threads>>>(num_gates_, num_qubits_,
-                                        *device_gates_);
-  check(cudaGetLastError());
-
-  // The matcher scratch array is no longer needed and can hold compact's map.
+  if (num_qubits_) {
+    const int qubit_blocks = (num_qubits_ + _num_threads - 1) / _num_threads;
+    relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
+                                           *device_gates_);
+    check(cudaGetLastError());
+  }
   compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
                     device_num_gates_);
-
   check(cudaGetLastError());
 
-  check(cudaDeviceSynchronize());
+  check(cudaEventRecord(stop));
+  check(cudaEventSynchronize(stop));
+  check(cudaEventElapsedTime(&stats.elapsed_ms, start, stop));
+  check(cudaEventDestroy(start));
+  check(cudaEventDestroy(stop));
   check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
                    cudaMemcpyDeviceToHost));
+  int changed = 0;
+  check(cudaMemcpy(&changed, device_changed_, sizeof(int),
+                   cudaMemcpyDeviceToHost));
+  stats.gates_after = num_gates_;
+  stats.changed = changed != 0;
+  report.stages.push_back(stats);
+}
+
+void CudaOptimizer::run_not_propagation(int round,
+                                        LightPassReport &report) {
+  LightPassStageStats stats;
+  stats.round = round;
+  stats.stage = 0; // Separate project-specific pass, not a Nam routine.
+  stats.gates_before = num_gates_;
+  check(cudaMemset(device_changed_, 0, sizeof(int)));
+
+  cudaEvent_t start, stop;
+  check(cudaEventCreate(&start));
+  check(cudaEventCreate(&stop));
+  check(cudaEventRecord(start));
+
+  const int qubit_blocks = (num_qubits_ + _num_threads - 1) / _num_threads;
+  if (qubit_blocks) {
+    relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
+                                           *device_gates_);
+    check(cudaGetLastError());
+  }
+  not_propagation<<<1, 1>>>(num_gates_, gate_capacity_, num_qubits_,
+                            *device_gates_, device_changed_);
+  check(cudaGetLastError());
+  if (qubit_blocks) {
+    relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
+                                           *device_gates_);
+    check(cudaGetLastError());
+  }
+  compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
+                    device_num_gates_);
+  check(cudaGetLastError());
+
+  check(cudaEventRecord(stop));
+  check(cudaEventSynchronize(stop));
+  check(cudaEventElapsedTime(&stats.elapsed_ms, start, stop));
+  check(cudaEventDestroy(start));
+  check(cudaEventDestroy(stop));
+  check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
+                   cudaMemcpyDeviceToHost));
+  int changed = 0;
+  check(cudaMemcpy(&changed, device_changed_, sizeof(int),
+                   cudaMemcpyDeviceToHost));
+  stats.gates_after = num_gates_;
+  stats.changed = changed != 0;
+  report.stages.push_back(stats);
+}
+
+LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
+  setup(circuit);
+  LightPassReport report;
+  const int sequence[] = {1, 3, 2, 3, 1, 2, 4, 3, 2};
+  bool round_changed;
+  do {
+    ++report.rounds;
+    const std::size_t first_stage = report.stages.size();
+    for (int stage : sequence)
+      run_sequence_stage(report.rounds, stage, report);
+    run_not_propagation(report.rounds, report);
+    round_changed = false;
+    for (std::size_t i = first_stage; i < report.stages.size(); ++i)
+      round_changed = round_changed || report.stages[i].changed;
+  } while (round_changed);
+
+  copy_to_host(circuit);
+
+  if (print_stats) {
+    std::cerr << "Light pass converged after " << report.rounds
+              << " rounds.\n";
+    for (const LightPassStageStats &stage : report.stages) {
+      if (stage.stage == 0)
+        std::cerr << "  round " << stage.round << " NOT propagation";
+      else
+        std::cerr << "  round " << stage.round << " routine " << stage.stage;
+      if (stage.stage == 4)
+        std::cerr << " (no-op placeholder)";
+      std::cerr << ": gates " << stage.gates_before << " -> "
+                << stage.gates_after << " ("
+                << (stage.gates_after - stage.gates_before >= 0 ? "+" : "")
+                << (stage.gates_after - stage.gates_before) << "), changed="
+                << (stage.changed ? "yes" : "no") << ", time="
+                << std::fixed << std::setprecision(3) << stage.elapsed_ms
+                << " ms\n";
+    }
+  }
+  return report;
 }
 
 void CudaOptimizer::copy_to_host(Circuit &host) const {

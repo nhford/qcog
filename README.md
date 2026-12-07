@@ -7,16 +7,28 @@ The CUDA build uses `g++-11` as its host compiler for compatibility with CUDA
 11.7. Override it with `make NVCC_HOST_COMPILER=/path/to/g++` when using a
 different supported compiler.
 
-The lifecycle follows hw2's host-loading/device-setup separation:
+The optimizer exposes a single `CudaOptimizer::light_pass(circuit)` call. It
+uploads the circuit once, runs the Light routine sequence
+`1, 3, 2, 3, 1, 2, 4, 3, 2` to a fixed point while keeping circuit state on the
+GPU, then copies the result back once. It prints per-round, per-stage gate
+counts, whether the stage changed the circuit, and CUDA-event elapsed time to
+stderr; pass `false` as the second argument to suppress printing while still
+receiving a `LightPassReport`. Routine 4 is currently recorded as a no-op.
+The project-specific NOT propagation pass is reported separately after each
+sequence.
+
+Internally, the lifecycle is:
 
 1. `read_circuit` parses QASM into a host-owned `Circuit` with contiguous SoA
    sections and builds next/previous gate links on each wire.
 2. `CudaOptimizer::setup` allocates device storage, uploads the arrays, and
    constructs a `CircuitView` using device addresses.
-3. `CudaOptimizer::optimize` runs one matching and rewrite pass for the HP,
-   HPC, and HCNOT patterns.
-4. `copy_to_host` retrieves the arrays for `write_circuit`. The optimizer owns
-   the device allocation and releases it on destruction.
+3. Each numbered stage matches and applies only its corresponding rules,
+   relinks the per-wire lists, and compacts tombstones. Routine 4 is a
+   placeholder until phase-polynomial optimization is added.
+4. The optimizer repeats the sequence while any numbered stage or NOT
+   propagation changes the circuit, then retrieves the arrays for
+   `write_circuit`.
 
 The host parser is adapted from POPQC's Rust QASM parser (see
 `THIRD_PARTY_NOTICES`). It flattens multiple named quantum registers into

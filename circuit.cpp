@@ -16,7 +16,7 @@ std::size_t Circuit::bytes() const {
   return static_cast<std::size_t>(gate_capacity) *
          (sizeof(GATE) + 2 * sizeof(float) + 6 * sizeof(int)) +
          static_cast<std::size_t>(num_qubits) *
-             (2 * sizeof(int) + sizeof(char));
+             (2 * sizeof(int) + sizeof(CARRY));
 }
 
 Circuit::Circuit(int gate_count, int qubit_count)
@@ -38,7 +38,7 @@ Circuit::Circuit(int gate_count, int qubit_count)
   if (num_qubits) {
     std::fill_n(gates.qstart_indices, num_qubits, -1);
     std::fill_n(gates.qtail_indices, num_qubits, -1);
-    std::fill_n(gates.xz_carry, num_qubits, NO_CARRY);
+    std::fill_n(gates.xz_carry, num_qubits, NO);
   }
 }
 
@@ -47,6 +47,7 @@ CircuitView circuit_view(unsigned char *storage, int gate_capacity,
   if (gate_capacity == 0 && qubit_count == 0) return {};
   // Each section starts on a four-byte boundary.
   static_assert(sizeof(GATE) == 4 && sizeof(float) == 4 && sizeof(int) == 4);
+  static_assert(sizeof(CARRY) == 1);
   auto *cursor = storage;
   CircuitView gates{};
   gates.gate_type = reinterpret_cast<GATE *>(cursor);
@@ -67,6 +68,6 @@ CircuitView circuit_view(unsigned char *storage, int gate_capacity,
   cursor += sizeof(int) * static_cast<std::size_t>(qubit_count);
   gates.qtail_indices = reinterpret_cast<int *>(cursor);
   cursor += sizeof(int) * static_cast<std::size_t>(qubit_count);
-  gates.xz_carry = reinterpret_cast<char *>(cursor);
+  gates.xz_carry = reinterpret_cast<CARRY *>(cursor);
   return gates;
 }

@@ -139,11 +139,8 @@ int main(int argc, char **argv) {
         // the device that owns its allocations.
         {
           CudaOptimizer optimizer;
-          optimizer.setup(circuit);
-          optimizer.copy_to_host(circuit);
           equal(circuit, original);
-          optimizer.optimize();
-          optimizer.copy_to_host(circuit);
+          optimizer.light_pass(circuit, false);
         }
         check_live_links(circuit);
         std::ostringstream output;

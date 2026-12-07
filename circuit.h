@@ -3,8 +3,8 @@
 #include <cstddef>
 #include <memory>
 
-#define X_CARRY 1
-#define Z_CARRY 2
+// Pauli carry modulo global phase. XZ is the combined X and Z carry.
+enum CARRY : unsigned char { NO, X, Z, XZ };
 
 enum GATE { HADAMARD, CNOT, NOT, RZ, TOMBSTONE };
 
@@ -21,8 +21,8 @@ struct CircuitView {
   // Last gate on each wire, or -1 for an empty wire.
   int *qtail_indices;
 
-  // 2 bits per qubit to mark carry of x, z
-  char *xz_carry;
+  // Pending Pauli (I, X, Z, or XZ up to global phase) for each qubit.
+  CARRY *xz_carry;
 };
 
 struct Circuit {

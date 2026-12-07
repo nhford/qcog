@@ -18,9 +18,7 @@ int main(int argc, char *argv[]) {
       throw std::runtime_error(std::string("Unable to open ") + argv[2]);
     Circuit circuit = read_circuit(input);
     CudaOptimizer optimizer;
-    optimizer.setup(circuit);
-    optimizer.optimize();
-    optimizer.copy_to_host(circuit);
+    optimizer.light_pass(circuit);
     write_circuit(std::cout, circuit);
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';

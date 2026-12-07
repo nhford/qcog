@@ -362,9 +362,7 @@ int main() {
         require(equivalent(original, order(original), expected, order(expected)), "invalid rewrite reference");
         {
           CudaOptimizer optimizer;
-          optimizer.setup(c);
-          optimizer.optimize();
-          optimizer.copy_to_host(c);
+          optimizer.light_pass(c, false);
         }
         require(equivalent(original, order(original), c, order(c)), "optimizer changes circuit operator");
         int live = 0;

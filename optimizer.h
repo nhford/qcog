@@ -37,7 +37,7 @@ public:
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
-  LightPassReport light_pass(Circuit &circuit);
+  LightPassReport light_pass(Circuit &circuit, bool print_stats = true);
 
 private:
   void setup(const Circuit &host);
