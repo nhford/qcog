@@ -1,12 +1,22 @@
 #include "circuit.h"
 #include "optimizer.h"
+
 #include <climits>
+#include <cmath>
+#include <random>
+#include <stdexcept>
+#include <unordered_map>
+#include <vector>
+
+#include <boost/multiprecision/cpp_int.hpp>
+
 #include <cuda/std/utility>
 #include <cuda_runtime.h>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <thrust/device_ptr.h>
+#include <thrust/device_vector.h>
 #include <thrust/fill.h>
 
 static void check(cudaError_t status) {
@@ -43,8 +53,11 @@ void CudaOptimizer::setup(const Circuit &host) {
     check(cudaMalloc(&device_storage_, host.bytes()));
     check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
                      cudaMemcpyHostToDevice));
+  }
+  if (host.num_gates) {
     /* need to initialize owning pattern to MAX value*/
-    check(cudaMalloc(&device_owning_pattern_, host.gate_capacity * sizeof(int)));
+    check(
+        cudaMalloc(&device_owning_pattern_, host.gate_capacity * sizeof(int)));
 
     /** TODO: re-initialize these two on successive passes */
 
@@ -382,8 +395,7 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
   if (next_1_idx < 0)
     return false;
   // Handle adjacent self-inverse single-qubit gates first.
-  if (stage == 2 &&
-      circuit.gate_type[idx] == circuit.gate_type[next_1_idx]) {
+  if (stage == 2 && circuit.gate_type[idx] == circuit.gate_type[next_1_idx]) {
     switch (circuit.gate_type[idx]) {
     case GATE::HADAMARD: {
       gate_indices[gate_count++] = next_1_idx;
@@ -734,7 +746,8 @@ __global__ void relink(int N, int num_qubits, CircuitView &circuit) {
   }
 }
 
-/** @brief Append one single-qubit gate after the current live tail of a wire. */
+/** @brief Append one single-qubit gate after the current live tail of a wire.
+ */
 static __device__ inline void append_wire_gate(int qubit, GATE gate,
                                                int &next_gate, int capacity,
                                                CircuitView &circuit) {

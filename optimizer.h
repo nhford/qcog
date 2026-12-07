@@ -1,5 +1,7 @@
 #pragma once
 #include "circuit.h"
+#include <utility>
+#include <vector>
 
 #include <vector>
 
@@ -38,12 +40,16 @@ public:
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
   LightPassReport light_pass(Circuit &circuit);
+  void setup(const Circuit &host);
+  void optimize();
+  // Returns flattened gate indices and group offsets (including the end
+  // offset).
+  std::pair<std::vector<int>, std::vector<int>> label_rz(Circuit &host);
+  void copy_to_host(Circuit &host) const;
 
 private:
-  void setup(const Circuit &host);
   void run_sequence_stage(int round, int stage, LightPassReport &report);
   void run_not_propagation(int round, LightPassReport &report);
-  void copy_to_host(Circuit &host) const;
 
   unsigned char *device_storage_ = nullptr;
   // The view itself lives on the GPU so kernels can receive it by reference.
