@@ -7,6 +7,7 @@
 #include <random>
 #include <stdexcept>
 #include <thrust/device_ptr.h>
+#include <thrust/device_vector.h>
 #include <thrust/fill.h>
 #include <unordered_map>
 #include <vector>
@@ -675,8 +676,24 @@ __global__ void not_propagation(int N, int num_qubits, CircuitView &circuit) {
 }
 
 __global__ void
-rz_merge() {
+rz_merge(int N, CircuitView *device_gates, const int *gate_indices,
+         const int *group_offsets) {
+  // TODO - each thread is responsible for merging 1 group of gates
+  int idx = blockDim.x * blockIdx.x + threadIdx.x;
+  if (idx >= N)
+    return;
 
+  // merge all other values to the first one, and set the rest to tombstones
+  int start = group_offsets[idx];
+  int offset = start + 1;
+  for (int offset = start+1; offset < group_offsets[idx+1]; offset++) {
+    // add angles of other rz's to the starting rz
+    int gate = gate_indices[offset];
+    device_gates->angle_pi[0][gate_indices[start]] += device_gates->angle_pi[0][gate];
+    device_gates->angle_pi[1][gate_indices[start]] += device_gates->angle_pi[1][gate];
+    // set current rz's to tombstones
+    device_gates->gate_type[gate] = GATE::TOMBSTONE;
+  }
 }
 
 void CudaOptimizer::optimize() {
@@ -711,8 +728,29 @@ void CudaOptimizer::optimize() {
   check(cudaDeviceSynchronize());
 
   // label the rz based on the randomized bit strings
-  auto labeled_rz = label_rz();
-  rz_merge<<<..., _num_threads>>>();
+  Circuit host(num_gates_, num_qubits_);
+  copy_to_host(host);
+  auto [gate_indices, group_offsets] = label_rz(host);
+  int num_groups = static_cast<int>(group_offsets.size()) - 1;
+  check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
+                   cudaMemcpyHostToDevice));
+  if (num_groups == 0)
+    return;
+
+  thrust::device_vector<int> device_gate_indices(gate_indices.begin(),
+                                                gate_indices.end());
+  thrust::device_vector<int> device_group_offsets(group_offsets.begin(),
+                                                 group_offsets.end());
+  int rzgroup_blocks = (num_groups + _num_threads - 1) / _num_threads;
+  rz_merge<<<rzgroup_blocks, _num_threads>>>(
+      num_groups, device_gates_,
+      thrust::raw_pointer_cast(device_gate_indices.data()),
+      thrust::raw_pointer_cast(device_group_offsets.data()));
+  check(cudaGetLastError());
+  relink<<<qubitBlocks, _num_threads>>>(num_gates_, num_qubits_,
+                                      *device_gates_);
+  check(cudaGetLastError());
+  check(cudaDeviceSynchronize());
 }
 
 boost::multiprecision::uint128_t randu128() {
@@ -723,8 +761,12 @@ boost::multiprecision::uint128_t randu128() {
   return bits;
 }
 
-  std::unordered_map<boost::multiprecision::uint128_t, std::vector<int>>
-  CudaOptimizer::label_rz(Circuit &host) {
+// Groups RZ gates by randomized parity labels after X propagation.
+// host: updated host circuit matching this optimizer's dimensions, in execution order.
+// Returns {flattened gate indices, group offsets}, including a final end offset;
+// group g occupies indices[offsets[g] ... offsets[g + 1]) in the flattened array.
+std::pair<std::vector<int>, std::vector<int>>
+CudaOptimizer::label_rz(Circuit &host) {
   // maps the bitstring to the groups
   std::unordered_map<boost::multiprecision::uint128_t, std::vector<int>> groups;
   // rep bitstrings assigned to each wire
@@ -755,9 +797,6 @@ boost::multiprecision::uint128_t randu128() {
         }
         case GATE::RZ: {
           // insert the gate into the map
-          if (groups.find(bitstring[wire]) == groups.end()) {
-            groups[bitstring[wire]] = std::vector<int>();
-          }
           groups[bitstring[wire]].push_back(i);
           break;
         }
@@ -768,7 +807,27 @@ boost::multiprecision::uint128_t randu128() {
     }
   } 
 
-  return groups;
+  std::vector<int> gate_indices;
+  std::vector<int> group_offsets;
+  std::size_t gate_count = 0;
+  std::size_t merge_group_count = 0;
+  for (const auto &group : groups) {
+    if (group.second.size() > 1) {
+      gate_count += group.second.size();
+      ++merge_group_count;
+    }
+  }
+  gate_indices.reserve(gate_count);
+  group_offsets.reserve(merge_group_count + 1);
+  group_offsets.push_back(0);
+  for (const auto &group : groups) {
+    const auto &indices = group.second;
+    if (indices.size() <= 1)
+      continue;
+    gate_indices.insert(gate_indices.end(), indices.begin(), indices.end());
+    group_offsets.push_back(static_cast<int>(gate_indices.size()));
+  }
+  return {std::move(gate_indices), std::move(group_offsets)};
 }
 
 void CudaOptimizer::copy_to_host(Circuit &host) const {
