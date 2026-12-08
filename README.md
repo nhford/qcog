@@ -84,3 +84,14 @@ make serve-site
 Open `http://127.0.0.1:4000/qcog/`. Jekyll rebuilds the page as you edit the
 Markdown files; refresh the browser to see the update. The header navigation
 links to the initial proposal.
+
+## Running the benchmark suite
+
+Run `make benchmark` on a GPU machine to process every input QASM under
+`benchmarks/` (excluding `expected/` reference circuits) and write results to
+`optimizer_results.csv`. The CSV includes per-gate counts before and after
+optimization, total gate reduction, convergence rounds, optimizer-reported
+stage time, wall-clock time, and a status/error for each circuit. Generated
+QASM is kept in temporary files. Use `python3
+scripts/run_optimizer_benchmarks.py --help` to change the input directory,
+timeout, or CSV path.
