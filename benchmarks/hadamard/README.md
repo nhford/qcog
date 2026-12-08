@@ -1,8 +1,8 @@
 # Hadamard reduction fixtures
 
-Small inputs for the three Hadamard rewrites in `optimizer.cu`, following the
+Small inputs for the three Hadamard rewrites in `src/optimizer.cu`, following the
 local match/select/apply scheme and small-circuit equivalence checks described
-in `project-write-up.pdf` (Section 1, suggested plan items 2 and 6).
+in `writeups/project-write-up.pdf` (Section 1, suggested plan items 2 and 6).
 Each input has a corresponding reference circuit in `expected/`.
 
 - `hp_positive.qasm`, `hp_negative.qasm`: H-P-H becomes P^-H-P^ for
