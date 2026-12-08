@@ -39,8 +39,9 @@ qubit indices and stores H, X, CX, and RZ directly in SoA form, without
 parentheses, and +, -, *, /. Angles are stored as a pi coefficient plus a
 floating-point remainder in radians.
 Input uses one statement per line, declarations before gates, explicit indexed
-operands, and optional // comments. Unsupported gates and nonunitary statements
-are rejected; this is a parser for the optimizer's gate set, not full OpenQASM.
+operands, and optional // comments. Unused `creg` declarations are ignored;
+measurements and other unsupported gates or nonunitary statements are rejected.
+This is a parser for the optimizer's gate set, not full OpenQASM.
 
 Run `make test` to exercise the host parser and round-trip the Toffoli and vqe_4 benchmarks without CUDA.
 The tests print PASS messages and a final summary; assertion failures terminate

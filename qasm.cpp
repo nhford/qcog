@@ -180,6 +180,11 @@ Circuit read_circuit(std::istream &input) {
       // Register sizes and offsets were collected before allocating storage.
       continue;
     }
+    if (name == "creg") {
+      // Classical registers do not affect these unitary circuits. Measurement
+      // and other nonunitary operations remain unsupported below.
+      continue;
+    }
     if (name != "h" && name != "x" && name != "cx" && name != "rz")
       throw std::runtime_error("Unsupported QASM operation: " + name);
 

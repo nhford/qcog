@@ -3,9 +3,6 @@
 #include <utility>
 #include <vector>
 
-#include <utility>
-#include <vector>
-
 enum Pattern {
   NONE = 0,
   HP_TOGGLE,
@@ -49,14 +46,8 @@ public:
 
 private:
   void setup(const Circuit &host);
-  void optimize();
-  // Returns flattened gate indices and group offsets (including the end
-  // offset).
-  std::pair<std::vector<int>, std::vector<int>> label_rz(Circuit &host);
   void copy_to_host(Circuit &host) const;
 
-private:
-  void run_sequence_stage(int round, int stage, LightPassReport &report);
   void run_sequence_stage(int round, int stage, Circuit &host,
                           LightPassReport &report);
   void run_not_propagation(int round, LightPassReport &report);
