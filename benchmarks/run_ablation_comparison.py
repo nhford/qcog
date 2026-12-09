@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Run qcog's baseline and two placement ablations, then plot paired runtimes."""
+"""Run three serial-work placement modes once per circuit and plot paired times."""
 
 from __future__ import annotations
 
 import argparse
 import csv
 import math
-import random
 import subprocess
 import sys
 import tempfile
@@ -19,9 +18,9 @@ MODES = (
     "gpu-serial-to-host",
 )
 LABELS = {
-    "baseline": "Current qcog",
-    "host-to-gpu-serial": "Host labeling → 1 GPU thread",
-    "gpu-serial-to-host": "1 GPU thread → host",
+    "baseline": "Current: Pauli GPU · Rz host · compact GPU",
+    "host-to-gpu-serial": "All serial phases on 1 GPU thread",
+    "gpu-serial-to-host": "All serial phases on CPU",
 }
 COLORS = {
     "baseline": "#64748b",
@@ -35,8 +34,8 @@ def geometric_mean(values: list[float]) -> float:
 
 
 def make_svg(summary: list[tuple[str, float]], circuit_count: int, output: Path) -> None:
-    width, height = 1000, 330
-    left, right = 330, 900
+    width, height = 1120, 330
+    left, right = 450, 1030
     max_ratio = max(1.2, max((value for _, value in summary), default=1.0) * 1.12)
     scale = (right - left) / max_ratio
     baseline_x = left + scale
@@ -67,7 +66,7 @@ def make_svg(summary: list[tuple[str, float]], circuit_count: int, output: Path)
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">
 <rect width="100%" height="100%" fill="white"/>
 <text x="{width/2}" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">qcog ablation performance</text>
-<text x="{width/2}" y="60" text-anchor="middle" font-size="14" fill="#475569">Geometric mean of per-circuit median wall time · {circuit_count} circuits with all three modes successful</text>
+<text x="{width/2}" y="60" text-anchor="middle" font-size="14" fill="#475569">Geometric mean of paired per-circuit wall-time ratios · {circuit_count} circuits successful in all modes · one run per circuit/mode</text>
 {''.join(ticks)}
 <line x1="{baseline_x:.1f}" y1="78" x2="{baseline_x:.1f}" y2="278" stroke="#0f172a" stroke-dasharray="5 4" stroke-width="2"/>
 {''.join(rows)}
@@ -84,11 +83,8 @@ def main() -> int:
     parser.add_argument("--input-dir", default="benchmarks")
     parser.add_argument("--output", default="results/ablation_results.csv")
     parser.add_argument("--plot", default="results/ablation_runtime.svg")
-    parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--timeout", type=float, default=600)
     args = parser.parse_args()
-    if args.repetitions < 1:
-        parser.error("--repetitions must be positive")
 
     binary = Path(args.binary)
     if not binary.is_absolute():
@@ -107,22 +103,17 @@ def main() -> int:
     all_rows: list[dict[str, str]] = []
     with tempfile.TemporaryDirectory(prefix="qcog-ablation-") as temp:
         temp_dir = Path(temp)
-        for repetition in range(1, args.repetitions + 1):
-            # Rotate execution order to reduce systematic warm-up/order effects.
-            modes = list(MODES)
-            random.Random(repetition).shuffle(modes)
-            for mode in modes:
-                temp_csv = temp_dir / f"{repetition}-{mode}.csv"
-                command = [
-                    sys.executable, str(runner), "--binary", str(binary),
-                    "--input-dir", str(input_dir), "--output", str(temp_csv),
-                    "--timeout", str(args.timeout), "--ablation", mode,
-                ]
-                subprocess.run(command, cwd=repo_root, check=True)
-                with temp_csv.open(newline="", encoding="utf-8") as file:
-                    for row in csv.DictReader(file):
-                        row["repetition"] = str(repetition)
-                        all_rows.append(row)
+        for mode in MODES:
+            temp_csv = temp_dir / f"{mode}.csv"
+            command = [
+                sys.executable, str(runner), "--binary", str(binary),
+                "--input-dir", str(input_dir), "--output", str(temp_csv),
+                "--timeout", str(args.timeout), "--ablation", mode,
+                "--compaction", "final-only",
+            ]
+            subprocess.run(command, cwd=repo_root, check=True)
+            with temp_csv.open(newline="", encoding="utf-8") as file:
+                all_rows.extend(csv.DictReader(file))
 
     output.parent.mkdir(parents=True, exist_ok=True)
     columns = list(all_rows[0].keys()) if all_rows else []
@@ -141,10 +132,10 @@ def main() -> int:
     for circuit in circuits:
         medians = {}
         for mode in MODES:
-            values = sorted(by_key.get((circuit, mode), []))
-            if not values:
+            value = by_key.get((circuit, mode))
+            if not value:
                 break
-            medians[mode] = values[len(values) // 2] if len(values) % 2 else (values[len(values)//2 - 1] + values[len(values)//2]) / 2
+            medians[mode] = value[0]
         if len(medians) != len(MODES) or medians["baseline"] <= 0:
             continue
         included += 1

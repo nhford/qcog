@@ -9,7 +9,7 @@
 int main(int argc, char *argv[]) {
   std::string input_path;
   AblationMode mode = AblationMode::Baseline;
-  CompactionPolicy compaction_policy = CompactionPolicy::EveryStage;
+  CompactionPolicy compaction_policy = CompactionPolicy::FinalOnly;
   for (int i = 1; i < argc; ++i) {
     const std::string arg(argv[i]);
     if (arg == "-f" && i + 1 < argc) input_path = argv[++i];

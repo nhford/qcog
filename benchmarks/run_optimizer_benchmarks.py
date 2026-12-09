@@ -59,7 +59,11 @@ def qasm_qubits(path: Path) -> int:
 
 
 def write_timeline(
-    stderr: str, output: Path, qubits: int, ablation: str = "baseline"
+    stderr: str,
+    output: Path,
+    qubits: int,
+    ablation: str = "baseline",
+    compaction: str = "final-only",
 ) -> None:
     """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
@@ -134,6 +138,22 @@ def write_timeline(
             add_row("Compaction", "Compaction", compact_kind, 1,
                     cursor, compact_duration)
         elapsed += total_duration
+    if compaction == "final-only":
+        compact_match = COMPACTION_TOTAL.search(stderr)
+        if compact_match:
+            compact_duration = float(compact_match.group(2)) / 1000.0
+            compact_kind = (
+                "host / serial"
+                if ablation == "gpu-serial-to-host"
+                else "single-thread GPU"
+            )
+            rows.append({
+                "phase": "Final compaction", "short_phase": "Final compact",
+                "kind": compact_kind,
+                "start_seconds": f"{elapsed:.9f}",
+                "duration_seconds": f"{compact_duration:.9f}",
+                "threads": 1, "gates_before": "", "gates_after": "",
+            })
     if not rows:
         raise ValueError("qcog produced no per-phase timing records")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -168,7 +188,7 @@ def run_one(
     save_qasm_dir: Path | None,
     timeline_path: Path | None = None,
     ablation: str = "baseline",
-    compaction: str = "every-stage",
+    compaction: str = "final-only",
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
@@ -218,7 +238,8 @@ def run_one(
 
             if timeline_path is not None:
                 write_timeline(
-                    result.stderr, timeline_path, qasm_qubits(circuit), ablation
+                    result.stderr, timeline_path, qasm_qubits(circuit), ablation,
+                    compaction,
                 )
 
             if save_qasm_dir is not None:
@@ -278,7 +299,7 @@ def main() -> int:
     parser.add_argument(
         "--compaction",
         choices=("every-stage", "end-of-round", "final-only"),
-        default="every-stage",
+        default="final-only",
         help="when to compact the circuit during optimization",
     )
     parser.add_argument(

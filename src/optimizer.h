@@ -48,7 +48,7 @@ public:
   CudaOptimizer(const int num_threads);
   explicit CudaOptimizer(
       AblationMode mode,
-      CompactionPolicy compaction_policy = CompactionPolicy::EveryStage)
+      CompactionPolicy compaction_policy = CompactionPolicy::FinalOnly)
       : ablation_mode_(mode), compaction_policy_(compaction_policy) {}
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
@@ -81,7 +81,7 @@ private:
   int *device_changed_ = nullptr;
   bool ready_ = false;
   AblationMode ablation_mode_ = AblationMode::Baseline;
-  CompactionPolicy compaction_policy_ = CompactionPolicy::EveryStage;
+  CompactionPolicy compaction_policy_ = CompactionPolicy::FinalOnly;
 
   int _num_threads = 256;
 

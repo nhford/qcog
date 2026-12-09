@@ -1582,7 +1582,20 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
   } while (round_changed);
 
   if (compaction_policy_ == CompactionPolicy::FinalOnly) {
-    report.compact_elapsed_ms += compact_now();
+    if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+      // Keep compaction placement aligned with the all-serial-on-CPU mode.
+      // This includes both transfers in the measured final-compaction cost.
+      const auto compact_started = std::chrono::steady_clock::now();
+      copy_to_host(circuit);
+      num_gates_ = host_compact(gate_capacity_, num_qubits_, circuit.gates);
+      circuit.num_gates = num_gates_;
+      copy_from_host(circuit);
+      report.compact_elapsed_ms += std::chrono::duration<float, std::milli>(
+                                       std::chrono::steady_clock::now() - compact_started)
+                                       .count();
+    } else {
+      report.compact_elapsed_ms += compact_now();
+    }
     ++report.compaction_calls;
   } else if (compaction_policy_ == CompactionPolicy::EveryStage) {
     for (const LightPassStageStats &stage : report.stages) {
