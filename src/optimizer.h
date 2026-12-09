@@ -22,6 +22,8 @@ struct LightPassStageStats {
   int gates_after = 0;
   bool changed = false;
   float elapsed_ms = 0.0f;
+  float relink_before_ms = 0.0f;
+  float relink_after_ms = 0.0f;
   float compact_elapsed_ms = 0.0f;
 };
 

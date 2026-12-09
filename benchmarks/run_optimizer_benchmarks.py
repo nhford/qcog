@@ -22,6 +22,8 @@ STAGE_LINE = re.compile(
     r"round\s+(\d+)\s+(NOT propagation|routine\s+(\d+)(?:\s+\(Rz phase merge\))?):"
     r"\s*gates\s+(\d+)\s+->\s+(\d+).*?time=([0-9]+(?:\.[0-9]+)?)\s+ms"
     r"(?:,\s*compact=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
+    r"(?:,\s*relink_before=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
+    r"(?:,\s*relink_after=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
 )
 STAGE_NAMES = {
     0: ("Pauli propagation", "P: Pauli"),
@@ -57,12 +59,12 @@ def qasm_qubits(path: Path) -> int:
 def write_timeline(
     stderr: str, output: Path, qubits: int, ablation: str = "baseline"
 ) -> None:
-    """Write stage and compaction intervals with their execution width."""
+    """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
     elapsed = 0.0
     for match in STAGE_LINE.finditer(stderr):
         (round_number, description, routine, gates_before, gates_after, ms,
-         compact_ms) = match.groups()
+         compact_ms, relink_before_ms, relink_after_ms) = match.groups()
         routine_num = int(routine) if routine else 0
         stage_name, short_name = STAGE_NAMES[routine_num]
         if routine_num in (1, 2, 3):
@@ -83,30 +85,52 @@ def write_timeline(
             )
         total_duration = float(ms) / 1000.0
         compact_duration = min(float(compact_ms or 0.0) / 1000.0, total_duration)
-        phase_duration = max(total_duration - compact_duration, 0.0)
-        if phase_duration > 0:
+        relink_before_duration = float(relink_before_ms or 0.0) / 1000.0
+        relink_after_duration = float(relink_after_ms or 0.0) / 1000.0
+        measured_parts = compact_duration + relink_before_duration + relink_after_duration
+        if measured_parts > total_duration and measured_parts > 0:
+            scale = total_duration / measured_parts
+            compact_duration *= scale
+            relink_before_duration *= scale
+            relink_after_duration *= scale
+        phase_duration = max(
+            total_duration - compact_duration - relink_before_duration - relink_after_duration,
+            0.0,
+        )
+
+        def add_row(label, short_label, row_kind, row_threads, start, duration):
+            if duration <= 0:
+                return
             rows.append({
-                "phase": f"Round {round_number}: {stage_name}",
-                "short_phase": short_name, "kind": kind,
-                "start_seconds": f"{elapsed:.9f}",
-                "duration_seconds": f"{phase_duration:.9f}",
-                "threads": threads, "gates_before": gates_before,
+                "phase": f"Round {round_number}: {label}",
+                "short_phase": short_label, "kind": row_kind,
+                "start_seconds": f"{start:.9f}",
+                "duration_seconds": f"{duration:.9f}",
+                "threads": row_threads, "gates_before": gates_before,
                 "gates_after": gates_after,
             })
+
+        relink_kind = "qubit-parallel"
+        relink_threads = max(qubits, 1)
+        if relink_before_duration:
+            add_row("Relink (before)", "Relink before", relink_kind,
+                    relink_threads, elapsed, relink_before_duration)
+        phase_start = elapsed + relink_before_duration
+        add_row(stage_name, short_name, kind, threads,
+                phase_start, phase_duration)
+        cursor = phase_start + phase_duration
+        if relink_after_duration:
+            add_row("Relink", "Relink", relink_kind, relink_threads,
+                    cursor, relink_after_duration)
+            cursor += relink_after_duration
         if compact_duration > 0:
             compact_kind = (
                 "host / serial"
                 if ablation == "gpu-serial-to-host"
                 else "single-thread GPU"
             )
-            rows.append({
-                "phase": f"Round {round_number}: Compaction",
-                "short_phase": "Compaction", "kind": compact_kind,
-                "start_seconds": f"{elapsed + phase_duration:.9f}",
-                "duration_seconds": f"{compact_duration:.9f}",
-                "threads": 1, "gates_before": gates_before,
-                "gates_after": gates_after,
-            })
+            add_row("Compaction", "Compaction", compact_kind, 1,
+                    cursor, compact_duration)
         elapsed += total_duration
     if not rows:
         raise ValueError("qcog produced no per-phase timing records")

@@ -797,6 +797,25 @@ __global__ void relink(int N, int num_qubits, CircuitView &circuit) {
   }
 }
 
+static float relink_on_gpu(int num_gates, int num_qubits,
+                           CircuitView *device_gates, int threads) {
+  if (num_qubits == 0) return 0.0f;
+  const int blocks = (num_qubits + threads - 1) / threads;
+  cudaEvent_t start, stop;
+  check(cudaEventCreate(&start));
+  check(cudaEventCreate(&stop));
+  check(cudaEventRecord(start));
+  relink<<<blocks, threads>>>(num_gates, num_qubits, *device_gates);
+  check(cudaGetLastError());
+  check(cudaEventRecord(stop));
+  check(cudaEventSynchronize(stop));
+  float elapsed_ms = 0.0f;
+  check(cudaEventElapsedTime(&elapsed_ms, start, stop));
+  check(cudaEventDestroy(start));
+  check(cudaEventDestroy(stop));
+  return elapsed_ms;
+}
+
 /** @brief Append one single-qubit gate after the current live tail of a wire.
  */
 static __device__ inline void append_wire_gate(int qubit, GATE gate,
@@ -1291,13 +1310,8 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
           thrust::raw_pointer_cast(device_group_offsets.data()));
       check(cudaGetLastError());
 
-      if (num_qubits_) {
-        const int qubit_blocks =
-            (num_qubits_ + _num_threads - 1) / _num_threads;
-        relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
-                                               *device_gates_);
-        check(cudaGetLastError());
-      }
+      stats.relink_after_ms = relink_on_gpu(
+          num_gates_, num_qubits_, device_gates_, _num_threads);
       if (ablation_mode_ == AblationMode::GpuSerialToHost) {
         const auto compact_started = std::chrono::steady_clock::now();
         copy_to_host(host);
@@ -1351,12 +1365,8 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     check(cudaGetLastError());
   }
 
-  if (num_qubits_) {
-    const int qubit_blocks = (num_qubits_ + _num_threads - 1) / _num_threads;
-    relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
-                                           *device_gates_);
-    check(cudaGetLastError());
-  }
+  stats.relink_after_ms = relink_on_gpu(
+      num_gates_, num_qubits_, device_gates_, _num_threads);
   if (ablation_mode_ == AblationMode::GpuSerialToHost) {
     const auto compact_started = std::chrono::steady_clock::now();
     copy_to_host(host);
@@ -1406,12 +1416,8 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
   check(cudaEventCreate(&stop));
   check(cudaEventRecord(start));
 
-  const int qubit_blocks = (num_qubits_ + _num_threads - 1) / _num_threads;
-  if (qubit_blocks) {
-    relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
-                                           *device_gates_);
-    check(cudaGetLastError());
-  }
+  stats.relink_before_ms = relink_on_gpu(
+      num_gates_, num_qubits_, device_gates_, _num_threads);
   if (ablation_mode_ == AblationMode::GpuSerialToHost) {
     copy_to_host(host);
     const bool changed = host_not_propagation(num_gates_, gate_capacity_,
@@ -1425,11 +1431,8 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
                               *device_gates_, device_changed_);
     check(cudaGetLastError());
   }
-  if (qubit_blocks) {
-    relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
-                                           *device_gates_);
-    check(cudaGetLastError());
-  }
+  stats.relink_after_ms = relink_on_gpu(
+      num_gates_, num_qubits_, device_gates_, _num_threads);
   if (ablation_mode_ == AblationMode::GpuSerialToHost) {
     const auto compact_started = std::chrono::steady_clock::now();
     copy_to_host(host);
@@ -1499,7 +1502,9 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
                 << "), changed=" << (stage.changed ? "yes" : "no")
                 << ", time=" << std::fixed << std::setprecision(3)
                 << stage.elapsed_ms << " ms, compact="
-                << stage.compact_elapsed_ms << " ms\n";
+                << stage.compact_elapsed_ms << " ms, relink_before="
+                << stage.relink_before_ms << " ms, relink_after="
+                << stage.relink_after_ms << " ms\n";
     }
   }
   return report;

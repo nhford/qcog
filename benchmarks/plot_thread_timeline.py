@@ -85,8 +85,8 @@ def main() -> int:
         "S = H/X cancellation plus Rz commuting merge; C = CNOT commutation search/cancellation; Z = Rz parity-group merge.",
         "Complexity per pass: H matching is O(G) total work. The Rz/CNOT forward-commutation searches are O(G²) worst case if unbounded;",
         "this code caps each start at 64 candidates, making the implemented scan O(64G) = O(G) for a fixed cap, but may miss farther matches. G = gates.",
-        "P is a single-thread GPU gate scan plus parallel qubit relinks; its bar height shows one thread. Compaction is timed and shown as a separate bar.",
-        "H/S/C bars include gate-parallel work and qubit relinking. Z includes host parity grouping plus GPU merge in baseline; compaction is separate.",
+        "P is a single-thread GPU gate scan; its before/after relinks are separate qubit-parallel bars. Compaction also has its own bar.",
+        "H/S/C bars show gate-parallel rewrites; relinking and compaction are separate. Z includes host parity grouping plus GPU merge in baseline, with relink/compaction split out.",
     ]
     for index, note in enumerate(notes):
         parts.append(f'<text x="{left}" y="{height-bottom+119+index*19}" font-size="12">{esc(note)}</text>')
