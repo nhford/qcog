@@ -22,6 +22,13 @@ STAGE_LINE = re.compile(
     r"round\s+(\d+)\s+(NOT propagation|routine\s+(\d+)(?:\s+\(Rz phase merge\))?):"
     r"\s*gates\s+(\d+)\s+->\s+(\d+).*?time=([0-9]+(?:\.[0-9]+)?)\s+ms"
 )
+STAGE_NAMES = {
+    0: ("Pauli propagation", "P: Pauli"),
+    1: ("Hadamard identity rewrites", "H: Hadamard"),
+    2: ("H/X cancellation and Rz commuting merge", "S: H/X + Rz"),
+    3: ("CNOT commutation search and cancellation", "C: CNOT commute"),
+    4: ("Rz parity-group merge", "Z: Rz parity"),
+}
 
 
 def qasm_counts(path: Path) -> dict[str, int]:
@@ -53,6 +60,7 @@ def write_timeline(stderr: str, output: Path, qubits: int) -> None:
     for match in STAGE_LINE.finditer(stderr):
         round_number, description, routine, gates_before, gates_after, ms = match.groups()
         routine_num = int(routine) if routine else 0
+        stage_name, short_name = STAGE_NAMES[routine_num]
         if routine_num in (1, 2, 3):
             threads, kind = int(gates_before), "gate-parallel"
         elif routine_num == 4:
@@ -61,7 +69,8 @@ def write_timeline(stderr: str, output: Path, qubits: int) -> None:
             threads, kind = max(qubits, 1), "qubit-parallel"
         duration = float(ms) / 1000.0
         rows.append({
-            "phase": f"Round {round_number}: {description}", "kind": kind,
+            "phase": f"Round {round_number}: {stage_name}", "short_phase": short_name,
+            "kind": kind,
             "start_seconds": f"{elapsed:.9f}", "duration_seconds": f"{duration:.9f}",
             "threads": threads, "gates_before": gates_before, "gates_after": gates_after,
         })

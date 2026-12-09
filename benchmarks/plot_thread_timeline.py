@@ -28,8 +28,8 @@ def main() -> int:
 
     output = args.output or args.timeline_csv.with_suffix(".svg")
     output.parent.mkdir(parents=True, exist_ok=True)
-    width, height = 1280, 600
-    left, right, top, bottom = 100, 30, 55, 95
+    width, height = 1280, 760
+    left, right, top, bottom = 100, 30, 80, 240
     plot_w, plot_h = width - left - right, height - top - bottom
     xmax = max(float(r["start_seconds"]) + float(r["duration_seconds"]) for r in rows)
     ymax = max(int(r["threads"]) for r in rows)
@@ -40,7 +40,8 @@ def main() -> int:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<style>text{font-family:Arial,sans-serif;fill:#18212b}.small{font-size:12px}.axis{stroke:#28323c;stroke-width:1.5}.grid{stroke:#dbe1e7;stroke-width:1}</style>',
-        f'<text x="{width/2}" y="28" text-anchor="middle" font-size="20" font-weight="bold">Per-phase parallelism over elapsed time</text>',
+        f'<text x="{width/2}" y="28" text-anchor="middle" font-size="20" font-weight="bold">qcog rewrite phases over elapsed time</text>',
+        f'<text x="{width/2}" y="50" text-anchor="middle" font-size="13">Bar width = measured phase time; bar height = primary parallel work items</text>',
     ]
     for tick in range(6):
         value = ymax * tick / 5
@@ -54,8 +55,8 @@ def main() -> int:
                   f'<text class="small" x="{x:.1f}" y="{height-bottom+22}" text-anchor="middle">{value:.3g}</text>']
     parts += [f'<line class="axis" x1="{left}" y1="{top}" x2="{left}" y2="{height-bottom}"/>',
               f'<line class="axis" x1="{left}" y1="{height-bottom}" x2="{width-right}" y2="{height-bottom}"/>',
-              f'<text x="{left+plot_w/2}" y="{height-22}" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>',
-              f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Threads / parallel work items</text>']
+              f'<text x="{left+plot_w/2}" y="{height-bottom+54}" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>',
+              f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Modeled work items (gates / qubits / serial)</text>']
     for row in rows:
         start = float(row["start_seconds"])
         duration = float(row["duration_seconds"])
@@ -68,16 +69,25 @@ def main() -> int:
         title = f'{row["phase"]}: {count:,} work items, {duration:.6g} s'
         parts += [f'<rect x="{x:.2f}" y="{y:.2f}" width="{bar_w:.2f}" height="{bar_h:.2f}" fill="{COLORS.get(kind, "#7c68a6")}" stroke="white" stroke-width="1"><title>{esc(title)}</title></rect>']
         if duration / xmax >= 0.055:
-            label = esc(row["phase"].replace("Round ", "R"))
+            label = esc(row.get("short_phase", row["phase"]))
             parts.append(f'<text class="small" x="{x+bar_w/2:.2f}" y="{max(top+12,y-4):.2f}" text-anchor="middle">{label}</text>')
     kinds = list(dict.fromkeys(row["kind"] for row in rows))
-    legend_y = height - 59
+    legend_y = height - bottom + 86
     legend_x = left
     for kind in kinds:
         color = COLORS.get(kind, "#7c68a6")
         parts += [f'<rect x="{legend_x}" y="{legend_y}" width="13" height="13" fill="{color}"/>',
                   f'<text class="small" x="{legend_x+19}" y="{legend_y+11}">{esc(kind)}</text>']
         legend_x += 35 + len(kind) * 7
+    notes = [
+        "Phase key: P = X/Z Pauli propagation; H = Hadamard identities (H-P-H, H-P-CNOT-P†-H, H-CNOT-H).",
+        "S = H/X cancellation plus Rz commuting merge; C = CNOT commutation search/cancellation; Z = Rz parity-group merge.",
+        "Complexity per pass: H matching is O(G) total work. The Rz/CNOT forward-commutation searches are O(G²) worst case if unbounded;",
+        "this code caps each start at 64 candidates, making the implemented scan O(64G) = O(G) for a fixed cap, but may miss farther matches. G = gates.",
+        "Bars aggregate operations: P is a serial gate scan plus qubit relinks (height shows qubits); H/S/C include gate work + relink/serial compaction; Z includes host grouping + GPU merge.",
+    ]
+    for index, note in enumerate(notes):
+        parts.append(f'<text x="{left}" y="{height-bottom+119+index*19}" font-size="12">{esc(note)}</text>')
     parts.append('</svg>')
     output.write_text('\n'.join(parts), encoding="utf-8")
     print(f"Wrote {output}")
