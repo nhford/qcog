@@ -741,6 +741,23 @@ __global__ void compact(int N, int num_qubits, CircuitView &circuit,
     circuit.gate_type[idx] = GATE::TOMBSTONE;
 }
 
+static float compact_on_gpu(int capacity, int num_qubits, CircuitView *gates,
+                            int *old_to_new, int *num_gates_out) {
+  cudaEvent_t start, stop;
+  check(cudaEventCreate(&start));
+  check(cudaEventCreate(&stop));
+  check(cudaEventRecord(start));
+  compact<<<1, 1>>>(capacity, num_qubits, *gates, old_to_new, num_gates_out);
+  check(cudaGetLastError());
+  check(cudaEventRecord(stop));
+  check(cudaEventSynchronize(stop));
+  float elapsed_ms = 0.0f;
+  check(cudaEventElapsedTime(&elapsed_ms, start, stop));
+  check(cudaEventDestroy(start));
+  check(cudaEventDestroy(stop));
+  return elapsed_ms;
+}
+
 /**
  * @brief Unlink tombstones and rebuild wire starts and live-gate links.
  * Gate data stays in place; physical storage packing is a separate operation.
@@ -1282,14 +1299,18 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
         check(cudaGetLastError());
       }
       if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+        const auto compact_started = std::chrono::steady_clock::now();
         copy_to_host(host);
         num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
         host.num_gates = num_gates_;
         copy_from_host(host);
+        stats.compact_elapsed_ms = std::chrono::duration<float, std::milli>(
+                                       std::chrono::steady_clock::now() - compact_started)
+                                       .count();
       } else {
-        compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
-                          device_num_gates_);
-        check(cudaGetLastError());
+        stats.compact_elapsed_ms = compact_on_gpu(
+            gate_capacity_, num_qubits_, device_gates_, next_idx,
+            device_num_gates_);
         check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
                          cudaMemcpyDeviceToHost));
       }
@@ -1337,14 +1358,18 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     check(cudaGetLastError());
   }
   if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+    const auto compact_started = std::chrono::steady_clock::now();
     copy_to_host(host);
     num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
     host.num_gates = num_gates_;
     copy_from_host(host);
+    stats.compact_elapsed_ms = std::chrono::duration<float, std::milli>(
+                                   std::chrono::steady_clock::now() - compact_started)
+                                   .count();
   } else {
-    compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
-                      device_num_gates_);
-    check(cudaGetLastError());
+    stats.compact_elapsed_ms = compact_on_gpu(
+        gate_capacity_, num_qubits_, device_gates_, next_idx,
+        device_num_gates_);
   }
 
   check(cudaEventRecord(stop));
@@ -1406,14 +1431,18 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
     check(cudaGetLastError());
   }
   if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+    const auto compact_started = std::chrono::steady_clock::now();
     copy_to_host(host);
     num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
     host.num_gates = num_gates_;
     copy_from_host(host);
+    stats.compact_elapsed_ms = std::chrono::duration<float, std::milli>(
+                                   std::chrono::steady_clock::now() - compact_started)
+                                   .count();
   } else {
-    compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
-                      device_num_gates_);
-    check(cudaGetLastError());
+    stats.compact_elapsed_ms = compact_on_gpu(
+        gate_capacity_, num_qubits_, device_gates_, next_idx,
+        device_num_gates_);
   }
 
   check(cudaEventRecord(stop));
@@ -1469,7 +1498,8 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
                 << (stage.gates_after - stage.gates_before)
                 << "), changed=" << (stage.changed ? "yes" : "no")
                 << ", time=" << std::fixed << std::setprecision(3)
-                << stage.elapsed_ms << " ms\n";
+                << stage.elapsed_ms << " ms, compact="
+                << stage.compact_elapsed_ms << " ms\n";
     }
   }
   return report;

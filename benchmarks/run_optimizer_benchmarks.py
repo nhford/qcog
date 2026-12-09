@@ -21,6 +21,7 @@ STAGE_TIME = re.compile(r"time=([0-9]+(?:\.[0-9]+)?)\s+ms")
 STAGE_LINE = re.compile(
     r"round\s+(\d+)\s+(NOT propagation|routine\s+(\d+)(?:\s+\(Rz phase merge\))?):"
     r"\s*gates\s+(\d+)\s+->\s+(\d+).*?time=([0-9]+(?:\.[0-9]+)?)\s+ms"
+    r"(?:,\s*compact=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
 )
 STAGE_NAMES = {
     0: ("Pauli propagation", "P: Pauli"),
@@ -53,28 +54,60 @@ def qasm_qubits(path: Path) -> int:
     return total
 
 
-def write_timeline(stderr: str, output: Path, qubits: int) -> None:
-    """Write measured routine intervals with their primary parallel work width."""
+def write_timeline(
+    stderr: str, output: Path, qubits: int, ablation: str = "baseline"
+) -> None:
+    """Write stage and compaction intervals with their execution width."""
     rows = []
     elapsed = 0.0
     for match in STAGE_LINE.finditer(stderr):
-        round_number, description, routine, gates_before, gates_after, ms = match.groups()
+        (round_number, description, routine, gates_before, gates_after, ms,
+         compact_ms) = match.groups()
         routine_num = int(routine) if routine else 0
         stage_name, short_name = STAGE_NAMES[routine_num]
         if routine_num in (1, 2, 3):
             threads, kind = int(gates_before), "gate-parallel"
         elif routine_num == 4:
-            threads, kind = 1, "host / serial"
+            threads = 1
+            kind = (
+                "single-thread GPU"
+                if ablation == "host-to-gpu-serial"
+                else "host / serial"
+            )
         else:
-            threads, kind = max(qubits, 1), "qubit-parallel"
-        duration = float(ms) / 1000.0
-        rows.append({
-            "phase": f"Round {round_number}: {stage_name}", "short_phase": short_name,
-            "kind": kind,
-            "start_seconds": f"{elapsed:.9f}", "duration_seconds": f"{duration:.9f}",
-            "threads": threads, "gates_before": gates_before, "gates_after": gates_after,
-        })
-        elapsed += duration
+            threads = 1
+            kind = (
+                "host / serial"
+                if ablation == "gpu-serial-to-host"
+                else "single-thread GPU"
+            )
+        total_duration = float(ms) / 1000.0
+        compact_duration = min(float(compact_ms or 0.0) / 1000.0, total_duration)
+        phase_duration = max(total_duration - compact_duration, 0.0)
+        if phase_duration > 0:
+            rows.append({
+                "phase": f"Round {round_number}: {stage_name}",
+                "short_phase": short_name, "kind": kind,
+                "start_seconds": f"{elapsed:.9f}",
+                "duration_seconds": f"{phase_duration:.9f}",
+                "threads": threads, "gates_before": gates_before,
+                "gates_after": gates_after,
+            })
+        if compact_duration > 0:
+            compact_kind = (
+                "host / serial"
+                if ablation == "gpu-serial-to-host"
+                else "single-thread GPU"
+            )
+            rows.append({
+                "phase": f"Round {round_number}: Compaction",
+                "short_phase": "Compaction", "kind": compact_kind,
+                "start_seconds": f"{elapsed + phase_duration:.9f}",
+                "duration_seconds": f"{compact_duration:.9f}",
+                "threads": 1, "gates_before": gates_before,
+                "gates_after": gates_after,
+            })
+        elapsed += total_duration
     if not rows:
         raise ValueError("qcog produced no per-phase timing records")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -151,7 +184,9 @@ def run_one(
                 return row
 
             if timeline_path is not None:
-                write_timeline(result.stderr, timeline_path, qasm_qubits(circuit))
+                write_timeline(
+                    result.stderr, timeline_path, qasm_qubits(circuit), ablation
+                )
 
             if save_qasm_dir is not None:
                 saved_qasm = save_qasm_dir / circuit.relative_to(input_dir)
