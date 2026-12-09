@@ -18,6 +18,10 @@ GATE_LINE = re.compile(r"^\s*(h|x|cx|rz)\b", re.IGNORECASE)
 QREG_LINE = re.compile(r"^\s*qreg\s+[A-Za-z_]\w*\s*\[\s*(\d+)\s*\]", re.IGNORECASE)
 ROUNDS_LINE = re.compile(r"Light pass converged after\s+(\d+)\s+rounds\.")
 STAGE_TIME = re.compile(r"time=([0-9]+(?:\.[0-9]+)?)\s+ms")
+STAGE_LINE = re.compile(
+    r"round\s+(\d+)\s+(NOT propagation|routine\s+(\d+)(?:\s+\(Rz phase merge\))?):"
+    r"\s*gates\s+(\d+)\s+->\s+(\d+).*?time=([0-9]+(?:\.[0-9]+)?)\s+ms"
+)
 
 
 def qasm_counts(path: Path) -> dict[str, int]:
@@ -40,6 +44,35 @@ def qasm_qubits(path: Path) -> int:
             if match:
                 total += int(match.group(1))
     return total
+
+
+def write_timeline(stderr: str, output: Path, qubits: int) -> None:
+    """Write measured routine intervals with their primary parallel work width."""
+    rows = []
+    elapsed = 0.0
+    for match in STAGE_LINE.finditer(stderr):
+        round_number, description, routine, gates_before, gates_after, ms = match.groups()
+        routine_num = int(routine) if routine else 0
+        if routine_num in (1, 2, 3):
+            threads, kind = int(gates_before), "gate-parallel"
+        elif routine_num == 4:
+            threads, kind = 1, "host / serial"
+        else:
+            threads, kind = max(qubits, 1), "qubit-parallel"
+        duration = float(ms) / 1000.0
+        rows.append({
+            "phase": f"Round {round_number}: {description}", "kind": kind,
+            "start_seconds": f"{elapsed:.9f}", "duration_seconds": f"{duration:.9f}",
+            "threads": threads, "gates_before": gates_before, "gates_after": gates_after,
+        })
+        elapsed += duration
+    if not rows:
+        raise ValueError("qcog produced no per-phase timing records")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def estimated_runtime(path: Path) -> tuple[int, int, str]:
@@ -65,6 +98,7 @@ def run_one(
     circuit: Path,
     timeout: float,
     save_qasm_dir: Path | None,
+    timeline_path: Path | None = None,
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
@@ -105,6 +139,9 @@ def run_one(
                 row["error"] = " ".join(result.stderr.split())[-2000:]
                 return row
 
+            if timeline_path is not None:
+                write_timeline(result.stderr, timeline_path, qasm_qubits(circuit))
+
             if save_qasm_dir is not None:
                 saved_qasm = save_qasm_dir / circuit.relative_to(input_dir)
                 saved_qasm.parent.mkdir(parents=True, exist_ok=True)
@@ -144,14 +181,19 @@ def main() -> int:
     parser.add_argument("--binary", default="./qcog", help="qcog executable (default: ./qcog)")
     parser.add_argument("--input-dir", default="benchmarks", help="QASM benchmark root")
     parser.add_argument("--output", default="optimizer_results.csv", help="CSV output path")
+    parser.add_argument("--circuit", help="run a single QASM circuit")
     parser.add_argument(
         "--timeout", type=float, default=600,
         help="maximum seconds per circuit (default: 600)",
     )
     parser.add_argument("--save-qasm-dir", help="write optimized circuits under this directory")
+    parser.add_argument("--timeline", help="write per-phase thread timeline CSV (single circuit only)")
     args = parser.parse_args()
 
-    input_dir = Path(args.input_dir).resolve()
+    circuit_arg = Path(args.circuit).resolve() if args.circuit else None
+    input_dir = circuit_arg.parent if circuit_arg else Path(args.input_dir).resolve()
+    if circuit_arg and not circuit_arg.is_file():
+        parser.error(f"circuit file does not exist: {circuit_arg}")
     if not input_dir.is_dir():
         parser.error(f"input directory does not exist: {input_dir}")
     try:
@@ -159,7 +201,7 @@ def main() -> int:
     except FileNotFoundError as error:
         parser.error(str(error))
 
-    circuits = sorted(
+    circuits = [circuit_arg] if circuit_arg else sorted(
         path for path in input_dir.rglob("*.qasm")
         if "expected" not in path.relative_to(input_dir).parts
         and "hadamard" not in {part.lower() for part in path.relative_to(input_dir).parts}
@@ -167,6 +209,8 @@ def main() -> int:
     circuits.sort(key=estimated_runtime)
     if not circuits:
         parser.error(f"no .qasm circuits found under {input_dir}")
+    if args.timeline and len(circuits) != 1:
+        parser.error("--timeline requires --circuit or an input directory with one QASM circuit")
 
     output_path = Path(args.output).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -184,7 +228,10 @@ def main() -> int:
         writer = csv.DictWriter(csv_file, fieldnames=columns)
         writer.writeheader()
         for index, circuit in enumerate(circuits, start=1):
-            row = run_one(binary, input_dir, circuit, args.timeout, save_qasm_dir)
+            row = run_one(
+                binary, input_dir, circuit, args.timeout, save_qasm_dir,
+                Path(args.timeline).resolve() if args.timeline else None,
+            )
             writer.writerow(row)
             print(
                 f"[{index}/{len(circuits)}] {row['status']}: {row['circuit']} "

@@ -4,7 +4,7 @@ NVCC_HOST_COMPILER ?= g++-11
 PYTHON ?= python3
 INPUT ?= benchmarks/small/tof_3.qasm
 
-.PHONY: all run draw benchmark optimize serve-site
+.PHONY: all run draw benchmark optimize timeline serve-site
 .DELETE_ON_ERROR:
 
 all: qcog
@@ -23,6 +23,11 @@ benchmark: qcog
 
 optimize: qcog
 	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --save-qasm-dir results/optimized
+
+timeline: qcog
+	@test -n "$(CIRCUIT)" || (echo "Usage: make timeline CIRCUIT=benchmarks/small/circuit.qasm" && exit 1)
+	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --circuit "$(CIRCUIT)" --output /tmp/qcog_timeline_results.csv --timeline results/thread_timeline.csv
+	$(PYTHON) benchmarks/plot_thread_timeline.py results/thread_timeline.csv --output results/thread_timeline.svg
 
 serve-site:
 	BUNDLE_GEMFILE=pages/Gemfile bundle exec jekyll serve
