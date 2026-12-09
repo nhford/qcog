@@ -4,7 +4,7 @@ NVCC_HOST_COMPILER ?= g++-11
 PYTHON ?= python3
 INPUT ?= benchmarks/small/tof_3.qasm
 
-.PHONY: all run draw benchmark serve-site
+.PHONY: all run draw benchmark optimize serve-site
 .DELETE_ON_ERROR:
 
 all: qcog
@@ -20,6 +20,9 @@ draw: run
 
 benchmark: qcog
 	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv
+
+optimize: qcog
+	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --save-qasm-dir results/optimized
 
 serve-site:
 	BUNDLE_GEMFILE=pages/Gemfile bundle exec jekyll serve

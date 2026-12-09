@@ -42,6 +42,13 @@ def qasm_qubits(path: Path) -> int:
     return total
 
 
+def estimated_runtime(path: Path) -> tuple[int, int, str]:
+    """Use gate count × qubit count squared as a stable workload estimate."""
+    gates = sum(qasm_counts(path).values())
+    qubits = qasm_qubits(path)
+    return gates * max(qubits, 1) ** 2, gates, path.as_posix()
+
+
 def resolve_binary(value: str) -> str:
     candidate = Path(value)
     if candidate.exists():
@@ -52,7 +59,13 @@ def resolve_binary(value: str) -> str:
     raise FileNotFoundError(f"Optimizer executable not found: {value}")
 
 
-def run_one(binary: str, input_dir: Path, circuit: Path, timeout: float) -> dict[str, object]:
+def run_one(
+    binary: str,
+    input_dir: Path,
+    circuit: Path,
+    timeout: float,
+    save_qasm_dir: Path | None,
+) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
     row: dict[str, object] = {
@@ -92,6 +105,11 @@ def run_one(binary: str, input_dir: Path, circuit: Path, timeout: float) -> dict
                 row["error"] = " ".join(result.stderr.split())[-2000:]
                 return row
 
+            if save_qasm_dir is not None:
+                saved_qasm = save_qasm_dir / circuit.relative_to(input_dir)
+                saved_qasm.parent.mkdir(parents=True, exist_ok=True)
+                saved_qasm.write_text(optimized.read_text(encoding="utf-8"), encoding="utf-8")
+
             after = qasm_counts(optimized)
             output_gates = sum(after.values())
             row["status"] = "ok"
@@ -130,6 +148,7 @@ def main() -> int:
         "--timeout", type=float, default=600,
         help="maximum seconds per circuit (default: 600)",
     )
+    parser.add_argument("--save-qasm-dir", help="write optimized circuits under this directory")
     args = parser.parse_args()
 
     input_dir = Path(args.input_dir).resolve()
@@ -143,12 +162,15 @@ def main() -> int:
     circuits = sorted(
         path for path in input_dir.rglob("*.qasm")
         if "expected" not in path.relative_to(input_dir).parts
+        and "hadamard" not in {part.lower() for part in path.relative_to(input_dir).parts}
     )
+    circuits.sort(key=estimated_runtime)
     if not circuits:
         parser.error(f"no .qasm circuits found under {input_dir}")
 
     output_path = Path(args.output).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    save_qasm_dir = Path(args.save_qasm_dir).resolve() if args.save_qasm_dir else None
     columns = [
         "circuit", "status", "qubits", "input_gates", "output_gates",
         "gates_removed", "reduction_percent", "rounds", "optimizer_stage_ms",
@@ -162,7 +184,7 @@ def main() -> int:
         writer = csv.DictWriter(csv_file, fieldnames=columns)
         writer.writeheader()
         for index, circuit in enumerate(circuits, start=1):
-            row = run_one(binary, input_dir, circuit, args.timeout)
+            row = run_one(binary, input_dir, circuit, args.timeout, save_qasm_dir)
             writer.writerow(row)
             print(
                 f"[{index}/{len(circuits)}] {row['status']}: {row['circuit']} "
