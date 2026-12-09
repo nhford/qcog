@@ -46,6 +46,7 @@ public:
 
 private:
   void setup(const Circuit &host);
+  void optimize();
   void copy_to_host(Circuit &host) const;
 
   void run_sequence_stage(int round, int stage, Circuit &host,
