@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/small/heisenberg_step_5_4/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "voqc": {
+      "status": "not_equivalent",
+      "applied_address_space_limit_mib": 8192,
+      "versions": {
+        "mqt.qcec": "3.12.0",
+        "mqt-core": "3.12.0",
+        "numpy": "2.5.5"
+      },
+      "imports": [
+        {
+          "role": "reference",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 465,
+          "sha256": "295fcb6f62a2331bdd23cd20bb8b711b9f5829bc7b2ebce74c9042d0ccf2faa2"
+        },
+        {
+          "role": "candidate",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 48,
+          "sha256": "46e1407c3d435107897977697cb48e10a178f46d25cbef1de21e9cafe6cb2ca7"
+        }
+      ],
+      "qubits": 4,
+      "backend_equivalence": "not_equivalent",
+      "backend": {
+        "check_time": 0.021799945,
+        "checkers": [
+          {
+            "checker": "zx",
+            "equivalence": "probably_not_equivalent",
+            "runtime": 0.005928359
+          },
+          {
+            "checker": "decision_diagram_alternating",
+            "equivalence": "not_equivalent",
+            "runtime": 0.021438681
+          },
+          {
+            "checker": "decision_diagram_simulation",
+            "equivalence": "no_information",
+            "runtime": 0.012260522999999999
+          }
+        ],
+        "equivalence": "not_equivalent",
+        "parameterized": {
+          "performed_instantiations": 0
+        },
+        "preprocessing_time": 0.000544607,
+        "simulations": {
+          "performed": 4,
+          "started": 5
+        }
+      },
+      "backend_options": {
+        "method": "auto",
+        "timeout": 48.0,
+        "parallel": true,
+        "nthreads": 2,
+        "numerical_tolerance": 1e-12,
+        "trace_threshold": 1e-08,
+        "fidelity_threshold": 1e-08,
+        "check_partial_equivalence": false,
+        "elide_permutations": false,
+        "reconstruct_swaps": false,
+        "backpropagate_output_permutation": false,
+        "remove_diagonal_gates_before_measure": false,
+        "transform_dynamic_circuit": false,
+        "seed": 618,
+        "check_approximate_equivalence": false
+      },
+      "worker_wall_seconds": 0.3538122249992739,
+      "candidate_sha256": "729828e3f162232573635790b48bd3a56fb01827964bac36d0d3ef159f87a81b",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/small/heisenberg_step_5_4/optimized.qasm"
+    }
+  },
+  "reference_sha256": "43cbcb4ec42a4b03791105245e6e6970da851f53cc02d1bb509fb374f6d80414"
+}

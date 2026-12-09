@@ -29,6 +29,8 @@ static void check(cudaError_t status) {
     throw std::runtime_error(cudaGetErrorString(status));
 }
 
+constexpr int fused_local_stage = 5;
+
 struct ParityLabel {
   uint64_t high;
   uint64_t low;
@@ -81,7 +83,7 @@ void CudaOptimizer::setup(const Circuit &host) {
     check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
                      cudaMemcpyHostToDevice));
   }
-  if (host.num_gates) {
+  if (host.gate_capacity) {
     /* need to initialize owning pattern to MAX value*/
     check(
         cudaMalloc(&device_owning_pattern_, host.gate_capacity * sizeof(int)));
@@ -420,7 +422,8 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
   if (next_1_idx < 0)
     return false;
   // Handle adjacent self-inverse single-qubit gates first.
-  if (stage == 2 && circuit.gate_type[idx] == circuit.gate_type[next_1_idx]) {
+  if ((stage == 2 || stage == fused_local_stage) &&
+      circuit.gate_type[idx] == circuit.gate_type[next_1_idx]) {
     switch (circuit.gate_type[idx]) {
     case GATE::HADAMARD: {
       gate_indices[gate_count++] = next_1_idx;
@@ -440,7 +443,8 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
       break;
     }
   }
-  if (stage == 2 && circuit.gate_type[idx] == GATE::RZ) {
+  if ((stage == 2 || stage == fused_local_stage) &&
+      circuit.gate_type[idx] == GATE::RZ) {
     int candidate = next_1_idx;
     while (candidate >= 0) {
       if (circuit.gate_type[candidate] == GATE::RZ &&
@@ -459,7 +463,8 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
         return false;
       candidate = next;
     }
-  } else if (stage == 3 && circuit.gate_type[idx] == GATE::CNOT) {
+  } else if ((stage == 3 || stage == fused_local_stage) &&
+             circuit.gate_type[idx] == GATE::CNOT) {
     cuda::std::pair<int, int> next_qubits = {circuit.next_idx[0][idx],
                                              circuit.next_idx[1][idx]};
     for (;;) {
@@ -500,8 +505,10 @@ __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
   if (next_1_idx < 0)
     return;
 
-  // Nam routine 1: Hadamard-reduction identities.
-  if (stage == 1 && circuit.gate_type[idx] == GATE::HADAMARD) {
+  // Fused rounds give a starting H's reduction identities priority over HH.
+  // Return after the first match so every starting gate proposes one rewrite.
+  if ((stage == 1 || stage == fused_local_stage) &&
+      circuit.gate_type[idx] == GATE::HADAMARD) {
     const int next_2_idx = circuit.next_idx[0][next_1_idx];
     if (next_2_idx >= 0) {
       if (match_hp(idx, next_1_idx, next_2_idx, circuit, owning_pattern,
@@ -515,7 +522,7 @@ __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
         return;
     }
   }
-  if (stage == 2 || stage == 3)
+  if (stage == 2 || stage == 3 || stage == fused_local_stage)
     match_pair(idx, next_1_idx, circuit, owning_pattern, is_selected,
                next_index, idx, stage);
 }
@@ -1138,7 +1145,8 @@ void CudaOptimizer::run_not_propagation(int round, LightPassReport &report) {
   report.stages.push_back(stats);
 }
 
-LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
+LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats,
+                                        LocalRewriteMode mode) {
   setup(circuit);
   LightPassReport report;
   const int sequence[] = {1, 3, 2, 3, 1, 2, 4, 3, 2};
@@ -1147,8 +1155,15 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
     ++report.rounds;
     const std::size_t first_stage = report.stages.size();
     run_not_propagation(report.rounds, report);
-    for (int stage : sequence)
-      run_sequence_stage(report.rounds, stage, circuit, report);
+    if (mode == LocalRewriteMode::Fused) {
+      // Bound local work so incremental rewrites cannot delay routine 4.
+      for (int pass = 0; pass < 3; ++pass)
+        run_sequence_stage(report.rounds, fused_local_stage, circuit, report);
+      run_sequence_stage(report.rounds, 4, circuit, report);
+    } else {
+      for (int stage : sequence)
+        run_sequence_stage(report.rounds, stage, circuit, report);
+    }
     round_changed = false;
     for (std::size_t i = first_stage; i < report.stages.size(); ++i)
       round_changed = round_changed || report.stages[i].changed;
@@ -1157,10 +1172,13 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
   copy_to_host(circuit);
 
   if (print_stats) {
-    std::cerr << "Light pass converged after " << report.rounds << " rounds.\n";
+    std::cerr << (mode == LocalRewriteMode::Fused ? "Fused" : "Light")
+              << " pass converged after " << report.rounds << " rounds.\n";
     for (const LightPassStageStats &stage : report.stages) {
       if (stage.stage == 0)
         std::cerr << "  round " << stage.round << " NOT propagation";
+      else if (stage.stage == fused_local_stage)
+        std::cerr << "  round " << stage.round << " fused local routines 1-3";
       else
         std::cerr << "  round " << stage.round << " routine " << stage.stage;
       if (stage.stage == 4)

@@ -1,0 +1,31 @@
+Light pass converged after 3 rounds.
+  round 1 NOT propagation: gates 267 -> 266 (-1), changed=no, time=0.474 ms
+  round 1 routine 1: gates 266 -> 266 (+0), changed=no, time=0.278 ms
+  round 1 routine 3: gates 266 -> 266 (+0), changed=no, time=0.223 ms
+  round 1 routine 2: gates 266 -> 192 (-74), changed=yes, time=0.305 ms
+  round 1 routine 3: gates 192 -> 192 (+0), changed=no, time=0.183 ms
+  round 1 routine 1: gates 192 -> 192 (+0), changed=no, time=0.183 ms
+  round 1 routine 2: gates 192 -> 147 (-45), changed=yes, time=0.250 ms
+  round 1 routine 4 (Rz phase merge): gates 147 -> 137 (-10), changed=yes, time=0.338 ms
+  round 1 routine 3: gates 137 -> 137 (+0), changed=no, time=0.153 ms
+  round 1 routine 2: gates 137 -> 119 (-18), changed=yes, time=0.201 ms
+  round 2 NOT propagation: gates 119 -> 119 (+0), changed=no, time=0.209 ms
+  round 2 routine 1: gates 119 -> 119 (+0), changed=yes, time=0.142 ms
+  round 2 routine 3: gates 119 -> 119 (+0), changed=no, time=0.142 ms
+  round 2 routine 2: gates 119 -> 95 (-24), changed=yes, time=0.184 ms
+  round 2 routine 3: gates 95 -> 95 (+0), changed=no, time=0.128 ms
+  round 2 routine 1: gates 95 -> 95 (+0), changed=no, time=0.129 ms
+  round 2 routine 2: gates 95 -> 90 (-5), changed=yes, time=0.166 ms
+  round 2 routine 4 (Rz phase merge): gates 90 -> 89 (-1), changed=yes, time=0.219 ms
+  round 2 routine 3: gates 89 -> 89 (+0), changed=no, time=0.127 ms
+  round 2 routine 2: gates 89 -> 89 (+0), changed=no, time=0.128 ms
+  round 3 NOT propagation: gates 89 -> 89 (+0), changed=no, time=0.177 ms
+  round 3 routine 1: gates 89 -> 89 (+0), changed=no, time=0.129 ms
+  round 3 routine 3: gates 89 -> 89 (+0), changed=no, time=0.128 ms
+  round 3 routine 2: gates 89 -> 89 (+0), changed=no, time=0.127 ms
+  round 3 routine 3: gates 89 -> 89 (+0), changed=no, time=0.127 ms
+  round 3 routine 1: gates 89 -> 89 (+0), changed=no, time=0.127 ms
+  round 3 routine 2: gates 89 -> 89 (+0), changed=no, time=0.128 ms
+  round 3 routine 4 (Rz phase merge): gates 89 -> 89 (+0), changed=no, time=0.038 ms
+  round 3 routine 3: gates 89 -> 89 (+0), changed=no, time=0.127 ms
+  round 3 routine 2: gates 89 -> 89 (+0), changed=no, time=0.128 ms

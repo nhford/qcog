@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/small/barenco_tof_3/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "voqc": {
+      "status": "not_equivalent",
+      "applied_address_space_limit_mib": 8192,
+      "versions": {
+        "mqt.qcec": "3.12.0",
+        "mqt-core": "3.12.0",
+        "numpy": "2.5.5"
+      },
+      "imports": [
+        {
+          "role": "reference",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 28,
+          "sha256": "a8c8d1235768ffead6659ed8250a5fa9ae0d9573d4a625e13ac8c74dd1bcced4"
+        },
+        {
+          "role": "candidate",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 9,
+          "sha256": "a5f97ae5e59e7b57e748e2c676f6ad2e340a1f84931fd735d7349b8ae9d9ccc1"
+        }
+      ],
+      "qubits": 5,
+      "backend_equivalence": "not_equivalent",
+      "backend": {
+        "check_time": 0.006468242,
+        "checkers": [
+          {
+            "checker": "zx",
+            "equivalence": "probably_not_equivalent",
+            "runtime": 0.002626753
+          },
+          {
+            "checker": "decision_diagram_alternating",
+            "equivalence": "not_equivalent",
+            "runtime": 0.005575393
+          },
+          {
+            "checker": "decision_diagram_simulation",
+            "equivalence": "no_information",
+            "runtime": 0.001666205
+          }
+        ],
+        "equivalence": "not_equivalent",
+        "parameterized": {
+          "performed_instantiations": 0
+        },
+        "preprocessing_time": 0.00018641,
+        "simulations": {
+          "performed": 1,
+          "started": 2
+        }
+      },
+      "backend_options": {
+        "method": "auto",
+        "timeout": 48.0,
+        "parallel": true,
+        "nthreads": 2,
+        "numerical_tolerance": 1e-12,
+        "trace_threshold": 1e-08,
+        "fidelity_threshold": 1e-08,
+        "check_partial_equivalence": false,
+        "elide_permutations": false,
+        "reconstruct_swaps": false,
+        "backpropagate_output_permutation": false,
+        "remove_diagonal_gates_before_measure": false,
+        "transform_dynamic_circuit": false,
+        "seed": 618,
+        "check_approximate_equivalence": false
+      },
+      "worker_wall_seconds": 0.2993897240012302,
+      "candidate_sha256": "80874246dc6206203cacb85063dfb04017a8682ef06f23cc93a69d7a8a5a1aaf",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/small/barenco_tof_3/optimized.qasm"
+    }
+  },
+  "reference_sha256": "24afc4db21de26e4ee38f5ad13c1507094150050c60c9b42c90932a79b317f6e"
+}

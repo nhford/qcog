@@ -1,0 +1,31 @@
+Light pass converged after 3 rounds.
+  round 1 NOT propagation: gates 546035 -> 526543 (-19492), changed=no, time=946.518 ms
+  round 1 routine 1: gates 526543 -> 526543 (+0), changed=no, time=381.038 ms
+  round 1 routine 3: gates 526543 -> 526543 (+0), changed=no, time=381.467 ms
+  round 1 routine 2: gates 526543 -> 390670 (-135873), changed=yes, time=566.699 ms
+  round 1 routine 3: gates 390670 -> 390670 (+0), changed=no, time=312.261 ms
+  round 1 routine 1: gates 390670 -> 390670 (+0), changed=no, time=311.918 ms
+  round 1 routine 2: gates 390670 -> 253030 (-137640), changed=yes, time=427.684 ms
+  round 1 routine 4 (Rz phase merge): gates 253030 -> 232580 (-20450), changed=yes, time=390.829 ms
+  round 1 routine 3: gates 232580 -> 232580 (+0), changed=no, time=231.685 ms
+  round 1 routine 2: gates 232580 -> 154370 (-78210), changed=yes, time=304.797 ms
+  round 2 NOT propagation: gates 154370 -> 154370 (+0), changed=no, time=264.627 ms
+  round 2 routine 1: gates 154370 -> 154370 (+0), changed=yes, time=191.919 ms
+  round 2 routine 3: gates 154370 -> 154370 (+0), changed=no, time=192.574 ms
+  round 2 routine 2: gates 154370 -> 116228 (-38142), changed=yes, time=251.720 ms
+  round 2 routine 3: gates 116228 -> 116228 (+0), changed=no, time=174.041 ms
+  round 2 routine 1: gates 116228 -> 116228 (+0), changed=no, time=173.488 ms
+  round 2 routine 2: gates 116228 -> 115149 (-1079), changed=yes, time=235.932 ms
+  round 2 routine 4 (Rz phase merge): gates 115149 -> 115141 (-8), changed=yes, time=249.064 ms
+  round 2 routine 3: gates 115141 -> 115141 (+0), changed=no, time=173.605 ms
+  round 2 routine 2: gates 115141 -> 115141 (+0), changed=no, time=173.249 ms
+  round 3 NOT propagation: gates 115141 -> 115141 (+0), changed=no, time=226.660 ms
+  round 3 routine 1: gates 115141 -> 115141 (+0), changed=no, time=173.039 ms
+  round 3 routine 3: gates 115141 -> 115141 (+0), changed=no, time=173.619 ms
+  round 3 routine 2: gates 115141 -> 115141 (+0), changed=no, time=173.130 ms
+  round 3 routine 3: gates 115141 -> 115141 (+0), changed=no, time=173.601 ms
+  round 3 routine 1: gates 115141 -> 115141 (+0), changed=no, time=173.044 ms
+  round 3 routine 2: gates 115141 -> 115141 (+0), changed=no, time=173.102 ms
+  round 3 routine 4 (Rz phase merge): gates 115141 -> 115141 (+0), changed=no, time=12.885 ms
+  round 3 routine 3: gates 115141 -> 115141 (+0), changed=no, time=173.598 ms
+  round 3 routine 2: gates 115141 -> 115141 (+0), changed=no, time=173.063 ms

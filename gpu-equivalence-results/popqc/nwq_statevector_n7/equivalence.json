@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/gpu-equivalence-results/popqc/nwq_statevector_n7/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "qcog": {
+      "status": "timeout",
+      "error": "hard deadline expired; worker terminated",
+      "worker_wall_seconds": 60.087547593000636,
+      "candidate_sha256": "5593bc9deb92ff07c7b9bea41dd443801944d6452d850c72a010aa116df9bcc8",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/gpu-equivalence-results/popqc/nwq_statevector_n7/optimized.qasm"
+    }
+  },
+  "reference_sha256": "97263165b48224eccbbfe2cf618cb3e28edc2f83cb44643bae829fb2cbe20c37"
+}

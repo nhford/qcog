@@ -1,0 +1,101 @@
+Light pass converged after 10 rounds.
+  round 1 NOT propagation: gates 946801 -> 886007 (-60794), changed=yes, time=1519.458 ms
+  round 1 routine 1: gates 886007 -> 886007 (+0), changed=no, time=618.889 ms
+  round 1 routine 3: gates 886007 -> 886007 (+0), changed=no, time=619.550 ms
+  round 1 routine 2: gates 886007 -> 752593 (-133414), changed=yes, time=993.914 ms
+  round 1 routine 3: gates 752593 -> 752593 (+0), changed=no, time=559.323 ms
+  round 1 routine 1: gates 752593 -> 752593 (+0), changed=no, time=558.621 ms
+  round 1 routine 2: gates 752593 -> 688008 (-64585), changed=yes, time=908.442 ms
+  round 1 routine 4 (Rz phase merge): gates 688008 -> 617234 (-70774), changed=yes, time=944.047 ms
+  round 1 routine 3: gates 617234 -> 580852 (-36382), changed=yes, time=795.644 ms
+  round 1 routine 2: gates 580852 -> 524866 (-55986), changed=yes, time=749.834 ms
+  round 2 NOT propagation: gates 524866 -> 524665 (-201), changed=no, time=972.486 ms
+  round 2 routine 1: gates 524665 -> 524665 (+0), changed=no, time=454.570 ms
+  round 2 routine 3: gates 524665 -> 524665 (+0), changed=no, time=455.008 ms
+  round 2 routine 2: gates 524665 -> 524665 (+0), changed=no, time=455.157 ms
+  round 2 routine 3: gates 524665 -> 524665 (+0), changed=no, time=455.011 ms
+  round 2 routine 1: gates 524665 -> 524665 (+0), changed=no, time=454.531 ms
+  round 2 routine 2: gates 524665 -> 524665 (+0), changed=no, time=455.128 ms
+  round 2 routine 4 (Rz phase merge): gates 524665 -> 458889 (-65776), changed=yes, time=741.949 ms
+  round 2 routine 3: gates 458889 -> 452287 (-6602), changed=yes, time=657.079 ms
+  round 2 routine 2: gates 452287 -> 452287 (+0), changed=no, time=417.517 ms
+  round 3 NOT propagation: gates 452287 -> 452287 (+0), changed=no, time=622.367 ms
+  round 3 routine 1: gates 452287 -> 452287 (+0), changed=no, time=416.969 ms
+  round 3 routine 3: gates 452287 -> 443887 (-8400), changed=yes, time=648.669 ms
+  round 3 routine 2: gates 443887 -> 443887 (+0), changed=no, time=412.295 ms
+  round 3 routine 3: gates 443887 -> 438883 (-5004), changed=yes, time=641.411 ms
+  round 3 routine 1: gates 438883 -> 438883 (+0), changed=no, time=408.781 ms
+  round 3 routine 2: gates 438883 -> 438883 (+0), changed=no, time=409.280 ms
+  round 3 routine 4 (Rz phase merge): gates 438883 -> 438883 (+0), changed=no, time=50.440 ms
+  round 3 routine 3: gates 438883 -> 433879 (-5004), changed=yes, time=635.834 ms
+  round 3 routine 2: gates 433879 -> 433879 (+0), changed=no, time=406.355 ms
+  round 4 NOT propagation: gates 433879 -> 433879 (+0), changed=no, time=601.287 ms
+  round 4 routine 1: gates 433879 -> 433879 (+0), changed=no, time=405.842 ms
+  round 4 routine 3: gates 433879 -> 431285 (-2594), changed=yes, time=631.461 ms
+  round 4 routine 2: gates 431285 -> 431285 (+0), changed=no, time=404.681 ms
+  round 4 routine 3: gates 431285 -> 428689 (-2596), changed=yes, time=628.513 ms
+  round 4 routine 1: gates 428689 -> 428689 (+0), changed=no, time=402.580 ms
+  round 4 routine 2: gates 428689 -> 428689 (+0), changed=no, time=405.118 ms
+  round 4 routine 4 (Rz phase merge): gates 428689 -> 428689 (+0), changed=no, time=50.013 ms
+  round 4 routine 3: gates 428689 -> 425897 (-2792), changed=yes, time=629.240 ms
+  round 4 routine 2: gates 425897 -> 425897 (+0), changed=no, time=404.163 ms
+  round 5 NOT propagation: gates 425897 -> 425897 (+0), changed=no, time=596.275 ms
+  round 5 routine 1: gates 425897 -> 425897 (+0), changed=no, time=403.667 ms
+  round 5 routine 3: gates 425897 -> 422505 (-3392), changed=yes, time=625.987 ms
+  round 5 routine 2: gates 422505 -> 422505 (+0), changed=no, time=402.393 ms
+  round 5 routine 3: gates 422505 -> 420707 (-1798), changed=yes, time=623.460 ms
+  round 5 routine 1: gates 420707 -> 420707 (+0), changed=no, time=400.988 ms
+  round 5 routine 2: gates 420707 -> 420707 (+0), changed=no, time=401.474 ms
+  round 5 routine 4 (Rz phase merge): gates 420707 -> 420707 (+0), changed=no, time=54.525 ms
+  round 5 routine 3: gates 420707 -> 419511 (-1196), changed=yes, time=622.011 ms
+  round 5 routine 2: gates 419511 -> 419511 (+0), changed=no, time=400.940 ms
+  round 6 NOT propagation: gates 419511 -> 419511 (+0), changed=no, time=590.131 ms
+  round 6 routine 1: gates 419511 -> 419511 (+0), changed=no, time=400.435 ms
+  round 6 routine 3: gates 419511 -> 418313 (-1198), changed=yes, time=620.842 ms
+  round 6 routine 2: gates 418313 -> 418313 (+0), changed=no, time=400.389 ms
+  round 6 routine 3: gates 418313 -> 417313 (-1000), changed=yes, time=619.823 ms
+  round 6 routine 1: gates 417313 -> 417313 (+0), changed=no, time=403.978 ms
+  round 6 routine 2: gates 417313 -> 417313 (+0), changed=no, time=399.980 ms
+  round 6 routine 4 (Rz phase merge): gates 417313 -> 417313 (+0), changed=no, time=49.773 ms
+  round 6 routine 3: gates 417313 -> 416915 (-398), changed=yes, time=619.094 ms
+  round 6 routine 2: gates 416915 -> 416915 (+0), changed=no, time=399.846 ms
+  round 7 NOT propagation: gates 416915 -> 416915 (+0), changed=no, time=588.030 ms
+  round 7 routine 1: gates 416915 -> 416915 (+0), changed=no, time=399.372 ms
+  round 7 routine 3: gates 416915 -> 416715 (-200), changed=yes, time=618.865 ms
+  round 7 routine 2: gates 416715 -> 416715 (+0), changed=no, time=399.737 ms
+  round 7 routine 3: gates 416715 -> 416515 (-200), changed=yes, time=618.643 ms
+  round 7 routine 1: gates 416515 -> 416515 (+0), changed=no, time=399.160 ms
+  round 7 routine 2: gates 416515 -> 416515 (+0), changed=no, time=399.686 ms
+  round 7 routine 4 (Rz phase merge): gates 416515 -> 416515 (+0), changed=no, time=50.094 ms
+  round 7 routine 3: gates 416515 -> 416315 (-200), changed=yes, time=618.357 ms
+  round 7 routine 2: gates 416315 -> 416315 (+0), changed=no, time=399.573 ms
+  round 8 NOT propagation: gates 416315 -> 416315 (+0), changed=no, time=587.540 ms
+  round 8 routine 1: gates 416315 -> 416315 (+0), changed=no, time=399.075 ms
+  round 8 routine 3: gates 416315 -> 416113 (-202), changed=yes, time=618.305 ms
+  round 8 routine 2: gates 416113 -> 416113 (+0), changed=no, time=399.496 ms
+  round 8 routine 3: gates 416113 -> 415715 (-398), changed=yes, time=617.692 ms
+  round 8 routine 1: gates 415715 -> 415715 (+0), changed=no, time=398.821 ms
+  round 8 routine 2: gates 415715 -> 415715 (+0), changed=no, time=399.317 ms
+  round 8 routine 4 (Rz phase merge): gates 415715 -> 415715 (+0), changed=no, time=49.890 ms
+  round 8 routine 3: gates 415715 -> 415515 (-200), changed=yes, time=617.438 ms
+  round 8 routine 2: gates 415515 -> 415515 (+0), changed=no, time=399.227 ms
+  round 9 NOT propagation: gates 415515 -> 415515 (+0), changed=no, time=586.922 ms
+  round 9 routine 1: gates 415515 -> 415515 (+0), changed=no, time=398.755 ms
+  round 9 routine 3: gates 415515 -> 415315 (-200), changed=yes, time=617.224 ms
+  round 9 routine 2: gates 415315 -> 415315 (+0), changed=no, time=399.107 ms
+  round 9 routine 3: gates 415315 -> 415117 (-198), changed=yes, time=614.832 ms
+  round 9 routine 1: gates 415117 -> 415117 (+0), changed=no, time=398.567 ms
+  round 9 routine 2: gates 415117 -> 415117 (+0), changed=no, time=399.049 ms
+  round 9 routine 4 (Rz phase merge): gates 415117 -> 415117 (+0), changed=no, time=50.377 ms
+  round 9 routine 3: gates 415117 -> 415117 (+0), changed=no, time=402.862 ms
+  round 9 routine 2: gates 415117 -> 415117 (+0), changed=no, time=399.073 ms
+  round 10 NOT propagation: gates 415117 -> 415117 (+0), changed=no, time=586.605 ms
+  round 10 routine 1: gates 415117 -> 415117 (+0), changed=no, time=398.602 ms
+  round 10 routine 3: gates 415117 -> 415117 (+0), changed=no, time=399.026 ms
+  round 10 routine 2: gates 415117 -> 415117 (+0), changed=no, time=399.057 ms
+  round 10 routine 3: gates 415117 -> 415117 (+0), changed=no, time=399.010 ms
+  round 10 routine 1: gates 415117 -> 415117 (+0), changed=no, time=398.588 ms
+  round 10 routine 2: gates 415117 -> 415117 (+0), changed=no, time=399.066 ms
+  round 10 routine 4 (Rz phase merge): gates 415117 -> 415117 (+0), changed=no, time=49.919 ms
+  round 10 routine 3: gates 415117 -> 415117 (+0), changed=no, time=399.006 ms
+  round 10 routine 2: gates 415117 -> 415117 (+0), changed=no, time=399.091 ms

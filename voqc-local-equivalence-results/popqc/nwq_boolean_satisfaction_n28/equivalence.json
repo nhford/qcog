@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/popqc/nwq_boolean_satisfaction_n28/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "voqc": {
+      "status": "timeout",
+      "error": "hard deadline expired; worker terminated",
+      "worker_wall_seconds": 60.10765085500316,
+      "candidate_sha256": "aa074a592cd35c30c62f949b5df6c98481ef9fcfa9669f936184f7d6139cafae",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/popqc/nwq_boolean_satisfaction_n28/optimized.qasm"
+    }
+  },
+  "reference_sha256": "37770a74c95209bbca3f9e345b57210c83f1759fe18f70d6e1a03dff59612465"
+}

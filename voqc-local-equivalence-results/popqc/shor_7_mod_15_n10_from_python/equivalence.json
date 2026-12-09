@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/popqc/shor_7_mod_15_n10_from_python/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "voqc": {
+      "status": "inconclusive",
+      "applied_address_space_limit_mib": 8192,
+      "versions": {
+        "mqt.qcec": "3.12.0",
+        "mqt-core": "3.12.0",
+        "numpy": "2.5.5"
+      },
+      "imports": [
+        {
+          "role": "reference",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 4014,
+          "sha256": "5ad7b092cdba0860b17cd76241bb9c6a630f15357239971b26beedf2a9983061"
+        },
+        {
+          "role": "candidate",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 1603,
+          "sha256": "8821e01bc5c0b18cd360e2bb7d8919eb2169138db05d2cba4a68251c7533a3a5"
+        }
+      ],
+      "qubits": 10,
+      "backend_equivalence": "no_information",
+      "backend": {
+        "check_time": 19.133856226,
+        "checkers": [
+          {
+            "checker": "zx",
+            "equivalence": "probably_not_equivalent",
+            "runtime": 1.234446308
+          },
+          {
+            "checker": "decision_diagram_alternating",
+            "equivalence": "no_information",
+            "runtime": 0.0
+          },
+          {
+            "checker": "decision_diagram_simulation",
+            "equivalence": "equivalent_up_to_phase",
+            "runtime": 17.877754593000002
+          }
+        ],
+        "equivalence": "no_information",
+        "parameterized": {
+          "performed_instantiations": 0
+        },
+        "preprocessing_time": 0.009643117,
+        "simulations": {
+          "performed": 16,
+          "started": 16
+        }
+      },
+      "backend_options": {
+        "method": "auto",
+        "timeout": 48.0,
+        "parallel": true,
+        "nthreads": 2,
+        "numerical_tolerance": 1e-12,
+        "trace_threshold": 1e-08,
+        "fidelity_threshold": 1e-08,
+        "check_partial_equivalence": false,
+        "elide_permutations": false,
+        "reconstruct_swaps": false,
+        "backpropagate_output_permutation": false,
+        "remove_diagonal_gates_before_measure": false,
+        "transform_dynamic_circuit": false,
+        "seed": 618,
+        "check_approximate_equivalence": false
+      },
+      "worker_stderr": "The ZX checker suggests that the circuits are not equivalent, but the simulation checker suggests that they are probably equivalent. Thus, no conclusion can be drawn.\n",
+      "worker_wall_seconds": 19.424849947998155,
+      "candidate_sha256": "f6014e06841fe829db835ead2346fdab944abf69069d7b9b2f685cbc7fbcad33",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/popqc/shor_7_mod_15_n10_from_python/optimized.qasm"
+    }
+  },
+  "reference_sha256": "c45259581cf6e0085d4844a0f013b5705489881b955a4c111b45242b3216386e"
+}

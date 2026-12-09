@@ -1,0 +1,54 @@
+=== warmup run 1: ok ===
+Fused pass converged after 1 rounds.
+  round 1 NOT propagation: gates 5 -> 5 (+0), changed=no, time=0.051 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.043 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.019 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.018 ms
+  round 1 routine 4 (Rz phase merge): gates 5 -> 5 (+0), changed=no, time=0.023 ms
+
+
+=== measured run 1: ok ===
+Fused pass converged after 1 rounds.
+  round 1 NOT propagation: gates 5 -> 5 (+0), changed=no, time=0.049 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.042 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.019 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.019 ms
+  round 1 routine 4 (Rz phase merge): gates 5 -> 5 (+0), changed=no, time=0.021 ms
+
+
+=== measured run 2: ok ===
+Fused pass converged after 1 rounds.
+  round 1 NOT propagation: gates 5 -> 5 (+0), changed=no, time=0.047 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.045 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.019 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.019 ms
+  round 1 routine 4 (Rz phase merge): gates 5 -> 5 (+0), changed=no, time=0.021 ms
+
+
+=== measured run 3: ok ===
+Fused pass converged after 1 rounds.
+  round 1 NOT propagation: gates 5 -> 5 (+0), changed=no, time=0.078 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.071 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.021 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.020 ms
+  round 1 routine 4 (Rz phase merge): gates 5 -> 5 (+0), changed=no, time=0.037 ms
+
+
+=== measured run 4: ok ===
+Fused pass converged after 1 rounds.
+  round 1 NOT propagation: gates 5 -> 5 (+0), changed=no, time=0.044 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.041 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.019 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.019 ms
+  round 1 routine 4 (Rz phase merge): gates 5 -> 5 (+0), changed=no, time=0.022 ms
+
+
+=== measured run 5: ok ===
+Fused pass converged after 1 rounds.
+  round 1 NOT propagation: gates 5 -> 5 (+0), changed=no, time=0.079 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.072 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.022 ms
+  round 1 fused local routines 1-3: gates 5 -> 5 (+0), changed=no, time=0.021 ms
+  round 1 routine 4 (Rz phase merge): gates 5 -> 5 (+0), changed=no, time=0.036 ms
+
+

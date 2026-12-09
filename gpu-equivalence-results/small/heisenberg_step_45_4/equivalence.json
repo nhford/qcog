@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/gpu-equivalence-results/small/heisenberg_step_45_4/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "qcog": {
+      "status": "not_equivalent",
+      "applied_address_space_limit_mib": 8192,
+      "versions": {
+        "mqt.qcec": "3.12.0",
+        "mqt-core": "3.12.0",
+        "numpy": "2.5.5"
+      },
+      "imports": [
+        {
+          "role": "reference",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 4185,
+          "sha256": "f4affcc99da0a8ca963688f796fe412d4b3c1bab05c59d632bfbd569adda5f1e"
+        },
+        {
+          "role": "candidate",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 990,
+          "sha256": "323cda98a8b5e4090639ef7b91a609d9d4ef53d54c380c249100c1d277bb0502"
+        }
+      ],
+      "qubits": 4,
+      "backend_equivalence": "not_equivalent",
+      "backend": {
+        "check_time": 0.289659557,
+        "checkers": [
+          {
+            "checker": "decision_diagram_alternating",
+            "equivalence": "not_equivalent",
+            "runtime": 0.289169755
+          },
+          {
+            "checker": "zx",
+            "equivalence": "no_information",
+            "runtime": 0.333886667
+          }
+        ],
+        "equivalence": "not_equivalent",
+        "parameterized": {
+          "performed_instantiations": 0
+        },
+        "preprocessing_time": 0.003919473
+      },
+      "backend_options": {
+        "method": "auto",
+        "timeout": 48.0,
+        "parallel": true,
+        "nthreads": 2,
+        "numerical_tolerance": 1e-12,
+        "trace_threshold": 1e-08,
+        "fidelity_threshold": 1e-08,
+        "check_partial_equivalence": false,
+        "elide_permutations": false,
+        "reconstruct_swaps": false,
+        "backpropagate_output_permutation": false,
+        "remove_diagonal_gates_before_measure": false,
+        "transform_dynamic_circuit": false,
+        "seed": 618,
+        "check_approximate_equivalence": false
+      },
+      "worker_wall_seconds": 0.7440473919996293,
+      "candidate_sha256": "d9290bd8578560afa62fbc9a9bd4bc16eb9ee807400c7bd2d7a937e60d5f0558",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/gpu-equivalence-results/small/heisenberg_step_45_4/optimized.qasm"
+    }
+  },
+  "reference_sha256": "94c17ca8075830722bf0737420cdc2049f04077237804b1a4e310d81679a03ca"
+}

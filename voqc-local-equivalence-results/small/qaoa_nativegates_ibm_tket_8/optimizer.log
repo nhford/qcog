@@ -1,0 +1,5 @@
+parsed
+Input circuit has 1364 gates and uses 8 qubits.
+After optimization, the circuit uses 293 gates : { H : 114, X : 0, Rzq : 88, CX : 32, ID: 0 }.
+Optimization took 0.0024 seconds
+Voqc total takes 0.0144 seconds

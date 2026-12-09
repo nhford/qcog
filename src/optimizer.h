@@ -14,10 +14,12 @@ enum Pattern {
   RZ_MERGE
 };
 
+enum class LocalRewriteMode { Separate, Fused };
+
 struct LightPassStageStats {
   int round = 0;
   int stage =
-      0; // Nam routine number; 0 labels project-specific NOT propagation.
+      0; // Nam routine number; 0 is NOT propagation, 5 fuses routines 1-3.
   int gates_before = 0;
   int gates_after = 0;
   bool changed = false;
@@ -29,8 +31,9 @@ struct LightPassReport {
   std::vector<LightPassStageStats> stages;
 };
 
-// Owns the GPU copy for one call to light_pass, iterating the Light routine
-// sequence to a fixed point and copying the result back once.
+// Owns the GPU copy for one call to light_pass. The default repeats Nam's Light
+// sequence; Fused runs three shared local passes before phase merging each round.
+// Both schedules copy the result back once after reaching a fixed point.
 class CudaOptimizer {
 public:
   CudaOptimizer() = default;
@@ -38,7 +41,8 @@ public:
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
-  LightPassReport light_pass(Circuit &circuit, bool print_stats = true);
+  LightPassReport light_pass(Circuit &circuit, bool print_stats = true,
+                            LocalRewriteMode mode = LocalRewriteMode::Separate);
   // Returns flattened gate indices and group offsets (including the end
   // offset). Singleton RZ groups are omitted.
   static std::pair<std::vector<int>, std::vector<int>>

@@ -1,0 +1,21 @@
+Light pass converged after 2 rounds.
+  round 1 NOT propagation: gates 170 -> 170 (+0), changed=no, time=0.293 ms
+  round 1 routine 1: gates 170 -> 170 (+0), changed=no, time=0.240 ms
+  round 1 routine 3: gates 170 -> 170 (+0), changed=no, time=0.150 ms
+  round 1 routine 2: gates 170 -> 166 (-4), changed=yes, time=0.203 ms
+  round 1 routine 3: gates 166 -> 166 (+0), changed=no, time=0.148 ms
+  round 1 routine 1: gates 166 -> 166 (+0), changed=no, time=0.147 ms
+  round 1 routine 2: gates 166 -> 163 (-3), changed=yes, time=0.182 ms
+  round 1 routine 4 (Rz phase merge): gates 163 -> 146 (-17), changed=yes, time=0.384 ms
+  round 1 routine 3: gates 146 -> 140 (-6), changed=yes, time=0.157 ms
+  round 1 routine 2: gates 140 -> 140 (+0), changed=no, time=0.135 ms
+  round 2 NOT propagation: gates 140 -> 140 (+0), changed=no, time=0.205 ms
+  round 2 routine 1: gates 140 -> 140 (+0), changed=no, time=0.133 ms
+  round 2 routine 3: gates 140 -> 140 (+0), changed=no, time=0.134 ms
+  round 2 routine 2: gates 140 -> 140 (+0), changed=no, time=0.133 ms
+  round 2 routine 3: gates 140 -> 140 (+0), changed=no, time=0.133 ms
+  round 2 routine 1: gates 140 -> 140 (+0), changed=no, time=0.133 ms
+  round 2 routine 2: gates 140 -> 140 (+0), changed=no, time=0.135 ms
+  round 2 routine 4 (Rz phase merge): gates 140 -> 140 (+0), changed=no, time=0.060 ms
+  round 2 routine 3: gates 140 -> 140 (+0), changed=no, time=0.135 ms
+  round 2 routine 2: gates 140 -> 140 (+0), changed=no, time=0.135 ms

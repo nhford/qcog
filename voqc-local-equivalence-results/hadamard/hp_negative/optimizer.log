@@ -1,0 +1,5 @@
+parsed
+Input circuit has 3 gates and uses 1 qubits.
+After optimization, the circuit uses 3 gates : { H : 2, X : 0, Rzq : 1, CX : 0, ID: 0 }.
+Optimization took 0.0001 seconds
+Voqc total takes 0.0010 seconds

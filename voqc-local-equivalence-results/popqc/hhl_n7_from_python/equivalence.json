@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/popqc/hhl_n7_from_python/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "voqc": {
+      "status": "error",
+      "error": "worker failed (exit -6)",
+      "worker_stdout": "",
+      "worker_stderr": "terminate called after throwing an instance of 'std::overflow_error'\n  what():  Integer division by zero\n",
+      "worker_wall_seconds": 1.3857871209984296,
+      "candidate_sha256": "0219a9da5a33c183e2cb6f591cc13b58140a35808cfb1fd751f382f39d399cb9",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/popqc/hhl_n7_from_python/optimized.qasm"
+    }
+  },
+  "reference_sha256": "f61c6c04250210e47b1e28222436916f79a5a3a771ba29bc5a7c62c2510f20b5"
+}

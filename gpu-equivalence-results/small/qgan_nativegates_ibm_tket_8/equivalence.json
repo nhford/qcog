@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/gpu-equivalence-results/small/qgan_nativegates_ibm_tket_8/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "qcog": {
+      "status": "inconclusive",
+      "applied_address_space_limit_mib": 8192,
+      "versions": {
+        "mqt.qcec": "3.12.0",
+        "mqt-core": "3.12.0",
+        "numpy": "2.5.5"
+      },
+      "imports": [
+        {
+          "role": "reference",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 786,
+          "sha256": "c5d95fa29a956e3d269e8f8b0a6a88b7c9437f9757f8837d97a44ac7f43a1bd9"
+        },
+        {
+          "role": "candidate",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 144,
+          "sha256": "1514591add7d40a216ad4f998725d39e96a38e2b27e356157fe5ca57bc791652"
+        }
+      ],
+      "qubits": 8,
+      "backend_equivalence": "no_information",
+      "backend": {
+        "check_time": 0.317227045,
+        "checkers": [
+          {
+            "checker": "zx",
+            "equivalence": "probably_not_equivalent",
+            "runtime": 0.00202969
+          },
+          {
+            "checker": "decision_diagram_alternating",
+            "equivalence": "no_information",
+            "runtime": 0.0
+          },
+          {
+            "checker": "decision_diagram_simulation",
+            "equivalence": "equivalent",
+            "runtime": 0.311393147
+          }
+        ],
+        "equivalence": "no_information",
+        "parameterized": {
+          "performed_instantiations": 0
+        },
+        "preprocessing_time": 0.000677543,
+        "simulations": {
+          "performed": 16,
+          "started": 16
+        }
+      },
+      "backend_options": {
+        "method": "auto",
+        "timeout": 48.0,
+        "parallel": true,
+        "nthreads": 2,
+        "numerical_tolerance": 1e-12,
+        "trace_threshold": 1e-08,
+        "fidelity_threshold": 1e-08,
+        "check_partial_equivalence": false,
+        "elide_permutations": false,
+        "reconstruct_swaps": false,
+        "backpropagate_output_permutation": false,
+        "remove_diagonal_gates_before_measure": false,
+        "transform_dynamic_circuit": false,
+        "seed": 618,
+        "check_approximate_equivalence": false
+      },
+      "worker_stderr": "The ZX checker suggests that the circuits are not equivalent, but the simulation checker suggests that they are probably equivalent. Thus, no conclusion can be drawn.\n",
+      "worker_wall_seconds": 0.6815111819996673,
+      "candidate_sha256": "63737f07b98ccead7533ef19d52f45287f62587daad7b25f2603fd3dd7e4ce58",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/gpu-equivalence-results/small/qgan_nativegates_ibm_tket_8/optimized.qasm"
+    }
+  },
+  "reference_sha256": "beda6a5270030d092333effdf4d1616a7014cca1ef002b386d1bb41b7528e09b"
+}

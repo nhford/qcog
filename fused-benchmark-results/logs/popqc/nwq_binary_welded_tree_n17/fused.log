@@ -1,0 +1,174 @@
+=== warmup run 1: ok ===
+Fused pass converged after 5 rounds.
+  round 1 NOT propagation: gates 361603 -> 343605 (-17998), changed=yes, time=586.746 ms
+  round 1 fused local routines 1-3: gates 343605 -> 283200 (-60405), changed=yes, time=383.009 ms
+  round 1 fused local routines 1-3: gates 283200 -> 262610 (-20590), changed=yes, time=347.635 ms
+  round 1 fused local routines 1-3: gates 262610 -> 245418 (-17192), changed=yes, time=328.960 ms
+  round 1 routine 4 (Rz phase merge): gates 245418 -> 211837 (-33581), changed=yes, time=358.215 ms
+  round 2 NOT propagation: gates 211837 -> 211437 (-400), changed=no, time=385.572 ms
+  round 2 fused local routines 1-3: gates 211437 -> 201643 (-9794), changed=yes, time=283.216 ms
+  round 2 fused local routines 1-3: gates 201643 -> 199845 (-1798), changed=yes, time=278.182 ms
+  round 2 fused local routines 1-3: gates 199845 -> 197645 (-2200), changed=yes, time=276.204 ms
+  round 2 routine 4 (Rz phase merge): gates 197645 -> 197645 (+0), changed=no, time=42.553 ms
+  round 3 NOT propagation: gates 197645 -> 197645 (+0), changed=no, time=259.150 ms
+  round 3 fused local routines 1-3: gates 197645 -> 196645 (-1000), changed=yes, time=274.659 ms
+  round 3 fused local routines 1-3: gates 196645 -> 195445 (-1200), changed=yes, time=273.500 ms
+  round 3 fused local routines 1-3: gates 195445 -> 194445 (-1000), changed=yes, time=272.543 ms
+  round 3 routine 4 (Rz phase merge): gates 194445 -> 194445 (+0), changed=no, time=42.851 ms
+  round 4 NOT propagation: gates 194445 -> 194445 (+0), changed=no, time=256.038 ms
+  round 4 fused local routines 1-3: gates 194445 -> 194245 (-200), changed=yes, time=271.908 ms
+  round 4 fused local routines 1-3: gates 194245 -> 193645 (-600), changed=yes, time=271.487 ms
+  round 4 fused local routines 1-3: gates 193645 -> 193245 (-400), changed=yes, time=271.061 ms
+  round 4 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.512 ms
+  round 5 NOT propagation: gates 193245 -> 193245 (+0), changed=no, time=255.042 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.949 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.944 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.953 ms
+  round 5 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.421 ms
+
+
+=== measured run 1: ok ===
+Fused pass converged after 5 rounds.
+  round 1 NOT propagation: gates 361603 -> 343605 (-17998), changed=yes, time=586.944 ms
+  round 1 fused local routines 1-3: gates 343605 -> 283200 (-60405), changed=yes, time=383.121 ms
+  round 1 fused local routines 1-3: gates 283200 -> 262610 (-20590), changed=yes, time=347.734 ms
+  round 1 fused local routines 1-3: gates 262610 -> 245418 (-17192), changed=yes, time=329.056 ms
+  round 1 routine 4 (Rz phase merge): gates 245418 -> 211837 (-33581), changed=yes, time=356.372 ms
+  round 2 NOT propagation: gates 211837 -> 211437 (-400), changed=no, time=385.630 ms
+  round 2 fused local routines 1-3: gates 211437 -> 201643 (-9794), changed=yes, time=283.288 ms
+  round 2 fused local routines 1-3: gates 201643 -> 199845 (-1798), changed=yes, time=278.242 ms
+  round 2 fused local routines 1-3: gates 199845 -> 197645 (-2200), changed=yes, time=276.264 ms
+  round 2 routine 4 (Rz phase merge): gates 197645 -> 197645 (+0), changed=no, time=42.854 ms
+  round 3 NOT propagation: gates 197645 -> 197645 (+0), changed=no, time=259.157 ms
+  round 3 fused local routines 1-3: gates 197645 -> 196645 (-1000), changed=yes, time=274.725 ms
+  round 3 fused local routines 1-3: gates 196645 -> 195445 (-1200), changed=yes, time=273.589 ms
+  round 3 fused local routines 1-3: gates 195445 -> 194445 (-1000), changed=yes, time=272.614 ms
+  round 3 routine 4 (Rz phase merge): gates 194445 -> 194445 (+0), changed=no, time=42.800 ms
+  round 4 NOT propagation: gates 194445 -> 194445 (+0), changed=no, time=256.055 ms
+  round 4 fused local routines 1-3: gates 194445 -> 194245 (-200), changed=yes, time=271.980 ms
+  round 4 fused local routines 1-3: gates 194245 -> 193645 (-600), changed=yes, time=271.538 ms
+  round 4 fused local routines 1-3: gates 193645 -> 193245 (-400), changed=yes, time=271.110 ms
+  round 4 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.776 ms
+  round 5 NOT propagation: gates 193245 -> 193245 (+0), changed=no, time=255.095 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.977 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=168.015 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.984 ms
+  round 5 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=43.865 ms
+
+
+=== measured run 2: ok ===
+Fused pass converged after 5 rounds.
+  round 1 NOT propagation: gates 361603 -> 343605 (-17998), changed=yes, time=586.617 ms
+  round 1 fused local routines 1-3: gates 343605 -> 283200 (-60405), changed=yes, time=383.019 ms
+  round 1 fused local routines 1-3: gates 283200 -> 262610 (-20590), changed=yes, time=347.646 ms
+  round 1 fused local routines 1-3: gates 262610 -> 245418 (-17192), changed=yes, time=328.985 ms
+  round 1 routine 4 (Rz phase merge): gates 245418 -> 211837 (-33581), changed=yes, time=357.081 ms
+  round 2 NOT propagation: gates 211837 -> 211437 (-400), changed=no, time=385.579 ms
+  round 2 fused local routines 1-3: gates 211437 -> 201643 (-9794), changed=yes, time=283.220 ms
+  round 2 fused local routines 1-3: gates 201643 -> 199845 (-1798), changed=yes, time=278.186 ms
+  round 2 fused local routines 1-3: gates 199845 -> 197645 (-2200), changed=yes, time=276.218 ms
+  round 2 routine 4 (Rz phase merge): gates 197645 -> 197645 (+0), changed=no, time=43.115 ms
+  round 3 NOT propagation: gates 197645 -> 197645 (+0), changed=no, time=259.122 ms
+  round 3 fused local routines 1-3: gates 197645 -> 196645 (-1000), changed=yes, time=274.677 ms
+  round 3 fused local routines 1-3: gates 196645 -> 195445 (-1200), changed=yes, time=273.506 ms
+  round 3 fused local routines 1-3: gates 195445 -> 194445 (-1000), changed=yes, time=272.554 ms
+  round 3 routine 4 (Rz phase merge): gates 194445 -> 194445 (+0), changed=no, time=42.846 ms
+  round 4 NOT propagation: gates 194445 -> 194445 (+0), changed=no, time=256.010 ms
+  round 4 fused local routines 1-3: gates 194445 -> 194245 (-200), changed=yes, time=271.899 ms
+  round 4 fused local routines 1-3: gates 194245 -> 193645 (-600), changed=yes, time=271.478 ms
+  round 4 fused local routines 1-3: gates 193645 -> 193245 (-400), changed=yes, time=271.044 ms
+  round 4 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=43.103 ms
+  round 5 NOT propagation: gates 193245 -> 193245 (+0), changed=no, time=255.027 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.948 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.944 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.961 ms
+  round 5 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.942 ms
+
+
+=== measured run 3: ok ===
+Fused pass converged after 5 rounds.
+  round 1 NOT propagation: gates 361603 -> 343605 (-17998), changed=yes, time=586.971 ms
+  round 1 fused local routines 1-3: gates 343605 -> 283200 (-60405), changed=yes, time=383.075 ms
+  round 1 fused local routines 1-3: gates 283200 -> 262610 (-20590), changed=yes, time=347.687 ms
+  round 1 fused local routines 1-3: gates 262610 -> 245418 (-17192), changed=yes, time=329.014 ms
+  round 1 routine 4 (Rz phase merge): gates 245418 -> 211837 (-33581), changed=yes, time=355.574 ms
+  round 2 NOT propagation: gates 211837 -> 211437 (-400), changed=no, time=385.610 ms
+  round 2 fused local routines 1-3: gates 211437 -> 201643 (-9794), changed=yes, time=283.245 ms
+  round 2 fused local routines 1-3: gates 201643 -> 199845 (-1798), changed=yes, time=278.198 ms
+  round 2 fused local routines 1-3: gates 199845 -> 197645 (-2200), changed=yes, time=276.237 ms
+  round 2 routine 4 (Rz phase merge): gates 197645 -> 197645 (+0), changed=no, time=42.473 ms
+  round 3 NOT propagation: gates 197645 -> 197645 (+0), changed=no, time=259.104 ms
+  round 3 fused local routines 1-3: gates 197645 -> 196645 (-1000), changed=yes, time=274.701 ms
+  round 3 fused local routines 1-3: gates 196645 -> 195445 (-1200), changed=yes, time=273.572 ms
+  round 3 fused local routines 1-3: gates 195445 -> 194445 (-1000), changed=yes, time=272.579 ms
+  round 3 routine 4 (Rz phase merge): gates 194445 -> 194445 (+0), changed=no, time=42.266 ms
+  round 4 NOT propagation: gates 194445 -> 194445 (+0), changed=no, time=256.024 ms
+  round 4 fused local routines 1-3: gates 194445 -> 194245 (-200), changed=yes, time=271.964 ms
+  round 4 fused local routines 1-3: gates 194245 -> 193645 (-600), changed=yes, time=271.534 ms
+  round 4 fused local routines 1-3: gates 193645 -> 193245 (-400), changed=yes, time=271.072 ms
+  round 4 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.276 ms
+  round 5 NOT propagation: gates 193245 -> 193245 (+0), changed=no, time=255.056 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.959 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.980 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.967 ms
+  round 5 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.289 ms
+
+
+=== measured run 4: ok ===
+Fused pass converged after 5 rounds.
+  round 1 NOT propagation: gates 361603 -> 343605 (-17998), changed=yes, time=586.599 ms
+  round 1 fused local routines 1-3: gates 343605 -> 283200 (-60405), changed=yes, time=383.046 ms
+  round 1 fused local routines 1-3: gates 283200 -> 262610 (-20590), changed=yes, time=347.644 ms
+  round 1 fused local routines 1-3: gates 262610 -> 245418 (-17192), changed=yes, time=328.976 ms
+  round 1 routine 4 (Rz phase merge): gates 245418 -> 211837 (-33581), changed=yes, time=356.006 ms
+  round 2 NOT propagation: gates 211837 -> 211437 (-400), changed=no, time=385.560 ms
+  round 2 fused local routines 1-3: gates 211437 -> 201643 (-9794), changed=yes, time=283.216 ms
+  round 2 fused local routines 1-3: gates 201643 -> 199845 (-1798), changed=yes, time=278.176 ms
+  round 2 fused local routines 1-3: gates 199845 -> 197645 (-2200), changed=yes, time=276.202 ms
+  round 2 routine 4 (Rz phase merge): gates 197645 -> 197645 (+0), changed=no, time=42.670 ms
+  round 3 NOT propagation: gates 197645 -> 197645 (+0), changed=no, time=259.070 ms
+  round 3 fused local routines 1-3: gates 197645 -> 196645 (-1000), changed=yes, time=274.688 ms
+  round 3 fused local routines 1-3: gates 196645 -> 195445 (-1200), changed=yes, time=273.521 ms
+  round 3 fused local routines 1-3: gates 195445 -> 194445 (-1000), changed=yes, time=272.541 ms
+  round 3 routine 4 (Rz phase merge): gates 194445 -> 194445 (+0), changed=no, time=42.645 ms
+  round 4 NOT propagation: gates 194445 -> 194445 (+0), changed=no, time=256.006 ms
+  round 4 fused local routines 1-3: gates 194445 -> 194245 (-200), changed=yes, time=271.905 ms
+  round 4 fused local routines 1-3: gates 194245 -> 193645 (-600), changed=yes, time=271.486 ms
+  round 4 fused local routines 1-3: gates 193645 -> 193245 (-400), changed=yes, time=271.051 ms
+  round 4 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=49.441 ms
+  round 5 NOT propagation: gates 193245 -> 193245 (+0), changed=no, time=255.027 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.951 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.978 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.944 ms
+  round 5 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.561 ms
+
+
+=== measured run 5: ok ===
+Fused pass converged after 5 rounds.
+  round 1 NOT propagation: gates 361603 -> 343605 (-17998), changed=yes, time=586.764 ms
+  round 1 fused local routines 1-3: gates 343605 -> 283200 (-60405), changed=yes, time=383.114 ms
+  round 1 fused local routines 1-3: gates 283200 -> 262610 (-20590), changed=yes, time=347.748 ms
+  round 1 fused local routines 1-3: gates 262610 -> 245418 (-17192), changed=yes, time=329.060 ms
+  round 1 routine 4 (Rz phase merge): gates 245418 -> 211837 (-33581), changed=yes, time=356.364 ms
+  round 2 NOT propagation: gates 211837 -> 211437 (-400), changed=no, time=385.652 ms
+  round 2 fused local routines 1-3: gates 211437 -> 201643 (-9794), changed=yes, time=283.293 ms
+  round 2 fused local routines 1-3: gates 201643 -> 199845 (-1798), changed=yes, time=278.270 ms
+  round 2 fused local routines 1-3: gates 199845 -> 197645 (-2200), changed=yes, time=276.274 ms
+  round 2 routine 4 (Rz phase merge): gates 197645 -> 197645 (+0), changed=no, time=43.615 ms
+  round 3 NOT propagation: gates 197645 -> 197645 (+0), changed=no, time=259.164 ms
+  round 3 fused local routines 1-3: gates 197645 -> 196645 (-1000), changed=yes, time=274.727 ms
+  round 3 fused local routines 1-3: gates 196645 -> 195445 (-1200), changed=yes, time=273.578 ms
+  round 3 fused local routines 1-3: gates 195445 -> 194445 (-1000), changed=yes, time=272.634 ms
+  round 3 routine 4 (Rz phase merge): gates 194445 -> 194445 (+0), changed=no, time=42.428 ms
+  round 4 NOT propagation: gates 194445 -> 194445 (+0), changed=no, time=256.055 ms
+  round 4 fused local routines 1-3: gates 194445 -> 194245 (-200), changed=yes, time=271.974 ms
+  round 4 fused local routines 1-3: gates 194245 -> 193645 (-600), changed=yes, time=271.548 ms
+  round 4 fused local routines 1-3: gates 193645 -> 193245 (-400), changed=yes, time=271.145 ms
+  round 4 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.529 ms
+  round 5 NOT propagation: gates 193245 -> 193245 (+0), changed=no, time=255.105 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.995 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.965 ms
+  round 5 fused local routines 1-3: gates 193245 -> 193245 (+0), changed=no, time=167.987 ms
+  round 5 routine 4 (Rz phase merge): gates 193245 -> 193245 (+0), changed=no, time=42.444 ms
+
+

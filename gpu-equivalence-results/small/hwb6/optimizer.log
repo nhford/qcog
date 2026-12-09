@@ -1,0 +1,31 @@
+Light pass converged after 3 rounds.
+  round 1 NOT propagation: gates 491 -> 491 (+0), changed=no, time=0.648 ms
+  round 1 routine 1: gates 491 -> 491 (+0), changed=no, time=0.465 ms
+  round 1 routine 3: gates 491 -> 491 (+0), changed=no, time=0.373 ms
+  round 1 routine 2: gates 491 -> 390 (-101), changed=yes, time=0.550 ms
+  round 1 routine 3: gates 390 -> 390 (+0), changed=no, time=0.322 ms
+  round 1 routine 1: gates 390 -> 390 (+0), changed=no, time=0.323 ms
+  round 1 routine 2: gates 390 -> 299 (-91), changed=yes, time=0.456 ms
+  round 1 routine 4 (Rz phase merge): gates 299 -> 252 (-47), changed=yes, time=0.626 ms
+  round 1 routine 3: gates 252 -> 244 (-8), changed=yes, time=0.354 ms
+  round 1 routine 2: gates 244 -> 244 (+0), changed=no, time=0.256 ms
+  round 2 NOT propagation: gates 244 -> 238 (-6), changed=no, time=0.436 ms
+  round 2 routine 1: gates 238 -> 238 (+0), changed=no, time=0.250 ms
+  round 2 routine 3: gates 238 -> 234 (-4), changed=yes, time=0.309 ms
+  round 2 routine 2: gates 234 -> 234 (+0), changed=no, time=0.249 ms
+  round 2 routine 3: gates 234 -> 234 (+0), changed=no, time=0.247 ms
+  round 2 routine 1: gates 234 -> 234 (+0), changed=no, time=0.248 ms
+  round 2 routine 2: gates 234 -> 234 (+0), changed=no, time=0.249 ms
+  round 2 routine 4 (Rz phase merge): gates 234 -> 234 (+0), changed=no, time=0.078 ms
+  round 2 routine 3: gates 234 -> 234 (+0), changed=no, time=0.248 ms
+  round 2 routine 2: gates 234 -> 234 (+0), changed=no, time=0.249 ms
+  round 3 NOT propagation: gates 234 -> 234 (+0), changed=no, time=0.360 ms
+  round 3 routine 1: gates 234 -> 234 (+0), changed=no, time=0.246 ms
+  round 3 routine 3: gates 234 -> 234 (+0), changed=no, time=0.246 ms
+  round 3 routine 2: gates 234 -> 234 (+0), changed=no, time=0.249 ms
+  round 3 routine 3: gates 234 -> 234 (+0), changed=no, time=0.246 ms
+  round 3 routine 1: gates 234 -> 234 (+0), changed=no, time=0.257 ms
+  round 3 routine 2: gates 234 -> 234 (+0), changed=no, time=0.248 ms
+  round 3 routine 4 (Rz phase merge): gates 234 -> 234 (+0), changed=no, time=0.073 ms
+  round 3 routine 3: gates 234 -> 234 (+0), changed=no, time=0.248 ms
+  round 3 routine 2: gates 234 -> 234 (+0), changed=no, time=0.257 ms

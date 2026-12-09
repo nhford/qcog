@@ -173,7 +173,7 @@ class EquivalenceTests(unittest.TestCase):
                       "equivalent_up_to_phase", "new_unknown_criterion", None):
             self.assertEqual(adapter.classify(value), "inconclusive")
 
-    def run_benchmark_runner(self, output):
+    def run_benchmark_runner(self, output, extra=()):
         inputs = self.root / "inputs"
         inputs.mkdir()
         original = inputs / "hh.qasm"
@@ -189,7 +189,7 @@ class EquivalenceTests(unittest.TestCase):
             [sys.executable, str(ROOT / "benchmarks/run_optimizer_benchmarks.py"),
              "--binary", str(binary), "--input-dir", str(inputs), "--verify",
              "--verification-dir", str(self.root / "artifacts"),
-             "--output", str(csv_path), "--verification-timeout", "5"],
+             "--output", str(csv_path), "--verification-timeout", "5", *extra],
             capture_output=True, text=True, timeout=15)
         with csv_path.open() as stream:
             rows = list(csv.DictReader(stream))
@@ -212,6 +212,34 @@ class EquivalenceTests(unittest.TestCase):
         self.assertEqual(row["verification_status"], "not_equivalent")
         self.assertTrue((artifacts / "original.qasm").exists())
         self.assertTrue((artifacts / "optimized.qasm").exists())
+
+    def test_benchmark_runner_labels_parallel_voqc_results(self):
+        run, row, artifacts = self.run_benchmark_runner(
+            "", ("--label", "voqc", "--jobs", "2", "--order", "size"))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        report = json.loads((artifacts / "equivalence.json").read_text())
+        self.assertEqual(set(report["results"]), {"voqc"})
+        self.assertEqual(row["verification_status"], "verified_equivalent")
+
+    def test_benchmark_runner_resume_retains_completed_verification(self):
+        run, row, artifacts = self.run_benchmark_runner("", ("--label", "voqc"))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        report = artifacts / "equivalence.json"
+        before = report.stat().st_mtime_ns
+        root = artifacts.parent.parent
+        resumed = subprocess.run(
+            [sys.executable, str(ROOT / "benchmarks/run_optimizer_benchmarks.py"),
+             "--binary", str(root / "optimizer"), "--input-dir", str(root / "inputs"),
+             "--verify", "--verification-dir", str(root / "artifacts"),
+             "--output", str(root / "results.csv"), "--verification-timeout", "5",
+             "--label", "voqc", "--resume", "--jobs", "2"],
+            capture_output=True, text=True, timeout=15)
+        self.assertEqual(resumed.returncode, 0, resumed.stdout + resumed.stderr)
+        self.assertEqual(report.stat().st_mtime_ns, before)
+        with (root / "results.csv").open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["verification_status"], "verified_equivalent")
         self.assertTrue((artifacts / "optimizer.log").exists())
 
 

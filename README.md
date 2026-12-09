@@ -24,6 +24,14 @@ files are retained for non-passes. Timeouts and inconclusive checks do not pass.
 Build with `make` (CUDA/nvcc required), then run
 `./qcog -f input.qasm > output.qasm`.
 
+On the fusion experiment branch, `./qcog --fused -f input.qasm > output.qasm`
+matches Hadamard reduction, single-qubit cancellation/local RZ merging, and CNOT
+cancellation together in shared GPU rounds. The existing apply kernel processes
+the selected patterns. Each round runs NOT propagation, three fused local passes,
+then phase-polynomial merging; rounds repeat until unchanged. This is an alternative
+schedule to Nam's Light order, which remains the default. Details and comparison
+tests are in [tests/FUSED_REWRITES.md](tests/FUSED_REWRITES.md).
+
 The CUDA build uses `g++-11` as its host compiler for compatibility with CUDA
 11.7. Override it with `make NVCC_HOST_COMPILER=/path/to/g++` when using a
 different supported compiler.

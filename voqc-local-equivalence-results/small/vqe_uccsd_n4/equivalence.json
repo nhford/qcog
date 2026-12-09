@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/small/vqe_uccsd_n4/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "voqc": {
+      "status": "verified_equivalent",
+      "applied_address_space_limit_mib": 8192,
+      "versions": {
+        "mqt.qcec": "3.12.0",
+        "mqt-core": "3.12.0",
+        "numpy": "2.5.5"
+      },
+      "imports": [
+        {
+          "role": "reference",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 636,
+          "sha256": "42038dcc5e7aaa99e91258b37b7bc39978f41b0176a94576621d0cb17358d4d6"
+        },
+        {
+          "role": "candidate",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 20,
+          "sha256": "074d75dcf9ec3433d9f3e6663e338880a89c11c2fca826c1dc09b2b5513a63df"
+        }
+      ],
+      "qubits": 4,
+      "backend_equivalence": "equivalent",
+      "backend": {
+        "check_time": 0.001881929,
+        "checkers": [
+          {
+            "checker": "decision_diagram_alternating",
+            "equivalence": "equivalent",
+            "runtime": 0.001416716
+          },
+          {
+            "checker": "zx",
+            "equivalence": "no_information",
+            "runtime": 1.0829e-05
+          }
+        ],
+        "equivalence": "equivalent",
+        "parameterized": {
+          "performed_instantiations": 0
+        },
+        "preprocessing_time": 0.000977286
+      },
+      "backend_options": {
+        "method": "auto",
+        "timeout": 48.0,
+        "parallel": true,
+        "nthreads": 2,
+        "numerical_tolerance": 1e-12,
+        "trace_threshold": 1e-08,
+        "fidelity_threshold": 1e-08,
+        "check_partial_equivalence": false,
+        "elide_permutations": false,
+        "reconstruct_swaps": false,
+        "backpropagate_output_permutation": false,
+        "remove_diagonal_gates_before_measure": false,
+        "transform_dynamic_circuit": false,
+        "seed": 618,
+        "check_approximate_equivalence": false
+      },
+      "worker_wall_seconds": 0.3072401589997753,
+      "candidate_sha256": "f270862c3cd09be1d233f7156ad4d7243084a2b3baf081a9fe4554c2ab7bb415",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/voqc-local-equivalence-results/small/vqe_uccsd_n4/optimized.qasm"
+    }
+  },
+  "reference_sha256": "717d78aeec757e1b8e7f4d88e7bdc803397bf91e953c1f398748d897f5f657bd"
+}

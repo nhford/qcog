@@ -26,7 +26,7 @@ serve-site:
 	BUNDLE_GEMFILE=pages/Gemfile bundle exec jekyll serve
 
 CXX ?= c++
-.PHONY: test test-gpu test-all test-commutation test-phase-merge test-equivalence
+.PHONY: test test-gpu test-all test-commutation test-phase-merge test-equivalence test-fused
 test-equivalence:
 	$(QCEC_PYTHON) -m unittest discover -s tests -p 'test_equivalence.py' -v
 test: tests/qasm_test
@@ -46,6 +46,9 @@ test-commutation: tests/commutation_test
 test-phase-merge: tests/phase_merge_test
 	./tests/phase_merge_test
 
+test-fused: tests/fused_rewrite_test
+	./tests/fused_rewrite_test
+
 test-all: test test-gpu
 
 tests/gpu_test: tests/gpu_test.cu src/circuit.cpp src/qasm.cpp src/optimizer.cu src/circuit.h src/qasm.h src/optimizer.h
@@ -56,3 +59,6 @@ tests/commutation_test: tests/commutation_test.cu src/circuit.cpp src/qasm.cpp s
 
 tests/phase_merge_test: tests/phase_merge_test.cu src/circuit.cpp src/qasm.cpp src/optimizer.cu src/circuit.h src/qasm.h src/optimizer.h
 	$(NVCC) -ccbin $(NVCC_HOST_COMPILER) $(NVCCFLAGS) -Isrc src/circuit.cpp src/qasm.cpp tests/phase_merge_test.cu -o $@
+
+tests/fused_rewrite_test: tests/fused_rewrite_test.cu src/circuit.cpp src/qasm.cpp src/optimizer.cu src/circuit.h src/qasm.h src/optimizer.h
+	$(NVCC) -ccbin $(NVCC_HOST_COMPILER) $(NVCCFLAGS) -Isrc src/circuit.cpp src/qasm.cpp tests/fused_rewrite_test.cu -o $@

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "reference": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/gpu-equivalence-results/popqc/shor_7_mod_15_n16_from_python/original.qasm",
+  "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+  "mode": "numerical_equivalence",
+  "metric": "qcec_numerical_equivalence",
+  "limits": {
+    "hard_timeout_seconds": 60.0,
+    "address_space_mib": 8192
+  },
+  "tolerances": {
+    "numerical": 1e-12,
+    "trace": 1e-08,
+    "max_distance": null
+  },
+  "results": {
+    "qcog": {
+      "status": "not_equivalent",
+      "applied_address_space_limit_mib": 8192,
+      "versions": {
+        "mqt.qcec": "3.12.0",
+        "mqt-core": "3.12.0",
+        "numpy": "2.5.5"
+      },
+      "imports": [
+        {
+          "role": "reference",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 258183,
+          "sha256": "77aa971c8d92bb1111ef30f19ee2c2eed390e2b35aeb0436c7c373a24036a33d"
+        },
+        {
+          "role": "candidate",
+          "normalization": "parameter-token spacing only",
+          "changed_lines": 204865,
+          "sha256": "099983201321b2e2b3f2aca905748d7e6dd92161af77739b6a688ba07f2351b6"
+        }
+      ],
+      "qubits": 16,
+      "backend_equivalence": "not_equivalent",
+      "backend": {
+        "check_time": 11.484820504,
+        "checkers": [
+          {
+            "checker": "decision_diagram_alternating",
+            "equivalence": "not_equivalent",
+            "runtime": 11.437981123
+          },
+          {
+            "checker": "zx",
+            "equivalence": "no_information",
+            "runtime": 10.306628522
+          }
+        ],
+        "equivalence": "not_equivalent",
+        "parameterized": {
+          "performed_instantiations": 0
+        },
+        "preprocessing_time": 1.303592052
+      },
+      "backend_options": {
+        "method": "auto",
+        "timeout": 48.0,
+        "parallel": true,
+        "nthreads": 2,
+        "numerical_tolerance": 1e-12,
+        "trace_threshold": 1e-08,
+        "fidelity_threshold": 1e-08,
+        "check_partial_equivalence": false,
+        "elide_permutations": false,
+        "reconstruct_swaps": false,
+        "backpropagate_output_permutation": false,
+        "remove_diagonal_gates_before_measure": false,
+        "transform_dynamic_circuit": false,
+        "seed": 618,
+        "check_approximate_equivalence": false
+      },
+      "worker_wall_seconds": 23.954721755999344,
+      "candidate_sha256": "5008e0c109d5e03bc45314d009d31a2c15c3c724d2c7970ec3860cf3fd25f8a1",
+      "candidate": "/afs/andrew.cmu.edu/usr11/changxig/15618/qcog/gpu-equivalence-results/popqc/shor_7_mod_15_n16_from_python/optimized.qasm"
+    }
+  },
+  "reference_sha256": "8b4f36772e87cdac2869a56db3ff0c1f0a9cad7e1b4f2401946983105b217f05"
+}

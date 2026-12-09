@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import math
 import re
@@ -12,14 +13,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
 
-GATES = ("h", "x", "cx", "rz")
-GATE_LINE = re.compile(r"^\s*(h|x|cx|rz)\b", re.IGNORECASE)
+GATES = ("h", "x", "cx", "rz", "id", "z", "s", "sdg", "t", "tdg")
+GATE_LINE = re.compile(r"^\s*(" + "|".join(GATES) + r")\b", re.IGNORECASE)
 QREG_LINE = re.compile(r"^\s*qreg\s+[A-Za-z_]\w*\s*\[\s*(\d+)\s*\]", re.IGNORECASE)
-ROUNDS_LINE = re.compile(r"Light pass converged after\s+(\d+)\s+rounds\.")
+ROUNDS_LINE = re.compile(r"(?:Light|Fused) pass converged after\s+(\d+)\s+rounds\.")
 STAGE_TIME = re.compile(r"time=([0-9]+(?:\.[0-9]+)?)\s+ms")
 
 
@@ -57,7 +59,8 @@ def resolve_binary(value: str) -> str:
 
 def run_one(binary: str, input_dir: Path, circuit: Path, timeout: float,
             verification_dir: Path | None = None, verification_timeout: float = 60,
-            verification_memory_mib: int = 2048) -> dict[str, object]:
+            verification_memory_mib: int = 2048,
+            optimizer_label: str = "qcog", verification_slot=None) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
     row: dict[str, object] = {
@@ -132,11 +135,13 @@ def run_one(binary: str, input_dir: Path, circuit: Path, timeout: float,
             )
             if artifacts is not None:
                 checker = Path(__file__).resolve().parents[1] / "verification/check_circuits.py"
+                if verification_slot is not None:
+                    verification_slot.acquire()
                 verify_start = time.perf_counter()
                 try:
                     checked = subprocess.run(
                         [sys.executable, str(checker), str(optimizer_input),
-                         "--candidate", f"qcog={optimized}",
+                         "--candidate", f"{optimizer_label}={optimized}",
                          "--timeout", str(verification_timeout),
                          "--memory-mib", str(verification_memory_mib),
                          "--json", str(artifacts / "equivalence.json")],
@@ -145,7 +150,7 @@ def run_one(binary: str, input_dir: Path, circuit: Path, timeout: float,
                     (artifacts / "checker.log").write_text(
                         checked.stdout + checked.stderr, encoding="utf-8")
                     report = json.loads((artifacts / "equivalence.json").read_text())
-                    verdict = report["results"]["qcog"]
+                    verdict = report["results"][optimizer_label]
                     row["verification_status"] = verdict["status"]
                     row["backend_equivalence"] = verdict.get("backend_equivalence", "")
                     row["verification_error"] = verdict.get("error", "")
@@ -158,6 +163,9 @@ def run_one(binary: str, input_dir: Path, circuit: Path, timeout: float,
                 except (OSError, ValueError, KeyError, TypeError) as error:
                     row["verification_status"] = "error"
                     row["verification_error"] = str(error)
+                finally:
+                    if verification_slot is not None:
+                        verification_slot.release()
                 row["verification_seconds"] = round(time.perf_counter() - verify_start, 6)
                 # Keep every report/log, and both QASM files for all non-passes.
                 if row["verification_status"] == "verified_equivalent":
@@ -176,6 +184,15 @@ def run_one(binary: str, input_dir: Path, circuit: Path, timeout: float,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default="./qcog", help="qcog executable (default: ./qcog)")
+    parser.add_argument("--label", default="qcog", help="optimizer name in QCEC reports")
+    parser.add_argument("--jobs", type=int, default=1,
+                        help="concurrent circuits; use 1 for comparable performance timings")
+    parser.add_argument("--verification-jobs", type=int, default=1,
+                        help="maximum concurrent QCEC workers")
+    parser.add_argument("--resume", action="store_true",
+                        help="append missing circuits to this run's CSV; keep settings unchanged")
+    parser.add_argument("--order", choices=("name", "size"), default="name",
+                        help="schedule by filename or increasing input size")
     parser.add_argument("--input-dir", default="benchmarks", help="QASM benchmark root")
     parser.add_argument("--output", default="optimizer_results.csv", help="CSV output path")
     parser.add_argument(
@@ -190,6 +207,8 @@ def main() -> int:
     parser.add_argument("--verification-memory-mib", type=int, default=2048,
                         help="QCEC worker address-space limit; 0 disables it (default: 2048)")
     args = parser.parse_args()
+    if min(args.jobs, args.verification_jobs) < 1 or not re.fullmatch(r"[A-Za-z0-9_-]+", args.label):
+        parser.error("jobs must be positive and label must be an identifier")
     if any(not math.isfinite(value) or value <= 0 for value in (args.timeout, args.verification_timeout)):
         parser.error("timeouts must be positive and finite")
     if args.verification_memory_mib < 0:
@@ -219,6 +238,8 @@ def main() -> int:
     )
     if not circuits:
         parser.error(f"no .qasm circuits found under {input_dir}")
+    if args.order == "size":
+        circuits.sort(key=lambda path: (path.stat().st_size, path.as_posix()))
 
     output_path = Path(args.output).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -236,12 +257,50 @@ def main() -> int:
 
     exit_code = 0
     verdict_counts: dict[str, int] = {}
-    with output_path.open("w", newline="", encoding="utf-8") as csv_file:
+    previous = []
+    if args.resume and output_path.exists():
+        with output_path.open(newline="", encoding="utf-8") as csv_file:
+            reader = csv.DictReader(csv_file)
+            if reader.fieldnames != columns:
+                parser.error("resume CSV columns do not match this run")
+            previous = list(reader)
+        completed = {row["circuit"] for row in previous}
+        available = {circuit.relative_to(input_dir).as_posix() for circuit in circuits}
+        if len(completed) != len(previous) or not completed <= available:
+            parser.error("resume CSV has duplicate circuits or a different input set")
+        for row in previous:
+            if args.verify:
+                verdict = row["verification_status"]
+                verdict_counts[verdict] = verdict_counts.get(verdict, 0) + 1
+                category = {"verified_equivalent": 0, "not_equivalent": 1,
+                            "inconclusive": 2, "timeout": 2, "resource_limit": 2}.get(verdict, 3)
+                if row["status"] != "ok":
+                    category = 2 if row["status"] == "timeout" else 3
+                exit_code = max(exit_code, category)
+    else:
+        completed = set()
+    pending = [circuit for circuit in circuits
+               if circuit.relative_to(input_dir).as_posix() not in completed]
+    verification_slot = threading.BoundedSemaphore(args.verification_jobs)
+    with output_path.open("a" if previous else "w", newline="", encoding="utf-8") as csv_file:
         writer = csv.DictWriter(csv_file, fieldnames=columns)
-        writer.writeheader()
-        for index, circuit in enumerate(circuits, start=1):
-            row = run_one(binary, input_dir, circuit, args.timeout, verification_dir,
-                          args.verification_timeout, args.verification_memory_mib)
+        if not previous:
+            writer.writeheader()
+        def results():
+            def run(circuit):
+                return run_one(binary, input_dir, circuit, args.timeout, verification_dir,
+                               args.verification_timeout, args.verification_memory_mib,
+                               args.label, verification_slot)
+            if args.jobs == 1:
+                for circuit in pending:
+                    yield run(circuit)
+            else:
+                with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+                    futures = [pool.submit(run, circuit) for circuit in pending]
+                    for future in as_completed(futures):
+                        yield future.result()
+
+        for index, row in enumerate(results(), start=len(previous) + 1):
             writer.writerow(row)
             csv_file.flush()
             verification = ""
