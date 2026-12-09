@@ -32,6 +32,8 @@ STAGE_NAMES = {
     3: ("CNOT commutation search and cancellation", "C: CNOT commute"),
     4: ("Rz parity-group merge", "Z: Rz parity"),
 }
+COMPACTION_TOTAL = re.compile(r"Compaction total:\s+(\d+) calls,\s+([0-9.]+) ms")
+CAPACITY_GROWTH = re.compile(r"Capacity growth:\s+(\d+) calls,\s+([0-9.]+) ms")
 
 
 def qasm_counts(path: Path) -> dict[str, int]:
@@ -166,12 +168,14 @@ def run_one(
     save_qasm_dir: Path | None,
     timeline_path: Path | None = None,
     ablation: str = "baseline",
+    compaction: str = "every-stage",
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
     row: dict[str, object] = {
         "circuit": circuit.relative_to(input_dir).as_posix(),
         "ablation": ablation,
+        "compaction_policy": compaction,
         "status": "runner_error",
         "qubits": qasm_qubits(circuit),
         "input_gates": input_gates,
@@ -180,6 +184,10 @@ def run_one(
         "reduction_percent": "",
         "rounds": "",
         "optimizer_stage_ms": "",
+        "compaction_calls": "",
+        "compaction_ms": "",
+        "capacity_growths": "",
+        "capacity_growth_ms": "",
         "wall_seconds": "",
         "error": "",
     }
@@ -193,7 +201,8 @@ def run_one(
             optimized = Path(temp_dir) / "optimized.qasm"
             with optimized.open("w", encoding="utf-8") as output:
                 result = subprocess.run(
-                    [binary, "--ablation", ablation, "-f", str(circuit.resolve())],
+                    [binary, "--ablation", ablation, "--compaction", compaction,
+                     "-f", str(circuit.resolve())],
                     stdout=output,
                     stderr=subprocess.PIPE,
                     text=True,
@@ -236,6 +245,14 @@ def run_one(
             row["optimizer_stage_ms"] = round(
                 sum(float(value) for value in STAGE_TIME.findall(result.stderr)), 3
             )
+            compact_match = COMPACTION_TOTAL.search(result.stderr)
+            if compact_match:
+                row["compaction_calls"] = int(compact_match.group(1))
+                row["compaction_ms"] = float(compact_match.group(2))
+            growth_match = CAPACITY_GROWTH.search(result.stderr)
+            if growth_match:
+                row["capacity_growths"] = int(growth_match.group(1))
+                row["capacity_growth_ms"] = float(growth_match.group(2))
     except subprocess.TimeoutExpired:
         row["status"] = "timeout"
         row["wall_seconds"] = round(time.perf_counter() - start, 6)
@@ -257,6 +274,12 @@ def main() -> int:
         choices=("baseline", "host-to-gpu-serial", "gpu-serial-to-host"),
         default="baseline",
         help="execution placement variant to benchmark",
+    )
+    parser.add_argument(
+        "--compaction",
+        choices=("every-stage", "end-of-round", "final-only"),
+        default="every-stage",
+        help="when to compact the circuit during optimization",
     )
     parser.add_argument(
         "--timeout", type=float, default=600,
@@ -292,9 +315,10 @@ def main() -> int:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     save_qasm_dir = Path(args.save_qasm_dir).resolve() if args.save_qasm_dir else None
     columns = [
-        "circuit", "ablation", "status", "qubits", "input_gates", "output_gates",
+        "circuit", "ablation", "compaction_policy", "status", "qubits", "input_gates", "output_gates",
         "gates_removed", "reduction_percent", "rounds", "optimizer_stage_ms",
-        "wall_seconds",
+        "compaction_calls", "compaction_ms", "capacity_growths",
+        "capacity_growth_ms", "wall_seconds",
         *(f"input_{gate}" for gate in GATES),
         *(f"output_{gate}" for gate in GATES),
         "error",
@@ -308,6 +332,7 @@ def main() -> int:
                 binary, input_dir, circuit, args.timeout, save_qasm_dir,
                 Path(args.timeline).resolve() if args.timeline else None,
                 args.ablation,
+                args.compaction,
             )
             writer.writerow(row)
             print(

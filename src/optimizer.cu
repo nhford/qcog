@@ -3,6 +3,7 @@
 #include <chrono>
 
 #include <climits>
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <random>
@@ -28,6 +29,9 @@ static void check(cudaError_t status) {
   if (status != cudaSuccess)
     throw std::runtime_error(cudaGetErrorString(status));
 }
+
+static float compact_on_gpu(int capacity, int num_qubits, CircuitView *gates,
+                            int *old_to_new, int *num_gates_out);
 
 struct ParityLabel {
   uint64_t high;
@@ -90,7 +94,7 @@ void CudaOptimizer::setup(const Circuit &host) {
     check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
                      cudaMemcpyHostToDevice));
   }
-  if (host.num_gates) {
+  if (host.gate_capacity) {
     /* need to initialize owning pattern to MAX value*/
     check(
         cudaMalloc(&device_owning_pattern_, host.gate_capacity * sizeof(int)));
@@ -117,6 +121,62 @@ void CudaOptimizer::setup(const Circuit &host) {
   check(cudaMemcpy(device_gates_, &view, sizeof(CircuitView),
                    cudaMemcpyHostToDevice));
   ready_ = true;
+}
+
+float CudaOptimizer::ensure_capacity(Circuit &host, int min_capacity) {
+  if (min_capacity <= gate_capacity_)
+    return 0.0f;
+  const auto started = std::chrono::steady_clock::now();
+  check(cudaDeviceSynchronize());
+  copy_to_host(host);
+  int new_capacity = std::max(gate_capacity_, 1);
+  while (new_capacity < min_capacity) {
+    if (new_capacity > INT_MAX / 2) {
+      new_capacity = min_capacity;
+      break;
+    }
+    new_capacity *= 2;
+  }
+  host.reserve_gate_capacity(new_capacity);
+
+  if (device_storage_)
+    check(cudaFree(device_storage_));
+  check(cudaMalloc(&device_storage_, host.bytes()));
+  check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
+                   cudaMemcpyHostToDevice));
+  gate_capacity_ = new_capacity;
+
+  if (device_owning_pattern_)
+    check(cudaFree(device_owning_pattern_));
+  if (device_is_selected_)
+    check(cudaFree(device_is_selected_));
+  if (next_idx)
+    check(cudaFree(next_idx));
+  check(cudaMalloc(&device_owning_pattern_, gate_capacity_ * sizeof(int)));
+  check(cudaMalloc(&device_is_selected_, gate_capacity_ * sizeof(int)));
+  check(cudaMalloc(&next_idx, gate_capacity_ * sizeof(int)));
+  auto owners = thrust::device_pointer_cast(device_owning_pattern_);
+  thrust::fill(owners, owners + gate_capacity_, INT_MAX);
+  auto selected = thrust::device_pointer_cast(device_is_selected_);
+  thrust::fill(selected, selected + gate_capacity_, Pattern::NONE);
+  check(cudaMemset(next_idx, 0xff, gate_capacity_ * sizeof(int)));
+
+  const CircuitView view =
+      circuit_view(device_storage_, gate_capacity_, num_qubits_);
+  check(cudaMemcpy(device_gates_, &view, sizeof(CircuitView),
+                   cudaMemcpyHostToDevice));
+  return std::chrono::duration<float, std::milli>(
+             std::chrono::steady_clock::now() - started)
+      .count();
+}
+
+float CudaOptimizer::compact_now() {
+  const float elapsed = compact_on_gpu(gate_capacity_, num_qubits_,
+                                       device_gates_, next_idx,
+                                       device_num_gates_);
+  check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
+                   cudaMemcpyDeviceToHost));
+  return elapsed;
 }
 
 /** @brief Asserts rz gate angle is pi/2 || -pi/2 */
@@ -876,7 +936,8 @@ static __device__ inline CARRY toggle_x(CARRY carry) {
  * slots beyond N. Global phase from Pauli reordering is ignored.
  */
 __global__ void not_propagation(int N, int gate_capacity, int num_qubits,
-                                CircuitView &circuit, int *device_changed) {
+                                CircuitView &circuit, int *device_changed,
+                                int *num_gates_out) {
   if (blockIdx.x != 0 || threadIdx.x != 0)
     return;
 
@@ -951,6 +1012,7 @@ __global__ void not_propagation(int N, int gate_capacity, int num_qubits,
       *device_changed = 1;
     circuit.xz_carry[qubit] = NO;
   }
+  *num_gates_out = next_gate;
 }
 
 // CPU equivalents used only by the GPU-serial-to-host ablation.  The
@@ -987,7 +1049,7 @@ static void host_append_wire_gate(int qubit, GATE gate, int &next_gate,
 }
 
 static bool host_not_propagation(int N, int capacity, int num_qubits,
-                                 CircuitView &circuit) {
+                                 CircuitView &circuit, int *num_gates_out) {
   bool changed = false;
   for (int idx = 0; idx < N; ++idx) {
     const GATE gate = circuit.gate_type[idx];
@@ -1039,6 +1101,7 @@ static bool host_not_propagation(int N, int capacity, int num_qubits,
     changed = changed || carry != NO;
     circuit.xz_carry[q] = NO;
   }
+  *num_gates_out = next_gate;
   return changed;
 }
 
@@ -1312,21 +1375,24 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
 
       stats.relink_after_ms = relink_on_gpu(
           num_gates_, num_qubits_, device_gates_, _num_threads);
-      if (ablation_mode_ == AblationMode::GpuSerialToHost) {
-        const auto compact_started = std::chrono::steady_clock::now();
-        copy_to_host(host);
-        num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
-        host.num_gates = num_gates_;
-        copy_from_host(host);
-        stats.compact_elapsed_ms = std::chrono::duration<float, std::milli>(
-                                       std::chrono::steady_clock::now() - compact_started)
-                                       .count();
-      } else {
-        stats.compact_elapsed_ms = compact_on_gpu(
-            gate_capacity_, num_qubits_, device_gates_, next_idx,
-            device_num_gates_);
-        check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
-                         cudaMemcpyDeviceToHost));
+      if (compaction_policy_ == CompactionPolicy::EveryStage) {
+        if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+          const auto compact_started = std::chrono::steady_clock::now();
+          copy_to_host(host);
+          num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
+          host.num_gates = num_gates_;
+          copy_from_host(host);
+          stats.compact_elapsed_ms = std::chrono::duration<float, std::milli>(
+                                         std::chrono::steady_clock::now() - compact_started)
+                                         .count();
+        } else {
+          stats.compact_elapsed_ms = compact_on_gpu(
+              gate_capacity_, num_qubits_, device_gates_, next_idx,
+              device_num_gates_);
+          check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
+                           cudaMemcpyDeviceToHost));
+        }
+        stats.did_compact = true;
       }
       stats.changed = true;
     }
@@ -1367,19 +1433,22 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
 
   stats.relink_after_ms = relink_on_gpu(
       num_gates_, num_qubits_, device_gates_, _num_threads);
-  if (ablation_mode_ == AblationMode::GpuSerialToHost) {
-    const auto compact_started = std::chrono::steady_clock::now();
-    copy_to_host(host);
-    num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
-    host.num_gates = num_gates_;
-    copy_from_host(host);
-    stats.compact_elapsed_ms = std::chrono::duration<float, std::milli>(
-                                   std::chrono::steady_clock::now() - compact_started)
-                                   .count();
-  } else {
-    stats.compact_elapsed_ms = compact_on_gpu(
-        gate_capacity_, num_qubits_, device_gates_, next_idx,
-        device_num_gates_);
+  if (compaction_policy_ == CompactionPolicy::EveryStage) {
+    if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+      const auto compact_started = std::chrono::steady_clock::now();
+      copy_to_host(host);
+      num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
+      host.num_gates = num_gates_;
+      copy_from_host(host);
+      stats.compact_elapsed_ms = std::chrono::duration<float, std::milli>(
+                                     std::chrono::steady_clock::now() - compact_started)
+                                     .count();
+    } else {
+      stats.compact_elapsed_ms = compact_on_gpu(
+          gate_capacity_, num_qubits_, device_gates_, next_idx,
+          device_num_gates_);
+    }
+    stats.did_compact = true;
   }
 
   check(cudaEventRecord(stop));
@@ -1408,6 +1477,15 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
   stats.round = round;
   stats.stage = 0; // Separate project-specific pass, not a Nam routine.
   stats.gates_before = num_gates_;
+  if (compaction_policy_ != CompactionPolicy::EveryStage) {
+    if (num_qubits_ > (INT_MAX - num_gates_) / 2)
+      throw std::overflow_error("Pauli propagation capacity request overflows int");
+    const float growth_ms = ensure_capacity(host, num_gates_ + 2 * num_qubits_);
+    if (growth_ms > 0.0f) {
+      ++report.capacity_growths;
+      report.capacity_growth_ms += growth_ms;
+    }
+  }
   check(cudaMemset(device_changed_, 0, sizeof(int)));
 
   const auto wall_started = std::chrono::steady_clock::now();
@@ -1421,19 +1499,30 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
   if (ablation_mode_ == AblationMode::GpuSerialToHost) {
     copy_to_host(host);
     const bool changed = host_not_propagation(num_gates_, gate_capacity_,
-                                              num_qubits_, host.gates);
+                                              num_qubits_, host.gates,
+                                              &num_gates_);
     const int host_changed = changed ? 1 : 0;
     check(cudaMemcpy(device_changed_, &host_changed, sizeof(int),
                      cudaMemcpyHostToDevice));
+    check(cudaMemcpy(device_num_gates_, &num_gates_, sizeof(int),
+                     cudaMemcpyHostToDevice));
+    host.num_gates = num_gates_;
     copy_from_host(host);
   } else {
     not_propagation<<<1, 1>>>(num_gates_, gate_capacity_, num_qubits_,
-                              *device_gates_, device_changed_);
+                              *device_gates_, device_changed_,
+                              device_num_gates_);
     check(cudaGetLastError());
+  }
+  if (compaction_policy_ != CompactionPolicy::EveryStage &&
+      ablation_mode_ != AblationMode::GpuSerialToHost) {
+    check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
+                     cudaMemcpyDeviceToHost));
   }
   stats.relink_after_ms = relink_on_gpu(
       num_gates_, num_qubits_, device_gates_, _num_threads);
-  if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+  if (compaction_policy_ == CompactionPolicy::EveryStage &&
+      ablation_mode_ == AblationMode::GpuSerialToHost) {
     const auto compact_started = std::chrono::steady_clock::now();
     copy_to_host(host);
     num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
@@ -1442,11 +1531,15 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
     stats.compact_elapsed_ms = std::chrono::duration<float, std::milli>(
                                    std::chrono::steady_clock::now() - compact_started)
                                    .count();
-  } else {
+  } else if (compaction_policy_ == CompactionPolicy::EveryStage) {
     stats.compact_elapsed_ms = compact_on_gpu(
         gate_capacity_, num_qubits_, device_gates_, next_idx,
         device_num_gates_);
+  } else {
+    check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
+                     cudaMemcpyDeviceToHost));
   }
+  stats.did_compact = compaction_policy_ == CompactionPolicy::EveryStage;
 
   check(cudaEventRecord(stop));
   check(cudaEventSynchronize(stop));
@@ -1482,7 +1575,23 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
     round_changed = false;
     for (std::size_t i = first_stage; i < report.stages.size(); ++i)
       round_changed = round_changed || report.stages[i].changed;
+    if (compaction_policy_ == CompactionPolicy::EndOfRound) {
+      report.compact_elapsed_ms += compact_now();
+      ++report.compaction_calls;
+    }
   } while (round_changed);
+
+  if (compaction_policy_ == CompactionPolicy::FinalOnly) {
+    report.compact_elapsed_ms += compact_now();
+    ++report.compaction_calls;
+  } else if (compaction_policy_ == CompactionPolicy::EveryStage) {
+    for (const LightPassStageStats &stage : report.stages) {
+      if (stage.did_compact) {
+        report.compact_elapsed_ms += stage.compact_elapsed_ms;
+        ++report.compaction_calls;
+      }
+    }
+  }
 
   copy_to_host(circuit);
 
@@ -1506,6 +1615,11 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
                 << stage.relink_before_ms << " ms, relink_after="
                 << stage.relink_after_ms << " ms\n";
     }
+    std::cerr << "Compaction total: " << report.compaction_calls
+              << " calls, " << report.compact_elapsed_ms << " ms\n";
+    if (report.capacity_growths)
+      std::cerr << "Capacity growth: " << report.capacity_growths
+                << " calls, " << report.capacity_growth_ms << " ms\n";
   }
   return report;
 }

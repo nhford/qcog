@@ -4,7 +4,7 @@ NVCC_HOST_COMPILER ?= g++-11
 PYTHON ?= python3
 INPUT ?= benchmarks/small/tof_3.qasm
 
-.PHONY: all run draw benchmark optimize ablation-benchmark timeline serve-site
+.PHONY: all run draw benchmark optimize ablation-benchmark compaction-benchmark timeline serve-site
 .DELETE_ON_ERROR:
 
 all: qcog
@@ -26,6 +26,9 @@ optimize: qcog
 
 ablation-benchmark: qcog
 	$(PYTHON) benchmarks/run_ablation_comparison.py --binary ./qcog --input-dir benchmarks --output results/ablation_results.csv --plot results/ablation_runtime.svg
+
+compaction-benchmark: qcog
+	$(PYTHON) benchmarks/run_compaction_comparison.py --binary ./qcog --input-dir benchmarks --output results/compaction_results.csv --plot results/compaction_comparison.svg
 
 timeline: qcog
 	@test -n "$(CIRCUIT)" || (echo "Usage: make timeline CIRCUIT=benchmarks/small/circuit.qasm" && exit 1)
