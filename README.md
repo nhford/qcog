@@ -7,6 +7,20 @@ resource limits, and inconclusive outcomes. Run its integration tests with
 `make test-equivalence` after installing `verification/requirements.txt` in
 `.venv-qcec`.
 
+To optimize every benchmark on the GPU and check each output against its input:
+
+```bash
+.venv-qcec/bin/python benchmarks/run_optimizer_benchmarks.py \
+  --binary ./qcog --input-dir benchmarks --verify \
+  --verification-timeout 60 --verification-memory-mib 2048 \
+  --verification-dir /tmp/qcog-gpu-verification \
+  --output /tmp/qcog-gpu-equivalence.csv
+```
+
+Build `qcog` first using the instructions below. The CSV separates optimizer
+timing from verification timing. JSON/logs are saved for every circuit; QASM
+files are retained for non-passes. Timeouts and inconclusive checks do not pass.
+
 Build with `make` (CUDA/nvcc required), then run
 `./qcog -f input.qasm > output.qasm`.
 

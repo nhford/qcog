@@ -1,6 +1,7 @@
 """Integration tests use the real QCEC package, including deliberate errors."""
 
 import importlib.util
+import csv
 import json
 from pathlib import Path
 import subprocess
@@ -171,6 +172,47 @@ class EquivalenceTests(unittest.TestCase):
         for value in ("no_information", "probably_equivalent", "probably_not_equivalent",
                       "equivalent_up_to_phase", "new_unknown_criterion", None):
             self.assertEqual(adapter.classify(value), "inconclusive")
+
+    def run_benchmark_runner(self, output):
+        inputs = self.root / "inputs"
+        inputs.mkdir()
+        original = inputs / "hh.qasm"
+        header = 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[1];\n'
+        original.write_text(header + "h q[0];\nh q[0];\n")
+        # An executable stub lets real QCEC catch a deliberately bad optimizer
+        # without making these integration tests depend on CUDA availability.
+        binary = self.root / "optimizer"
+        binary.write_text(f"#!{sys.executable}\nprint({header + output!r})\n")
+        binary.chmod(0o755)
+        csv_path = self.root / "results.csv"
+        run = subprocess.run(
+            [sys.executable, str(ROOT / "benchmarks/run_optimizer_benchmarks.py"),
+             "--binary", str(binary), "--input-dir", str(inputs), "--verify",
+             "--verification-dir", str(self.root / "artifacts"),
+             "--output", str(csv_path), "--verification-timeout", "5"],
+            capture_output=True, text=True, timeout=15)
+        with csv_path.open() as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 1)
+        return run, rows[0], self.root / "artifacts/hh"
+
+    def test_benchmark_runner_verifies_output_and_records_timings(self):
+        run, row, artifacts = self.run_benchmark_runner("")
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(row["verification_status"], "verified_equivalent")
+        self.assertGreater(float(row["verification_seconds"]), 0)
+        self.assertGreater(float(row["wall_seconds"]), 0)
+        self.assertTrue((artifacts / "equivalence.json").exists())
+        self.assertFalse((artifacts / "optimized.qasm").exists())
+
+    def test_benchmark_runner_retains_mismatch_and_exits_nonzero(self):
+        run, row, artifacts = self.run_benchmark_runner("x q[0];\n")
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertEqual(row["status"], "ok")
+        self.assertEqual(row["verification_status"], "not_equivalent")
+        self.assertTrue((artifacts / "original.qasm").exists())
+        self.assertTrue((artifacts / "optimized.qasm").exists())
+        self.assertTrue((artifacts / "optimizer.log").exists())
 
 
 if __name__ == "__main__":

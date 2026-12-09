@@ -106,14 +106,30 @@ default verdict or establish exact equivalence. The `2e-5` distance threshold
 is an illustrative explicit setting, not a proposed project-wide acceptance
 criterion. No real VOQC execution has been validated in this pilot.
 
-### 3. Connect to the benchmark/VOQC workflow — next integration step
+### 3. Connect to the benchmark/VOQC workflow — QCOG implemented, VOQC pending
 
-Extend `benchmarks/run_optimizer_benchmarks.py` to invoke the checker **before
-its temporary optimized QASM is deleted**. Keep verification time separate from
-optimizer time. Record semantic status, raw QCEC criterion, limits, and settings
-alongside gate counts. Preserve input/output artifacts for every mismatch or
-inconclusive run. Accept a manifest of independently generated VOQC outputs;
-do not treat missing VOQC artifacts as passes.
+`benchmarks/run_optimizer_benchmarks.py --verify` now checks each optimized
+QASM before deleting it. It uses the interpreter running the benchmark script,
+so invoke it with `.venv-qcec/bin/python`. The CSV records `verification_status`,
+the raw backend criterion, and `verification_seconds` separately from optimizer
+timings. Each circuit has JSON plus optimizer/checker logs under the selected
+verification directory. Original/output QASM files are retained for all
+non-passes and removed after verified equivalence to limit disk use. Reports
+retain their hashes even when those QASM copies are removed. Expected-output
+fixtures under `expected/` are excluded, as in the existing benchmark runner.
+The runner continues through failures and flushes each CSV row immediately.
+Its exit code is nonzero if any optimization or verification does not pass.
+
+The batch integration adds two real-QCEC tests: an optimizer stub that correctly
+removes HH and one that incorrectly replaces HH with X. The latter must return
+a mismatch, preserve both QASM files, and make the runner exit nonzero. The
+complete adapter/batch test suite now contains 27 tests.
+The batch path was also exercised on the NVIDIA GeForce RTX 2080 using a fresh
+GPU build: all eight Hadamard inputs were verified equivalent. This smoke run
+does not establish equivalence for the remaining benchmarks.
+
+Next, accept a manifest of independently generated VOQC outputs; do not treat
+missing VOQC artifacts as passes.
 
 Start with exact-angle Hadamard/Toffoli files, then continuous-angle small
 circuits, then a representative size ladder from each POPQC family. Increase
@@ -221,7 +237,25 @@ make qcog NVCC_HOST_COMPILER=g++-9 NVCCFLAGS='-O3 -std=c++17'
 .venv-qcec/bin/python verification/check_circuits.py original.qasm \
   --candidate qcog=qcog-output.qasm --candidate voqc=voqc-output.qasm \
   --timeout 60 --memory-mib 2048 --json equivalence.json
+
+# Check every benchmark using the GPU optimizer (no VOQC invocation):
+make -B qcog NVCC_HOST_COMPILER=g++-9 NVCCFLAGS='-O3 -std=c++17'
+.venv-qcec/bin/python benchmarks/run_optimizer_benchmarks.py \
+  --binary ./qcog --input-dir benchmarks --verify \
+  --timeout 600 --verification-timeout 60 --verification-memory-mib 2048 \
+  --verification-dir /tmp/qcog-gpu-verification \
+  --output /tmp/qcog-gpu-equivalence.csv
 ```
+
+The GPU source files on this verification branch match local `main` revision
+`198a431`; building `qcog` here uses that GPU implementation. The checking tools
+live on this branch, so switching to `main` would hide the added CLI options.
+For a newer `main`, build its GPU executable in a separate worktree and pass
+that executable's absolute path to `--binary` while staying on this branch.
+The all-benchmark command uses default numerical equivalence, with no automatic
+approximate fallback. `--timeout` bounds each optimizer invocation;
+`--verification-timeout` bounds each QCEC worker independently. Large circuits
+may be inconclusive or exceed a budget, and those outcomes are not passes.
 
 Use `--method alternating` or `--method zx` for diagnosis. The hard process
 deadline is enforced outside QCEC because its cooperative timeout can be
