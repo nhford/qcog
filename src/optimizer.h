@@ -29,12 +29,15 @@ struct LightPassReport {
   std::vector<LightPassStageStats> stages;
 };
 
+enum class AblationMode { Baseline, HostToGpuSerial, GpuSerialToHost };
+
 // Owns the GPU copy for one call to light_pass, iterating the Light routine
 // sequence to a fixed point and copying the result back once.
 class CudaOptimizer {
 public:
   CudaOptimizer() = default;
   CudaOptimizer(const int num_threads);
+  explicit CudaOptimizer(AblationMode mode) : ablation_mode_(mode) {}
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
@@ -46,12 +49,13 @@ public:
 
 private:
   void setup(const Circuit &host);
+  void copy_from_host(const Circuit &host);
   void optimize();
   void copy_to_host(Circuit &host) const;
 
   void run_sequence_stage(int round, int stage, Circuit &host,
                           LightPassReport &report);
-  void run_not_propagation(int round, LightPassReport &report);
+  void run_not_propagation(int round, Circuit &host, LightPassReport &report);
 
   unsigned char *device_storage_ = nullptr;
   // The view itself lives on the GPU so kernels can receive it by reference.
@@ -62,6 +66,7 @@ private:
   int *device_num_gates_ = nullptr;
   int *device_changed_ = nullptr;
   bool ready_ = false;
+  AblationMode ablation_mode_ = AblationMode::Baseline;
 
   int _num_threads = 256;
 

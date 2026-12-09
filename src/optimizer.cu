@@ -73,6 +73,15 @@ CudaOptimizer::~CudaOptimizer() {
     cudaFree(device_storage_);
 }
 
+void CudaOptimizer::copy_from_host(const Circuit &host) {
+  if (host.gate_capacity)
+    check(cudaMemcpy(device_storage_, host.storage.get(), host.bytes(),
+                     cudaMemcpyHostToDevice));
+  num_gates_ = host.num_gates;
+  check(cudaMemcpy(device_num_gates_, &num_gates_, sizeof(int),
+                   cudaMemcpyHostToDevice));
+}
+
 void CudaOptimizer::setup(const Circuit &host) {
   if (ready_)
     throw std::logic_error("Optimizer already set up");
@@ -908,6 +917,210 @@ __global__ void not_propagation(int N, int gate_capacity, int num_qubits,
   }
 }
 
+// CPU equivalents used only by the GPU-serial-to-host ablation.  The
+// surrounding parallel relink kernels remain on the GPU.
+static bool host_carry_has_x(CARRY carry) { return carry == X || carry == XZ; }
+static bool host_carry_has_z(CARRY carry) { return carry == Z || carry == XZ; }
+static CARRY host_make_carry(bool has_x, bool has_z) {
+  if (has_x && has_z) return XZ;
+  if (has_x) return X;
+  if (has_z) return Z;
+  return NO;
+}
+
+static void host_append_wire_gate(int qubit, GATE gate, int &next_gate,
+                                  int capacity, CircuitView &circuit) {
+  if (next_gate >= capacity) return;
+  const int idx = next_gate++;
+  circuit.gate_type[idx] = gate;
+  circuit.angle_pi[0][idx] = gate == GATE::RZ ? 1.0f : 0.0f;
+  circuit.angle_pi[1][idx] = 0.0f;
+  circuit.qubit_0[idx] = qubit;
+  circuit.qubit_1[idx] = -1;
+  const int tail = circuit.qtail_indices[qubit];
+  circuit.prev_idx[0][idx] = tail;
+  circuit.next_idx[0][idx] = -1;
+  circuit.prev_idx[1][idx] = -1;
+  circuit.next_idx[1][idx] = -1;
+  if (tail == -1) circuit.qstart_indices[qubit] = idx;
+  else {
+    const int operand = circuit.qubit_0[tail] == qubit ? 0 : 1;
+    circuit.next_idx[operand][tail] = idx;
+  }
+  circuit.qtail_indices[qubit] = idx;
+}
+
+static bool host_not_propagation(int N, int capacity, int num_qubits,
+                                 CircuitView &circuit) {
+  bool changed = false;
+  for (int idx = 0; idx < N; ++idx) {
+    const GATE gate = circuit.gate_type[idx];
+    if (gate == GATE::TOMBSTONE) continue;
+    const int q0 = circuit.qubit_0[idx];
+    const int q1 = circuit.qubit_1[idx];
+    if (gate == GATE::NOT) {
+      if (circuit.qtail_indices[q0] == idx && circuit.xz_carry[q0] == NO)
+        continue;
+      CARRY carry = circuit.xz_carry[q0];
+      circuit.xz_carry[q0] = host_make_carry(!host_carry_has_x(carry),
+                                             host_carry_has_z(carry));
+      circuit.gate_type[idx] = GATE::TOMBSTONE;
+      changed = true;
+    } else if (gate == GATE::HADAMARD) {
+      if (circuit.xz_carry[q0] == X) circuit.xz_carry[q0] = Z;
+      else if (circuit.xz_carry[q0] == Z) circuit.xz_carry[q0] = X;
+    } else if (gate == GATE::RZ) {
+      CARRY carry = circuit.xz_carry[q0];
+      float angle_pi = circuit.angle_pi[0][idx];
+      float remainder = circuit.angle_pi[1][idx];
+      const bool has_x = host_carry_has_x(carry);
+      const bool has_z = host_carry_has_z(carry);
+      if (has_x) { angle_pi = -angle_pi; remainder = -remainder; }
+      if (has_z) {
+        angle_pi += 1.0f;
+        circuit.xz_carry[q0] = host_make_carry(has_x, false);
+      }
+      if (angle_pi == 0.0f && remainder == 0.0f)
+        circuit.gate_type[idx] = GATE::TOMBSTONE;
+      else {
+        circuit.angle_pi[0][idx] = angle_pi;
+        circuit.angle_pi[1][idx] = remainder;
+      }
+    } else if (gate == GATE::CNOT) {
+      const CARRY control = circuit.xz_carry[q0];
+      const CARRY target = circuit.xz_carry[q1];
+      const bool cx = host_carry_has_x(control), cz = host_carry_has_z(control);
+      const bool tx = host_carry_has_x(target), tz = host_carry_has_z(target);
+      circuit.xz_carry[q0] = host_make_carry(cx, cz ^ tz);
+      circuit.xz_carry[q1] = host_make_carry(tx ^ cx, tz);
+    }
+  }
+  int next_gate = N;
+  for (int q = 0; q < num_qubits; ++q) {
+    const CARRY carry = circuit.xz_carry[q];
+    if (host_carry_has_x(carry)) host_append_wire_gate(q, GATE::NOT, next_gate, capacity, circuit);
+    if (host_carry_has_z(carry)) host_append_wire_gate(q, GATE::RZ, next_gate, capacity, circuit);
+    changed = changed || carry != NO;
+    circuit.xz_carry[q] = NO;
+  }
+  return changed;
+}
+
+static int host_compact(int N, int num_qubits, CircuitView &circuit) {
+  std::vector<int> old_to_new(N, -1);
+  int live = 0;
+  for (int i = 0; i < N; ++i)
+    if (circuit.gate_type[i] != GATE::TOMBSTONE) old_to_new[i] = live++;
+  if (live == N) return live;
+  auto remap = [&](int idx) { return idx < 0 || idx >= N ? -1 : old_to_new[idx]; };
+  for (int q = 0; q < num_qubits; ++q) {
+    circuit.qstart_indices[q] = remap(circuit.qstart_indices[q]);
+    circuit.qtail_indices[q] = remap(circuit.qtail_indices[q]);
+  }
+  for (int idx = 0; idx < N; ++idx) {
+    if (circuit.gate_type[idx] == GATE::TOMBSTONE) continue;
+    for (int op = 0; op < 2; ++op) {
+      circuit.prev_idx[op][idx] = remap(circuit.prev_idx[op][idx]);
+      circuit.next_idx[op][idx] = remap(circuit.next_idx[op][idx]);
+    }
+  }
+  int dst = 0;
+  for (int src = 0; src < N; ++src) {
+    if (circuit.gate_type[src] == GATE::TOMBSTONE) continue;
+    if (dst != src) {
+      circuit.gate_type[dst] = circuit.gate_type[src];
+      circuit.angle_pi[0][dst] = circuit.angle_pi[0][src];
+      circuit.angle_pi[1][dst] = circuit.angle_pi[1][src];
+      circuit.qubit_0[dst] = circuit.qubit_0[src];
+      circuit.qubit_1[dst] = circuit.qubit_1[src];
+      for (int op = 0; op < 2; ++op) {
+        circuit.prev_idx[op][dst] = circuit.prev_idx[op][src];
+        circuit.next_idx[op][dst] = circuit.next_idx[op][src];
+      }
+    }
+    ++dst;
+  }
+  for (int idx = live; idx < N; ++idx) circuit.gate_type[idx] = GATE::TOMBSTONE;
+  return live;
+}
+
+// Single-thread device implementation of routine 4's affine-parity labeling.
+// A compact open-addressed table groups equal labels, then emits the same
+// flattened gate-index / group-offset representation consumed by rz_merge.
+__device__ static uint64_t mix64(uint64_t x) {
+  x += 0x9e3779b97f4a7c15ULL;
+  x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+  x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+  return x ^ (x >> 31);
+}
+__device__ static uint64_t label_hash(uint64_t hi, uint64_t lo) {
+  return mix64(hi ^ (lo + 0x9e3779b97f4a7c15ULL));
+}
+__global__ void label_rz_serial(int N, int num_qubits, CircuitView &circuit,
+                                int table_size, uint64_t *key_hi,
+                                uint64_t *key_lo, int *group_size,
+                                int *group_head, int *group_tail,
+                                int *next_member, uint64_t *wire_hi,
+                                uint64_t *wire_lo, int *gate_indices,
+                                int *group_offsets, int *num_groups_out) {
+  if (blockIdx.x != 0 || threadIdx.x != 0) return;
+  for (int q = 0; q < num_qubits; ++q) {
+    wire_hi[q] = mix64(0x243f6a8885a308d3ULL ^ static_cast<uint64_t>(q));
+    wire_lo[q] = mix64(0x13198a2e03707344ULL ^ static_cast<uint64_t>(q));
+  }
+  for (int gate = 0; gate < N; ++gate) {
+    switch (circuit.gate_type[gate]) {
+      case GATE::TOMBSTONE:
+      case GATE::NOT:
+        break;
+      case GATE::CNOT: {
+        const int control = circuit.qubit_0[gate];
+        const int target = circuit.qubit_1[gate];
+        wire_hi[target] ^= wire_hi[control];
+        wire_lo[target] ^= wire_lo[control];
+        break;
+      }
+      case GATE::HADAMARD: {
+        const uint64_t id = static_cast<uint64_t>(gate);
+        wire_hi[circuit.qubit_0[gate]] = mix64(0xa4093822299f31d0ULL ^ id);
+        wire_lo[circuit.qubit_0[gate]] = mix64(0x082efa98ec4e6c89ULL ^ id);
+        break;
+      }
+      case GATE::RZ: {
+        const int q = circuit.qubit_0[gate];
+        int slot = static_cast<int>(label_hash(wire_hi[q], wire_lo[q]) & (table_size - 1));
+        while (group_size[slot] != 0 &&
+               (key_hi[slot] != wire_hi[q] || key_lo[slot] != wire_lo[q]))
+          slot = (slot + 1) & (table_size - 1);
+        if (group_size[slot] == 0) {
+          key_hi[slot] = wire_hi[q];
+          key_lo[slot] = wire_lo[q];
+          group_head[slot] = gate;
+          group_tail[slot] = gate;
+          group_size[slot] = 1;
+          next_member[gate] = -1;
+        } else {
+          next_member[group_tail[slot]] = gate;
+          next_member[gate] = -1;
+          group_tail[slot] = gate;
+          ++group_size[slot];
+        }
+        break;
+      }
+    }
+  }
+  int groups = 0;
+  int cursor = 0;
+  group_offsets[0] = 0;
+  for (int slot = 0; slot < table_size; ++slot) {
+    if (group_size[slot] <= 1) continue;
+    for (int gate = group_head[slot]; gate != -1; gate = next_member[gate])
+      gate_indices[cursor++] = gate;
+    group_offsets[++groups] = cursor;
+  }
+  *num_groups_out = groups;
+}
+
 /** @brief Merge Rz gates grouped by their affine parity label. */
 __global__ void rz_merge(int num_groups, CircuitView *device_gates,
                          const int *gate_indices, const int *group_offsets) {
@@ -1004,15 +1217,56 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
   // NOT gates are terminal and do not affect these linear parity labels.
   if (stage == 4) {
     const auto started = std::chrono::steady_clock::now();
-    copy_to_host(host);
-    auto [gate_indices, group_offsets] = label_rz(host);
-    const int num_groups = static_cast<int>(group_offsets.size()) - 1;
+    int num_groups = 0;
+    thrust::device_vector<int> device_gate_indices;
+    thrust::device_vector<int> device_group_offsets;
+    if (ablation_mode_ == AblationMode::HostToGpuSerial && num_gates_ > 0) {
+      if (gate_capacity_ > INT_MAX / 2)
+        throw std::overflow_error("routine 4 label table is too large");
+      const int min_table_size = 2 * gate_capacity_;
+      int table_size = 1;
+      while (table_size < min_table_size) {
+        if (table_size > INT_MAX / 2)
+          throw std::overflow_error("routine 4 label table is too large");
+        table_size *= 2;
+      }
+      thrust::device_vector<uint64_t> key_hi(table_size), key_lo(table_size);
+      thrust::device_vector<int> group_size(table_size), group_head(table_size);
+      thrust::device_vector<int> group_tail(table_size), next_member(gate_capacity_);
+      thrust::device_vector<uint64_t> wire_hi(num_qubits_), wire_lo(num_qubits_);
+      device_gate_indices.resize(gate_capacity_);
+      device_group_offsets.resize(gate_capacity_ + 1);
+      int *device_num_groups = nullptr;
+      check(cudaMalloc(&device_num_groups, sizeof(int)));
+      thrust::fill(group_size.begin(), group_size.end(), 0);
+      label_rz_serial<<<1, 1>>>(
+          num_gates_, num_qubits_, *device_gates_, table_size,
+          thrust::raw_pointer_cast(key_hi.data()),
+          thrust::raw_pointer_cast(key_lo.data()),
+          thrust::raw_pointer_cast(group_size.data()),
+          thrust::raw_pointer_cast(group_head.data()),
+          thrust::raw_pointer_cast(group_tail.data()),
+          thrust::raw_pointer_cast(next_member.data()),
+          thrust::raw_pointer_cast(wire_hi.data()),
+          thrust::raw_pointer_cast(wire_lo.data()),
+          thrust::raw_pointer_cast(device_gate_indices.data()),
+          thrust::raw_pointer_cast(device_group_offsets.data()),
+          device_num_groups);
+      check(cudaGetLastError());
+      check(cudaMemcpy(&num_groups, device_num_groups, sizeof(int),
+                       cudaMemcpyDeviceToHost));
+      check(cudaFree(device_num_groups));
+    } else {
+      copy_to_host(host);
+      auto [gate_indices, group_offsets] = label_rz(host);
+      num_groups = static_cast<int>(group_offsets.size()) - 1;
+      if (num_groups > 0) {
+        device_gate_indices.assign(gate_indices.begin(), gate_indices.end());
+        device_group_offsets.assign(group_offsets.begin(), group_offsets.end());
+      }
+    }
 
     if (num_groups > 0) {
-      thrust::device_vector<int> device_gate_indices(gate_indices.begin(),
-                                                     gate_indices.end());
-      thrust::device_vector<int> device_group_offsets(group_offsets.begin(),
-                                                      group_offsets.end());
       const int blocks = (num_groups + _num_threads - 1) / _num_threads;
       rz_merge<<<blocks, _num_threads>>>(
           num_groups, device_gates_,
@@ -1027,11 +1281,18 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
                                                *device_gates_);
         check(cudaGetLastError());
       }
-      compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
-                        device_num_gates_);
-      check(cudaGetLastError());
-      check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
-                       cudaMemcpyDeviceToHost));
+      if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+        copy_to_host(host);
+        num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
+        host.num_gates = num_gates_;
+        copy_from_host(host);
+      } else {
+        compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
+                          device_num_gates_);
+        check(cudaGetLastError());
+        check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
+                         cudaMemcpyDeviceToHost));
+      }
       stats.changed = true;
     }
 
@@ -1051,6 +1312,7 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     check(cudaMemset(device_is_selected_, 0, gate_capacity_ * sizeof(int)));
   }
 
+  const auto wall_started = std::chrono::steady_clock::now();
   cudaEvent_t start, stop;
   check(cudaEventCreate(&start));
   check(cudaEventCreate(&stop));
@@ -1074,13 +1336,25 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
                                            *device_gates_);
     check(cudaGetLastError());
   }
-  compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
-                    device_num_gates_);
-  check(cudaGetLastError());
+  if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+    copy_to_host(host);
+    num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
+    host.num_gates = num_gates_;
+    copy_from_host(host);
+  } else {
+    compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
+                      device_num_gates_);
+    check(cudaGetLastError());
+  }
 
   check(cudaEventRecord(stop));
   check(cudaEventSynchronize(stop));
-  check(cudaEventElapsedTime(&stats.elapsed_ms, start, stop));
+  if (ablation_mode_ == AblationMode::GpuSerialToHost)
+    stats.elapsed_ms = std::chrono::duration<float, std::milli>(
+                           std::chrono::steady_clock::now() - wall_started)
+                           .count();
+  else
+    check(cudaEventElapsedTime(&stats.elapsed_ms, start, stop));
   check(cudaEventDestroy(start));
   check(cudaEventDestroy(stop));
   check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
@@ -1093,13 +1367,15 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
   report.stages.push_back(stats);
 }
 
-void CudaOptimizer::run_not_propagation(int round, LightPassReport &report) {
+void CudaOptimizer::run_not_propagation(int round, Circuit &host,
+                                        LightPassReport &report) {
   LightPassStageStats stats;
   stats.round = round;
   stats.stage = 0; // Separate project-specific pass, not a Nam routine.
   stats.gates_before = num_gates_;
   check(cudaMemset(device_changed_, 0, sizeof(int)));
 
+  const auto wall_started = std::chrono::steady_clock::now();
   cudaEvent_t start, stop;
   check(cudaEventCreate(&start));
   check(cudaEventCreate(&stop));
@@ -1111,21 +1387,43 @@ void CudaOptimizer::run_not_propagation(int round, LightPassReport &report) {
                                            *device_gates_);
     check(cudaGetLastError());
   }
-  not_propagation<<<1, 1>>>(num_gates_, gate_capacity_, num_qubits_,
-                            *device_gates_, device_changed_);
-  check(cudaGetLastError());
+  if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+    copy_to_host(host);
+    const bool changed = host_not_propagation(num_gates_, gate_capacity_,
+                                              num_qubits_, host.gates);
+    const int host_changed = changed ? 1 : 0;
+    check(cudaMemcpy(device_changed_, &host_changed, sizeof(int),
+                     cudaMemcpyHostToDevice));
+    copy_from_host(host);
+  } else {
+    not_propagation<<<1, 1>>>(num_gates_, gate_capacity_, num_qubits_,
+                              *device_gates_, device_changed_);
+    check(cudaGetLastError());
+  }
   if (qubit_blocks) {
     relink<<<qubit_blocks, _num_threads>>>(num_gates_, num_qubits_,
                                            *device_gates_);
     check(cudaGetLastError());
   }
-  compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
-                    device_num_gates_);
-  check(cudaGetLastError());
+  if (ablation_mode_ == AblationMode::GpuSerialToHost) {
+    copy_to_host(host);
+    num_gates_ = host_compact(gate_capacity_, num_qubits_, host.gates);
+    host.num_gates = num_gates_;
+    copy_from_host(host);
+  } else {
+    compact<<<1, 1>>>(gate_capacity_, num_qubits_, *device_gates_, next_idx,
+                      device_num_gates_);
+    check(cudaGetLastError());
+  }
 
   check(cudaEventRecord(stop));
   check(cudaEventSynchronize(stop));
-  check(cudaEventElapsedTime(&stats.elapsed_ms, start, stop));
+  if (ablation_mode_ == AblationMode::GpuSerialToHost)
+    stats.elapsed_ms = std::chrono::duration<float, std::milli>(
+                           std::chrono::steady_clock::now() - wall_started)
+                           .count();
+  else
+    check(cudaEventElapsedTime(&stats.elapsed_ms, start, stop));
   check(cudaEventDestroy(start));
   check(cudaEventDestroy(stop));
   check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
@@ -1146,7 +1444,7 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
   do {
     ++report.rounds;
     const std::size_t first_stage = report.stages.size();
-    run_not_propagation(report.rounds, report);
+    run_not_propagation(report.rounds, circuit, report);
     for (int stage : sequence)
       run_sequence_stage(report.rounds, stage, circuit, report);
     round_changed = false;

@@ -18,6 +18,15 @@ printing while still receiving a `LightPassReport`. Routine 4 groups Rz gates by
 affine-parity labels and merges repeated groups on the GPU. The project-specific
 NOT propagation pass is reported separately before each sequence.
 
+For placement ablations, pass `--ablation host-to-gpu-serial` to run routine
+4's affine-parity labeling in one CUDA thread, or
+`--ablation gpu-serial-to-host` to run NOT propagation and stable compaction on
+the host. The default `baseline` retains the current placement. Run
+`make ablation-benchmark` on a CUDA machine to repeat all three modes three
+times over the non-Hadamard benchmark suite. It writes per-run rows to
+`results/ablation_results.csv` and a paired geometric-mean wall-time graph to
+`results/ablation_runtime.svg`.
+
 Internally, the lifecycle is:
 
 1. `read_circuit` parses QASM into a host-owned `Circuit` with contiguous SoA

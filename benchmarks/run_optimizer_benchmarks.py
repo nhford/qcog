@@ -99,11 +99,13 @@ def run_one(
     timeout: float,
     save_qasm_dir: Path | None,
     timeline_path: Path | None = None,
+    ablation: str = "baseline",
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
     row: dict[str, object] = {
         "circuit": circuit.relative_to(input_dir).as_posix(),
+        "ablation": ablation,
         "status": "runner_error",
         "qubits": qasm_qubits(circuit),
         "input_gates": input_gates,
@@ -125,7 +127,7 @@ def run_one(
             optimized = Path(temp_dir) / "optimized.qasm"
             with optimized.open("w", encoding="utf-8") as output:
                 result = subprocess.run(
-                    [binary, "-f", str(circuit.resolve())],
+                    [binary, "--ablation", ablation, "-f", str(circuit.resolve())],
                     stdout=output,
                     stderr=subprocess.PIPE,
                     text=True,
@@ -183,6 +185,12 @@ def main() -> int:
     parser.add_argument("--output", default="optimizer_results.csv", help="CSV output path")
     parser.add_argument("--circuit", help="run a single QASM circuit")
     parser.add_argument(
+        "--ablation",
+        choices=("baseline", "host-to-gpu-serial", "gpu-serial-to-host"),
+        default="baseline",
+        help="execution placement variant to benchmark",
+    )
+    parser.add_argument(
         "--timeout", type=float, default=600,
         help="maximum seconds per circuit (default: 600)",
     )
@@ -216,7 +224,7 @@ def main() -> int:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     save_qasm_dir = Path(args.save_qasm_dir).resolve() if args.save_qasm_dir else None
     columns = [
-        "circuit", "status", "qubits", "input_gates", "output_gates",
+        "circuit", "ablation", "status", "qubits", "input_gates", "output_gates",
         "gates_removed", "reduction_percent", "rounds", "optimizer_stage_ms",
         "wall_seconds",
         *(f"input_{gate}" for gate in GATES),
@@ -231,6 +239,7 @@ def main() -> int:
             row = run_one(
                 binary, input_dir, circuit, args.timeout, save_qasm_dir,
                 Path(args.timeline).resolve() if args.timeline else None,
+                args.ablation,
             )
             writer.writerow(row)
             print(
