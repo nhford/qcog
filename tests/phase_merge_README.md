@@ -13,7 +13,7 @@ The installed GCC 9 works:
 make test-phase-merge NVCC_HOST_COMPILER=g++-9
 ```
 
-The executable includes the actual `optimizer.cu` implementation, just like
+The executable includes the actual `src/optimizer.cu` implementation, just like
 `commutation_test.cu`; no replacement merge implementation is tested.
 Run the merge stage or the full-optimizer smoke test separately with:
 
@@ -92,7 +92,7 @@ The installed GCC 9 works:
 make test-phase-merge NVCC_HOST_COMPILER=g++-9
 ```
 
-The executable includes the actual `optimizer.cu` implementation, just like
+The executable includes the actual `src/optimizer.cu` implementation, just like
 `commutation_test.cu`; no replacement merge implementation is tested.
 Run the merge stage or the full-optimizer smoke test separately with:
 

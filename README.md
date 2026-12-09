@@ -39,8 +39,9 @@ qubit indices and stores H, X, CX, and RZ directly in SoA form, without
 parentheses, and +, -, *, /. Angles are stored as a pi coefficient plus a
 floating-point remainder in radians.
 Input uses one statement per line, declarations before gates, explicit indexed
-operands, and optional // comments. Unsupported gates and nonunitary statements
-are rejected; this is a parser for the optimizer's gate set, not full OpenQASM.
+operands, and optional // comments. Unused `creg` declarations are ignored;
+measurements and other unsupported gates or nonunitary statements are rejected.
+This is a parser for the optimizer's gate set, not full OpenQASM.
 
 Run `make test` to exercise the host parser and round-trip the Toffoli and vqe_4 benchmarks without CUDA.
 The tests print PASS messages and a final summary; assertion failures terminate
@@ -70,17 +71,39 @@ application. See
 [test details and initial results](tests/COMMUTATION.md).
 ## Project website
 
-The Jekyll site is authored in Markdown. `index.md` is the midterm project
-proposal, and `initial-proposal.md` preserves the original proposal. On this
-machine, activate the installed Ruby 3.2.2 first (the system Ruby is older),
-then install the site dependencies and start the preview:
+The Jekyll site source lives in `pages/`: `pages/index.md` is the milestone
+report, `pages/initial-proposal.md` preserves the original proposal, and
+`pages/_layouts/` contains the shared layout. Project proposal and report PDFs
+are in `writeups/`. On this machine, activate the installed Ruby 3.2.2 first
+(the system Ruby is older), then install the site dependencies and start the
+preview:
 
 ```sh
 export PATH="$HOME/.rubies/ruby-3.2.2/bin:$HOME/.gem/ruby/3.2.2/bin:$PATH"
-bundle install
+BUNDLE_GEMFILE=pages/Gemfile bundle install
 make serve-site
 ```
 
 Open `http://127.0.0.1:4000/qcog/`. Jekyll rebuilds the page as you edit the
 Markdown files; refresh the browser to see the update. The header navigation
 links to the initial proposal.
+
+## Running the benchmark suite
+
+Run `make benchmark` on a GPU machine to process every input QASM under
+`benchmarks/` (excluding `expected/` reference circuits) and write results to
+`optimizer_results.csv`. The CSV includes per-gate counts before and after
+optimization, total gate reduction, convergence rounds, optimizer-reported
+stage time, wall-clock time, and a status/error for each circuit. Generated
+QASM is kept in temporary files. Use `python3
+benchmarks/run_optimizer_benchmarks.py --help` to change the input directory,
+timeout, or CSV path.
+
+## Repository layout
+
+- `pages/` — Jekyll website source and page layout.
+- `writeups/` — proposal instructions, proposal PDF, and project report PDF.
+- `benchmarks/` — benchmark runner and QASM inputs, including Hadamard rewrite fixtures.
+- `tests/` — parser, optimizer, and rewrite tests plus test notes.
+- `src/` — C++/CUDA optimizer implementation and headers.
+- Root `Makefile` — build, test, benchmark, and site commands.

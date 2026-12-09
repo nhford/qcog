@@ -1,6 +1,6 @@
 // Include production kernels directly, as in commutation_test.cu. Do not link
 // optimizer.cu separately. The isolated tests assume X propagation is complete.
-#include "../optimizer.cu"
+#include "../src/optimizer.cu"
 #include "qasm.h"
 
 #include <algorithm>

@@ -30,9 +30,9 @@ The suite exercises `advance_rz` and `advance_cnot`. Their cursors identify the
 next gates to inspect; probes use the accumulated gate-index buffer to report
 the last crossed gate for comparison with the fixtures.
 
-`tests/commutation_test.cu` includes `optimizer.cu` in its translation unit so a
+`tests/commutation_test.cu` includes `src/optimizer.cu` in its translation unit so a
 test kernel can call its static device helpers without changing their visibility
-or adding a public testing API. The Makefile does not link optimizer.cu a second
+or adding a public testing API. The Makefile does not link `src/optimizer.cu` a second
 time for this executable.
 
 The 71 checks run independently on each visible GPU:
@@ -122,10 +122,10 @@ The failures point to these implementation issues:
 
 The implementation was being edited during verification. A subsequent
 `make test-all` passed the CPU QASM suite but stopped at a new compilation error:
-`optimizer.cu` references an undeclared `gate_indices` inside the RZ/CX branch
+`src/optimizer.cu` references an undeclared `gate_indices` inside the RZ/CX branch
 of `match_pair`. The 42/26 result describes the earlier successfully compiled
 snapshot; rebuild after completing that edit to get results for the latest code.
-The test changes do not modify `optimizer.cu`.
+The test changes do not modify `src/optimizer.cu`.
 
 ## Gate-index buffer update
 

@@ -1,6 +1,6 @@
 // Include the implementation to exercise its static device helpers directly.
 // This executable must not also link a separately compiled optimizer.cu.
-#include "../optimizer.cu"
+#include "../src/optimizer.cu"
 #include "qasm.h"
 #include <algorithm>
 #include <cmath>

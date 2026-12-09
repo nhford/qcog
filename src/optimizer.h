@@ -3,9 +3,6 @@
 #include <utility>
 #include <vector>
 
-#include <utility>
-#include <vector>
-
 enum Pattern {
   NONE = 0,
   HP_TOGGLE,
@@ -52,8 +49,6 @@ private:
   void optimize();
   void copy_to_host(Circuit &host) const;
 
-private:
-  void run_sequence_stage(int round, int stage, LightPassReport &report);
   void run_sequence_stage(int round, int stage, Circuit &host,
                           LightPassReport &report);
   void run_not_propagation(int round, LightPassReport &report);
