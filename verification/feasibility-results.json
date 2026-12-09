@@ -1,0 +1,1432 @@
+{
+  "run_date": "2026-12-09",
+  "source_revision": "198a4312ad95c68e409b23220b4570e97cd4f092",
+  "real_voqc_run": false,
+  "checks": [
+    {
+      "input": "benchmarks/hadamard/hcnot_interleaved.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/hadamard/hcnot_interleaved.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/hadamard/hcnot_interleaved.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 0,
+                "sha256": "5bfd2ff7a924c3d7e0a7f834e76ff796a768fe62ed9b965ad76875896c6aa7a9"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 0,
+                "sha256": "76fe55c775a45cbc4eff2e5305e3e25071b03118e03fd48819e093e4ec3c613d"
+              }
+            ],
+            "qubits": 3,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.000230886,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent",
+                  "runtime": 2.7637e-05
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 2.0973e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.33651680900220526,
+            "candidate_sha256": "76fe55c775a45cbc4eff2e5305e3e25071b03118e03fd48819e093e4ec3c613d",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/0.qasm"
+          }
+        },
+        "reference_sha256": "5bfd2ff7a924c3d7e0a7f834e76ff796a768fe62ed9b965ad76875896c6aa7a9"
+      }
+    },
+    {
+      "input": "benchmarks/hadamard/hp_negative.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/hadamard/hp_negative.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/hadamard/hp_negative.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 1,
+                "sha256": "8bd6f7d28a6067652f8bfe8c0b7969095217c5a3d737eab61e14fb32263dfb8e"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "929a13993b5493c66c8359b60ecc0c18efdee3a9c98aa5698ca171413c42bc36"
+              }
+            ],
+            "qubits": 1,
+            "backend_equivalence": "equivalent_up_to_global_phase",
+            "backend": {
+              "check_time": 0.000234735,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent_up_to_global_phase",
+                  "runtime": 2.3387e-05
+                }
+              ],
+              "equivalence": "equivalent_up_to_global_phase",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 2.1308e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.32785149900155375,
+            "candidate_sha256": "f9c611d02a5933bfe3d76a934a239554d31519cfaf3055ad002bc8193ab747b3",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/1.qasm"
+          }
+        },
+        "reference_sha256": "bcad5a49564e663e8a4b657934016073e65d88ba64375db47cf424f2a8526d3a"
+      }
+    },
+    {
+      "input": "benchmarks/hadamard/hp_positive.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/hadamard/hp_positive.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/hadamard/hp_positive.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 1,
+                "sha256": "e87311409581549280fca0101a73d1bb5fd7e081bfafd130f232242690cb5a11"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "f8fe602b0cb66322b327dfdfc9ad24d9624d99f0a20fa7e75dc7bd48c61028f1"
+              }
+            ],
+            "qubits": 1,
+            "backend_equivalence": "equivalent_up_to_global_phase",
+            "backend": {
+              "check_time": 0.000306644,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent_up_to_global_phase",
+                  "runtime": 3.3167e-05
+                }
+              ],
+              "equivalence": "equivalent_up_to_global_phase",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 3.0131e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.3255124639981659,
+            "candidate_sha256": "89b5d5bef85b477bacbf1b00d0c527b90be352984eea3fb74162292a21cc8fbe",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/2.qasm"
+          }
+        },
+        "reference_sha256": "591f7331a25b716ebd7b07198c1f7767617350753cbd1d1b3b72f274fd4fbb3d"
+      }
+    },
+    {
+      "input": "benchmarks/hadamard/hpc_negative.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/hadamard/hpc_negative.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/hadamard/hpc_negative.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "395bdfbf762496a5944c5ac359450d97e5657b7948a3fb1aef58c2b5584c3255"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "5983b1682c0d25a8344ddc41b61d655539ff207af53607970362d7672b50f93f"
+              }
+            ],
+            "qubits": 2,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.00026234,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent",
+                  "runtime": 3.7984e-05
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 2.742e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.2775406600012502,
+            "candidate_sha256": "268efbe52702e30c1a172ed65714712555db6a06b3ab797fdfec66ce4fe1329c",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/3.qasm"
+          }
+        },
+        "reference_sha256": "c6fcea3eb9004095847fba1768d615b16c2eea19820aacc5dce5d612de0b0439"
+      }
+    },
+    {
+      "input": "benchmarks/hadamard/hpc_positive.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/hadamard/hpc_positive.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/hadamard/hpc_positive.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "c1b603016dab4907cffb36467d9a95a48adbec7519fc4361d1ddb7554763b498"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "3bea58c44dddcd5115410fae01eaeaa356ecb655bf0914c998b04c46cde80ef5"
+              }
+            ],
+            "qubits": 2,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.000266077,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent",
+                  "runtime": 3.5675e-05
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 2.4789e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.3353079219996289,
+            "candidate_sha256": "372b5636ce4bd851b4350aa04e8d4a94432d23dfa0c200c1ea26814fe9cd11d6",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/4.qasm"
+          }
+        },
+        "reference_sha256": "c4db4b51722011b7531735f88cb2f7972977fb256eb6798fb426d48bea426d6c"
+      }
+    },
+    {
+      "input": "benchmarks/hadamard/no_match_angle.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/hadamard/no_match_angle.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/hadamard/no_match_angle.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 1,
+                "sha256": "d5129a8c76635ae3ef5aba9464c90b96794e5c15884ca88013694b3a6d7024ff"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 1,
+                "sha256": "f89d0306ada139850e3b8b96c1d40dc4b73f7e48eca07a8adc66ee3ab466c809"
+              }
+            ],
+            "qubits": 1,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.000242952,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent",
+                  "runtime": 2.055e-05
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 2.5498e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.321712838998792,
+            "candidate_sha256": "b9fe25f517675c77a7c8f6f5c1dd48df843f5c319c9abf68bec19ac4f901ad1f",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/5.qasm"
+          }
+        },
+        "reference_sha256": "1a9e37cc765ee84d8c2090f09a8eb2c58cc0e956ffce30d97a8a87f3875c6a1e"
+      }
+    },
+    {
+      "input": "benchmarks/hadamard/no_match_control.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/hadamard/no_match_control.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/hadamard/no_match_control.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "e86088fb39565122397300e4ead815095e35740b0637d959d3df85223f3de4b6"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 0,
+                "sha256": "9f5ac103b552c137f4ba46738fbfa4825ae5dfc5c6e825ff384cfcb2ccca886e"
+              }
+            ],
+            "qubits": 2,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.000379117,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent",
+                  "runtime": 4.4607e-05
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 4.0456e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.304451785999845,
+            "candidate_sha256": "9f5ac103b552c137f4ba46738fbfa4825ae5dfc5c6e825ff384cfcb2ccca886e",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/6.qasm"
+          }
+        },
+        "reference_sha256": "216ab420a79e57f8f0d71a680acabb53c9817b2126ec243cf715ebaa1a814698"
+      }
+    },
+    {
+      "input": "benchmarks/hadamard/no_match_same_sign.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/hadamard/no_match_same_sign.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/hadamard/no_match_same_sign.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "1a23fa8a07946fc662cd98e383b687a2649b2c82427f67c38e02ff22213f3da1"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 2,
+                "sha256": "9ba8a4ed3d252bb87e7e8e9e98b76b4aba32daa0e005710473fcd36f558d996c"
+              }
+            ],
+            "qubits": 2,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.000281496,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent",
+                  "runtime": 3.388e-05
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 2.8189e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.315775693001342,
+            "candidate_sha256": "3b473183cbfe1d7334dd9d24ad2a15ab3a64059179704930ee635e3269e389b3",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/7.qasm"
+          }
+        },
+        "reference_sha256": "2639d15d506d0c8c44a410078ee77a5f5d1000182a03e04795626d4a5c495b4e"
+      }
+    },
+    {
+      "input": "benchmarks/small/tof_3.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/small/tof_3.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/small/tof_3.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 21,
+                "sha256": "dc08b3d7ba9f14d277c0cfea067f33cc06d5fa684a60ae11b0a8e0cc8f6fe4ef"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 18,
+                "sha256": "a435b12e0de25bc4a33848ccd832284210085dca23d01ec63e0185c78d693f91"
+              }
+            ],
+            "qubits": 5,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.001100308,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "equivalent",
+                  "runtime": 0.000715333
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 7.6064e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.31578681399696507,
+            "candidate_sha256": "ff2e5df51b856044db6ce2549395ed7127f13ab4969baccf825ace1405e750f2",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/8.qasm"
+          }
+        },
+        "reference_sha256": "053bddeb1ca2335b7c06d4b688977a56ac2a470e88a22e0ed1c59da96c1a5960"
+      }
+    },
+    {
+      "input": "benchmarks/small/tof_4.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/small/tof_4.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/small/tof_4.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 35,
+                "sha256": "a095676570ae5743cea49796ff820ddcc9f7c85e97701b5795176bcfb2ab773b"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 29,
+                "sha256": "9abca632645016079ac9ad2b2aa2ab7349dc065b8cada717a2e861c1b83f11de"
+              }
+            ],
+            "qubits": 7,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.001313304,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "equivalent",
+                  "runtime": 0.000924817
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "no_information",
+                  "runtime": 0.00099079
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 8.3092e-05
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.34863204100111034,
+            "candidate_sha256": "0a062901e9aebad7825a42b93c8d575b1e099d3578f70d02dd8d139e60fffe8e",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/9.qasm"
+          }
+        },
+        "reference_sha256": "313706779898fcb310b0b86978b7bbd5162d2dd234a99b51109899e4b47c0649"
+      }
+    },
+    {
+      "input": "benchmarks/small/tof_5.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/small/tof_5.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/small/tof_5.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "verified_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 49,
+                "sha256": "357e67bb10fe796d262c3c45b73b45a044d08e6fe01eacb2e286232c25c45a0a"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 40,
+                "sha256": "94dff16ed406d765a577c50d6bb604ed8ccf99a062c24003d528f8fc2d2124ef"
+              }
+            ],
+            "qubits": 9,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.001554794,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "equivalent",
+                  "runtime": 0.001185818
+                },
+                {
+                  "checker": "zx",
+                  "equivalence": "no_information",
+                  "runtime": 0.00114148
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 0.000120449
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.3172212749996106,
+            "candidate_sha256": "89ae2c94a243ad83d02e40f1e191b8c7d46429c3e214d8384db99ee851b7ffb8",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/10.qasm"
+          }
+        },
+        "reference_sha256": "e3196d3666e24c0ce1642a482f0ede16bada7dbe28300bb0d285547d8acf79be"
+      }
+    },
+    {
+      "input": "benchmarks/popqc/hhl_n7_from_python.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/popqc/hhl_n7_from_python.qasm"
+      ],
+      "exit_code": 2,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/popqc/hhl_n7_from_python.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "inconclusive",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 3948,
+                "sha256": "5f10b3311f796dda88a08f064ddd93ae06ba66e2de6ca634cb7b8411b0f572e2"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 1593,
+                "sha256": "d9b9dd47d4d8c44f7c69d3a00c26384e780cfe0370c06b2745ee890b4fc165c0"
+              }
+            ],
+            "qubits": 7,
+            "backend_equivalence": "no_information",
+            "backend": {
+              "check_time": 3.143830647,
+              "checkers": [
+                {
+                  "checker": "zx",
+                  "equivalence": "probably_not_equivalent",
+                  "runtime": 1.928688453
+                },
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "no_information",
+                  "runtime": 0.0
+                },
+                {
+                  "checker": "decision_diagram_simulation",
+                  "equivalence": "equivalent",
+                  "runtime": 1.202614952
+                }
+              ],
+              "equivalence": "no_information",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 0.004189282,
+              "simulations": {
+                "performed": 16,
+                "started": 16
+              }
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_stderr": "The ZX checker suggests that the circuits are not equivalent, but the simulation checker suggests that they are probably equivalent. Thus, no conclusion can be drawn.\n",
+            "worker_wall_seconds": 3.549646699000732,
+            "candidate_sha256": "a9d297008cb1b6c81e094a28f2d455440135427cdf3c7b52cc42aa0f04cbe9ef",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/11.qasm"
+          }
+        },
+        "reference_sha256": "f61c6c04250210e47b1e28222436916f79a5a3a771ba29bc5a7c62c2510f20b5"
+      }
+    },
+    {
+      "input": "benchmarks/popqc/hhl_n7_from_python.qasm",
+      "mode": "approximate",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/popqc/hhl_n7_from_python.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/popqc/hhl_n7_from_python.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "approximate",
+        "metric": "projective_hilbert_schmidt",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": 2e-05
+        },
+        "results": {
+          "qcog": {
+            "status": "approximately_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 3948,
+                "sha256": "5f10b3311f796dda88a08f064ddd93ae06ba66e2de6ca634cb7b8411b0f572e2"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 1593,
+                "sha256": "d9b9dd47d4d8c44f7c69d3a00c26384e780cfe0370c06b2745ee890b4fc165c0"
+              }
+            ],
+            "qubits": 7,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 5.155776937,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "equivalent",
+                  "runtime": 5.15559422
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 0.004236395
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": true,
+              "approximate_checking_threshold": 2e-05,
+              "run_simulation_checker": false,
+              "run_zx_checker": false
+            },
+            "worker_wall_seconds": 5.5258241669980634,
+            "candidate_sha256": "a9d297008cb1b6c81e094a28f2d455440135427cdf3c7b52cc42aa0f04cbe9ef",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/11.qasm"
+          }
+        },
+        "reference_sha256": "f61c6c04250210e47b1e28222436916f79a5a3a771ba29bc5a7c62c2510f20b5"
+      }
+    },
+    {
+      "input": "benchmarks/small/vqe_4.qasm",
+      "mode": "strict",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/small/vqe_4.qasm"
+      ],
+      "exit_code": 1,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/small/vqe_4.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "numerical_equivalence",
+        "metric": "qcec_numerical_equivalence",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": null
+        },
+        "results": {
+          "qcog": {
+            "status": "not_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 609,
+                "sha256": "23cdd6a01a00abeafddc311a5cbad7c82e7c5f57d2686cfc783285b15724efef"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 129,
+                "sha256": "837f0bb986e8291ab1cb62e463847a8df0d155714554cd9979e42a06362ba75d"
+              }
+            ],
+            "qubits": 4,
+            "backend_equivalence": "not_equivalent",
+            "backend": {
+              "check_time": 0.071746107,
+              "checkers": [
+                {
+                  "checker": "zx",
+                  "equivalence": "probably_not_equivalent",
+                  "runtime": 0.025970413
+                },
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "not_equivalent",
+                  "runtime": 0.070788615
+                },
+                {
+                  "checker": "decision_diagram_simulation",
+                  "equivalence": "no_information",
+                  "runtime": 0.033995946
+                }
+              ],
+              "equivalence": "not_equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 0.001926556,
+              "simulations": {
+                "performed": 3,
+                "started": 4
+              }
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": false
+            },
+            "worker_wall_seconds": 0.3757729680000921,
+            "candidate_sha256": "1974df91371f62c6ceb72fa5e169b49fe8b1e53d28511a0c962a9f9ffd137054",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/12.qasm"
+          }
+        },
+        "reference_sha256": "9640639008835a6066379207748d8c7cb20d6c46ff5e305b4e4c6a6767e0fe33"
+      }
+    },
+    {
+      "input": "benchmarks/small/vqe_4.qasm",
+      "mode": "approximate",
+      "optimizer_command": [
+        "./qcog",
+        "-f",
+        "benchmarks/small/vqe_4.qasm"
+      ],
+      "exit_code": 0,
+      "report": {
+        "schema_version": 1,
+        "reference": "benchmarks/small/vqe_4.qasm",
+        "scope": "all inputs, same qubit count/order, full unitary up to one global phase",
+        "mode": "approximate",
+        "metric": "projective_hilbert_schmidt",
+        "limits": {
+          "hard_timeout_seconds": 20.0,
+          "address_space_mib": 2048
+        },
+        "tolerances": {
+          "numerical": 1e-12,
+          "trace": 1e-08,
+          "max_distance": 2e-05
+        },
+        "results": {
+          "qcog": {
+            "status": "approximately_equivalent",
+            "applied_address_space_limit_mib": 2048,
+            "versions": {
+              "mqt.qcec": "3.12.0",
+              "mqt-core": "3.12.0",
+              "numpy": "2.5.5"
+            },
+            "imports": [
+              {
+                "role": "reference",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 609,
+                "sha256": "23cdd6a01a00abeafddc311a5cbad7c82e7c5f57d2686cfc783285b15724efef"
+              },
+              {
+                "role": "candidate",
+                "normalization": "parameter-token spacing only",
+                "changed_lines": 129,
+                "sha256": "837f0bb986e8291ab1cb62e463847a8df0d155714554cd9979e42a06362ba75d"
+              }
+            ],
+            "qubits": 4,
+            "backend_equivalence": "equivalent",
+            "backend": {
+              "check_time": 0.019705643,
+              "checkers": [
+                {
+                  "checker": "decision_diagram_alternating",
+                  "equivalence": "equivalent",
+                  "runtime": 0.019490143
+                }
+              ],
+              "equivalence": "equivalent",
+              "parameterized": {
+                "performed_instantiations": 0
+              },
+              "preprocessing_time": 0.000664011
+            },
+            "backend_options": {
+              "method": "auto",
+              "timeout": 16.0,
+              "parallel": true,
+              "nthreads": 2,
+              "numerical_tolerance": 1e-12,
+              "trace_threshold": 1e-08,
+              "fidelity_threshold": 1e-08,
+              "check_partial_equivalence": false,
+              "elide_permutations": false,
+              "reconstruct_swaps": false,
+              "backpropagate_output_permutation": false,
+              "remove_diagonal_gates_before_measure": false,
+              "transform_dynamic_circuit": false,
+              "seed": 618,
+              "check_approximate_equivalence": true,
+              "approximate_checking_threshold": 2e-05,
+              "run_simulation_checker": false,
+              "run_zx_checker": false
+            },
+            "worker_wall_seconds": 0.34341463800228667,
+            "candidate_sha256": "1974df91371f62c6ceb72fa5e169b49fe8b1e53d28511a0c962a9f9ffd137054",
+            "candidate": "/tmp/qcog-qcec-smoke-vdwaa0wo/12.qasm"
+          }
+        },
+        "reference_sha256": "9640639008835a6066379207748d8c7cb20d6c46ff5e305b4e4c6a6767e0fe33"
+      }
+    }
+  ]
+}

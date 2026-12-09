@@ -1,5 +1,12 @@
 # QCOG
 
+An independent QCEC checker and implementation plan are available in
+[verification/PLAN.md](verification/PLAN.md). It compares each optimizer's
+standard-QASM output against the original, with explicit numerical settings,
+resource limits, and inconclusive outcomes. Run its integration tests with
+`make test-equivalence` after installing `verification/requirements.txt` in
+`.venv-qcec`.
+
 Build with `make` (CUDA/nvcc required), then run
 `./qcog -f input.qasm > output.qasm`.
 

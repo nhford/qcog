@@ -2,6 +2,7 @@ NVCC ?= nvcc
 NVCCFLAGS ?= -std=c++17
 NVCC_HOST_COMPILER ?= g++-11
 PYTHON ?= python3
+QCEC_PYTHON ?= .venv-qcec/bin/python
 INPUT ?= benchmarks/small/tof_3.qasm
 
 .PHONY: all run draw benchmark serve-site
@@ -25,7 +26,9 @@ serve-site:
 	BUNDLE_GEMFILE=pages/Gemfile bundle exec jekyll serve
 
 CXX ?= c++
-.PHONY: test test-gpu test-all test-commutation test-phase-merge
+.PHONY: test test-gpu test-all test-commutation test-phase-merge test-equivalence
+test-equivalence:
+	$(QCEC_PYTHON) -m unittest discover -s tests -p 'test_equivalence.py' -v
 test: tests/qasm_test
 	./tests/qasm_test benchmarks/small/tof_*.qasm benchmarks/small/vqe_4.qasm
 

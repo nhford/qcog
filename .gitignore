@@ -1,5 +1,6 @@
 .clangd
 .venv/
+.venv-qcec/
 _site/
 .jekyll-cache/
 .sass-cache/
