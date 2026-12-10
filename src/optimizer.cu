@@ -1397,15 +1397,22 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
   check(cudaEventCreate(&stop));
   check(cudaEventRecord(start));
 
-  stats.relink_before_ms =
-      relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
+  // Every rewrite mode leaves valid links at the end of its stage sequence.
+  // In per-gate mode, avoid rebuilding those links before Pauli propagation;
+  // repair its tombstones and appended carry gates once the host pass finishes.
+  if (link_mode_ != LinkMode::PerGateStages1234)
+    stats.relink_before_ms =
+        relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
   copy_to_host(host);
   const bool changed = host_not_propagation(
       num_gates_, gate_capacity_, num_qubits_, host.gates, &num_gates_);
   host.num_gates = num_gates_;
   copy_from_host(host);
   stats.relink_after_ms =
-      relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
+      link_mode_ == LinkMode::PerGateStages1234
+          ? relink_per_gate_on_gpu(num_gates_, num_qubits_, gate_capacity_,
+                                   device_storage_, device_gates_, _num_threads)
+          : relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
   check(cudaEventRecord(stop));
   check(cudaEventSynchronize(stop));
   stats.elapsed_ms = std::chrono::duration<float, std::milli>(

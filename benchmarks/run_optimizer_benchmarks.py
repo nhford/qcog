@@ -123,9 +123,10 @@ def write_timeline(
         before_relink_threads = max(qubits, 1)
         after_relink_kind = "qubit-parallel"
         after_relink_threads = max(qubits, 1)
-        if link_mode == "per-gate-1234" and routine_num in (1, 2, 3, 4):
+        if link_mode == "per-gate-1234" and routine_num in (0, 1, 2, 3, 4):
             after_relink_kind = "gate-parallel"
-            after_relink_threads = max(int(gates_before), 1)
+            work_gates = gates_after if routine_num == 0 else gates_before
+            after_relink_threads = max(int(work_gates), 1)
         if relink_before_duration:
             add_row(
                 "Relink (before)",
