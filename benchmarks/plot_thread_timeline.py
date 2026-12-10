@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import html
+import math
 from pathlib import Path
 
 
@@ -20,6 +21,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("timeline_csv", type=Path)
     parser.add_argument("--output", type=Path, help="SVG output (default: beside CSV)")
+    parser.add_argument(
+        "--log-scale", action="store_true",
+        help="use a log10(1 + work items) vertical scale",
+    )
     args = parser.parse_args()
     with args.timeline_csv.open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
@@ -35,17 +40,29 @@ def main() -> int:
     ymax = max(int(r["threads"]) for r in rows)
     xmax = xmax or 1.0
     ymax = ymax or 1
+    y_transform = (lambda value: math.log10(value + 1)) if args.log_scale else (lambda value: value)
+    y_max = y_transform(ymax) or 1
     esc = html.escape
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<style>text{font-family:Arial,sans-serif;fill:#18212b}.small{font-size:12px}.axis{stroke:#28323c;stroke-width:1.5}.grid{stroke:#dbe1e7;stroke-width:1}</style>',
         f'<text x="{width/2}" y="28" text-anchor="middle" font-size="20" font-weight="bold">qcog rewrite phases over elapsed time</text>',
-        f'<text x="{width/2}" y="50" text-anchor="middle" font-size="13">Bar width = measured phase time; bar height = primary parallel work items</text>',
+        f'<text x="{width/2}" y="50" text-anchor="middle" font-size="13">Bar width = measured phase time; bar height = primary parallel work items{" (log y: log10(1 + items))" if args.log_scale else ""}</text>',
     ]
-    for tick in range(6):
-        value = ymax * tick / 5
-        y = top + plot_h * (1 - tick / 5)
+    if args.log_scale:
+        y_ticks = [0]
+        value = 1
+        while value < ymax:
+            y_ticks.append(value)
+            value *= 10
+        if y_ticks[-1] != ymax:
+            y_ticks.append(ymax)
+    else:
+        y_ticks = [ymax * tick / 5 for tick in range(6)]
+    for value in y_ticks:
+        fraction = y_transform(value) / y_max
+        y = top + plot_h * (1 - fraction)
         parts += [f'<line class="grid" x1="{left}" y1="{y:.1f}" x2="{width-right}" y2="{y:.1f}"/>',
                   f'<text class="small" x="{left-10}" y="{y+4:.1f}" text-anchor="end">{value:,.0f}</text>']
     for tick in range(6):
@@ -56,14 +73,14 @@ def main() -> int:
     parts += [f'<line class="axis" x1="{left}" y1="{top}" x2="{left}" y2="{height-bottom}"/>',
               f'<line class="axis" x1="{left}" y1="{height-bottom}" x2="{width-right}" y2="{height-bottom}"/>',
               f'<text x="{left+plot_w/2}" y="{height-bottom+54}" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>',
-              f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Modeled work items (gates / qubits / serial)</text>']
+              f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Modeled work items{" (log scale)" if args.log_scale else ""} (gates / qubits / serial)</text>']
     for row in rows:
         start = float(row["start_seconds"])
         duration = float(row["duration_seconds"])
         count = int(row["threads"])
         x = left + plot_w * start / xmax
         bar_w = max(plot_w * duration / xmax, 1.2)
-        bar_h = plot_h * count / ymax
+        bar_h = plot_h * y_transform(count) / y_max
         y = top + plot_h - bar_h
         kind = row["kind"]
         title = f'{row["phase"]}: {count:,} work items, {duration:.6g} s'

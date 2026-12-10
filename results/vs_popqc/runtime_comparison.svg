@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="850" viewBox="0 0 1100 850">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="52.00" y="46.00" text-anchor="start" font-family="Arial, sans-serif" font-size="25px" font-weight="bold" fill="#17283b">Matched wall time by circuit: POPQC vs QCOG</text>
+<text x="52.00" y="73.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#5b6877">50 shared successful circuits · each point is one circuit · seconds on log scales</text>
+<line x1="392.97" y1="130.0" x2="392.97" y2="710.0" stroke="#e5eaf0"/>
+<line x1="110.0" y1="525.59" x2="1000.0" y2="525.59" stroke="#e5eaf0"/>
+<text x="392.97" y="732.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">0.1</text>
+<text x="98.00" y="529.59" text-anchor="end" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">0.1</text>
+<line x1="720.64" y1="130.0" x2="720.64" y2="710.0" stroke="#e5eaf0"/>
+<line x1="110.0" y1="312.06" x2="1000.0" y2="312.06" stroke="#e5eaf0"/>
+<text x="720.64" y="732.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">1</text>
+<text x="98.00" y="316.06" text-anchor="end" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">1</text>
+<line x1="110.00" y1="710.00" x2="1000.00" y2="130.00" stroke="#596273" stroke-width="2" stroke-dasharray="7 6"/>
+<circle cx="917.78" cy="466.94" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/grover_n11_from_python.qasm: POPQC 3.996s, QCOG 0.1882s</title></circle>
+<circle cx="952.32" cy="416.22" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/grover_n13_from_python.qasm: POPQC 5.094s, QCOG 0.3252s</title></circle>
+<circle cx="741.94" cy="509.97" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/grover_n9_from_python.qasm: POPQC 1.161s, QCOG 0.1183s</title></circle>
+<circle cx="726.76" cy="528.35" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/hhl_n7_from_python.qasm: POPQC 1.044s, QCOG 0.09707s</title></circle>
+<circle cx="882.36" cy="396.73" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/hhl_n9_from_python.qasm: POPQC 3.116s, QCOG 0.4013s</title></circle>
+<circle cx="795.81" cy="462.99" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/nwq_statevector_n5.qasm: POPQC 1.696s, QCOG 0.1964s</title></circle>
+<circle cx="944.52" cy="358.79" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/nwq_statevector_n6.qasm: POPQC 4.823s, QCOG 0.6041s</title></circle>
+<circle cx="653.27" cy="514.15" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/shor_7_mod_15_n10_from_python.qasm: POPQC 0.6229s, QCOG 0.1131s</title></circle>
+<circle cx="768.68" cy="443.90" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/shor_7_mod_15_n12_from_python.qasm: POPQC 1.402s, QCOG 0.2413s</title></circle>
+<circle cx="703.72" cy="471.60" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/vqe_n18_from_python.qasm: POPQC 0.8879s, QCOG 0.179s</title></circle>
+<circle cx="776.84" cy="444.22" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>popqc/vqe_n22_from_python.qasm: POPQC 1.484s, QCOG 0.2405s</title></circle>
+<circle cx="601.33" cy="525.52" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/TFIM_step_100_16.qasm: POPQC 0.4324s, QCOG 0.1001s</title></circle>
+<circle cx="242.47" cy="539.22" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/TFIM_step_100_4.qasm: POPQC 0.03473s, QCOG 0.08633s</title></circle>
+<circle cx="498.17" cy="544.92" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/TFIM_step_100_8.qasm: POPQC 0.2094s, QCOG 0.08118s</title></circle>
+<circle cx="243.15" cy="537.88" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/TFIM_step_10_4.qasm: POPQC 0.03489s, QCOG 0.08758s</title></circle>
+<circle cx="236.95" cy="554.49" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/TFIM_step_50_4.qasm: POPQC 0.03341s, QCOG 0.07323s</title></circle>
+<circle cx="234.16" cy="554.39" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/XY_step_100_4.qasm: POPQC 0.03276s, QCOG 0.07331s</title></circle>
+<circle cx="382.53" cy="542.77" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/XY_step_100_8.qasm: POPQC 0.09292s, QCOG 0.08309s</title></circle>
+<circle cx="339.76" cy="554.80" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/adder_4.qasm: POPQC 0.0688s, QCOG 0.07298s</title></circle>
+<circle cx="195.01" cy="539.66" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/barenco_tof_3.qasm: POPQC 0.02488s, QCOG 0.08593s</title></circle>
+<circle cx="157.68" cy="556.71" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/barenco_tof_4.qasm: POPQC 0.01914s, QCOG 0.07149s</title></circle>
+<circle cx="175.10" cy="548.16" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/barenco_tof_5.qasm: POPQC 0.02163s, QCOG 0.0784s</title></circle>
+<circle cx="524.86" cy="542.38" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/heisenberg_step_20_4.qasm: POPQC 0.2526s, QCOG 0.08343s</title></circle>
+<circle cx="550.29" cy="532.38" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/heisenberg_step_35_4.qasm: POPQC 0.3021s, QCOG 0.09294s</title></circle>
+<circle cx="609.77" cy="525.77" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/heisenberg_step_45_4.qasm: POPQC 0.4588s, QCOG 0.09981s</title></circle>
+<circle cx="602.12" cy="517.28" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/heisenberg_step_50_4.qasm: POPQC 0.4348s, QCOG 0.1094s</title></circle>
+<circle cx="420.81" cy="518.07" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/heisenberg_step_5_4.qasm: POPQC 0.1216s, QCOG 0.1084s</title></circle>
+<circle cx="252.18" cy="530.63" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/hlf_5.qasm: POPQC 0.03718s, QCOG 0.09471s</title></circle>
+<circle cx="356.26" cy="554.65" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/hwb6.qasm: POPQC 0.07726s, QCOG 0.0731s</title></circle>
+<circle cx="204.80" cy="556.80" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/mod5_4.qasm: POPQC 0.02665s, QCOG 0.07142s</title></circle>
+<circle cx="262.42" cy="549.27" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/muliply_5.qasm: POPQC 0.03995s, QCOG 0.07746s</title></circle>
+<circle cx="297.69" cy="547.51" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qaoa_5.qasm: POPQC 0.05119s, QCOG 0.07895s</title></circle>
+<circle cx="411.78" cy="546.70" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qaoa_n10_p4.qasm: POPQC 0.1141s, QCOG 0.07964s</title></circle>
+<circle cx="427.83" cy="547.28" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qaoa_n14_p4.qasm: POPQC 0.1278s, QCOG 0.07915s</title></circle>
+<circle cx="456.89" cy="538.11" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qaoa_n4_p4.qasm: POPQC 0.1567s, QCOG 0.08737s</title></circle>
+<circle cx="328.25" cy="542.06" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qaoa_n6_p4.qasm: POPQC 0.06345s, QCOG 0.08373s</title></circle>
+<circle cx="352.88" cy="544.76" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qaoa_n8_p4.qasm: POPQC 0.07545s, QCOG 0.08133s</title></circle>
+<circle cx="408.18" cy="539.87" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qaoa_nativegates_ibm_tket_8.qasm: POPQC 0.1113s, QCOG 0.08573s</title></circle>
+<circle cx="292.19" cy="532.01" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qe_qft_4.qasm: POPQC 0.04925s, QCOG 0.09331s</title></circle>
+<circle cx="331.45" cy="531.37" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qe_qft_5.qasm: POPQC 0.0649s, QCOG 0.09396s</title></circle>
+<circle cx="311.23" cy="550.91" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qft_16.qasm: POPQC 0.0563s, QCOG 0.07611s</title></circle>
+<circle cx="261.40" cy="548.49" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qft_5.qasm: POPQC 0.03967s, QCOG 0.07812s</title></circle>
+<circle cx="390.27" cy="542.76" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/qgan_nativegates_ibm_tket_8.qasm: POPQC 0.09812s, QCOG 0.0831s</title></circle>
+<circle cx="207.05" cy="556.60" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/rc_adder_6.qasm: POPQC 0.02707s, QCOG 0.07157s</title></circle>
+<circle cx="579.85" cy="471.30" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/tof_3.qasm: POPQC 0.3718s, QCOG 0.1796s</title></circle>
+<circle cx="167.45" cy="546.38" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/tof_4.qasm: POPQC 0.0205s, QCOG 0.07991s</title></circle>
+<circle cx="215.22" cy="543.40" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/tof_5.qasm: POPQC 0.02868s, QCOG 0.08253s</title></circle>
+<circle cx="388.13" cy="544.14" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/vqe_4.qasm: POPQC 0.09665s, QCOG 0.08187s</title></circle>
+<circle cx="341.84" cy="537.48" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/vqe_nativegates_ibm_tket_8.qasm: POPQC 0.06982s, QCOG 0.08797s</title></circle>
+<circle cx="453.58" cy="527.81" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>small/vqe_uccsd_n4.qasm: POPQC 0.1531s, QCOG 0.09763s</title></circle>
+<rect x="110.0" y="130.0" width="890.0" height="580.0" fill="none" stroke="#aeb9c5"/>
+<text x="555.00" y="768.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="normal" fill="#374151">POPQC wall time (seconds)</text>
+<text x="30.00" y="420.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="normal" fill="#374151" transform="rotate(-90 30 420)">QCOG wall time (seconds)</text>
+<text x="735.00" y="155.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="bold" fill="#17283b">Geometric mean QCOG / POPQC: 0.692×</text>
+<text x="735.00" y="178.00" text-anchor="start" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#5b6877">QCOG faster: 28 · POPQC faster: 22</text>
+<text x="52.00" y="820.00" text-anchor="start" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#6b7280">Above diagonal: QCOG took longer. Below diagonal: QCOG took less time.</text>
+</svg>
