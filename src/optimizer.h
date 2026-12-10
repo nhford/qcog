@@ -15,6 +15,7 @@ enum Pattern {
 };
 
 enum class LinkMode { FullRelink, InlineStages123 };
+enum class LocalRewriteMode { Separate, Fused };
 
 struct LightPassStageStats {
   int round = 0;
@@ -51,7 +52,9 @@ public:
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
-  LightPassReport light_pass(Circuit &circuit, bool print_stats = true);
+  // Fused runs three shared local passes before routine 4 each round.
+  LightPassReport light_pass(Circuit &circuit, bool print_stats = true,
+                            LocalRewriteMode mode = LocalRewriteMode::Separate);
   // Returns flattened gate indices and group offsets (including the end
   // offset). Singleton RZ groups are omitted.
   static std::pair<std::vector<int>, std::vector<int>>
