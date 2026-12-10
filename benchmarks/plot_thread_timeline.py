@@ -54,7 +54,7 @@ def main() -> int:
     mode_notes = {
         "inline-123": "Inline unlinking during apply for stages 1–3",
         "relink": "Full per-qubit relink after rewrite stages",
-        "per-gate-1234": "Separate per-gate repair after stages 1–4",
+        "per-gate-1234": "Per-gate repair after stages 1–4 and Pauli propagation",
     }
     title = titles.get(link_mode, "qcog timeline · relink")
     mode_note = f"Link mode = {mode_notes.get(link_mode, link_mode)}"
@@ -114,7 +114,7 @@ def main() -> int:
     rewrite_link_notes = {
         "inline-123": "H/S/C bars include inline link updates during apply; routine 4 still relinks after merging.",
         "relink": "H/S/C bars show gate-parallel rewrites; full relinking is a separate qubit-parallel bar.",
-        "per-gate-1234": "H/S/C/Z relinks are separate gate-parallel bars after each rewrite stage.",
+        "per-gate-1234": "H/S/C/Z relinks and Pauli post-pass repair are separate gate-parallel bars.",
     }
     rewrite_link_note = rewrite_link_notes.get(link_mode, "Relinking is shown as separate phase bars.")
     notes = [
@@ -122,7 +122,9 @@ def main() -> int:
         "S = H/X cancellation plus Rz commuting merge; C = CNOT commutation search/cancellation; Z = Rz parity-group merge.",
         "Complexity per pass: H matching is O(G) total work. The Rz/CNOT forward-commutation searches are O(G²) worst case if unbounded;",
         "this code caps each start at 64 candidates, making the implemented scan O(64G) = O(G) for a fixed cap, but may miss farther matches. G = gates.",
-        "P is host serial Pauli propagation; its before/after relinks are separate qubit-parallel bars. Final compaction is also shown separately.",
+        ("P is host serial Pauli propagation; existing links are used before it, then repaired per gate afterward. Final compaction is shown separately."
+         if link_mode == "per-gate-1234"
+         else "P is host serial Pauli propagation; its before/after relinks are separate qubit-parallel bars. Final compaction is also shown separately."),
         rewrite_link_note + " Z uses host parity grouping and GPU merge, with relinking split out.",
     ]
     for index, note in enumerate(notes):
