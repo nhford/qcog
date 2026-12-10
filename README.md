@@ -48,8 +48,14 @@ the existing merge kernel. The command defaults to the same selected 50-circuit
 suite and three trials per circuit and mode. It writes raw trials, paired
 summaries, and an SVG chart (plus PNG when `rsvg-convert` is installed) to
 `results/rz-parity-ablation/`. Use `RZ_TRIALS=...` and `CIRCUIT_LIMIT=...` to
-adjust the run. Circuit output gate counts are compared across modes in the
-summary so a faster but behaviorally different result is visible.
+adjust the run. The output includes a per-circuit A2-versus-CPU wall-time
+savings chart (`wall_clock_savings_by_circuit.svg`), sorted from greatest
+saving to greatest slowdown, plus the suite-wide sum of paired per-circuit
+median times. To regenerate the charts from an existing `trials.csv` without
+rerunning the circuits, use
+`python3 benchmarks/run_rz_parity_ablation.py --from-trials results/rz-parity-ablation/trials.csv`.
+Circuit output gate counts are compared across modes in the summary so a faster
+but behaviorally different result is visible.
 
 To make a timeline for one circuit, run `make timeline CIRCUIT=...`. The
 default is per-gate repair with CPU Rz parity labeling; add

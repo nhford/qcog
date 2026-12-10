@@ -202,6 +202,109 @@ def write_chart(summary: list[dict[str, object]], path: Path) -> None:
     print(f"Wrote {path}")
 
 
+def write_wall_savings_chart(summary: list[dict[str, object]], path: Path) -> None:
+    """Plot paired per-circuit A2 wall-time savings against the CPU baseline."""
+    by_circuit: dict[str, dict[str, dict[str, object]]] = {}
+    for row in summary:
+        if row["circuit"] == "GEOMEAN" or row["metric"] != "wall_seconds":
+            continue
+        by_circuit.setdefault(str(row["circuit"]), {})[str(row["mode"])] = row
+
+    paired = []
+    for circuit, modes in by_circuit.items():
+        if "cpu" not in modes or "gpu-per-rz" not in modes:
+            continue
+        baseline = float(modes["cpu"]["median_value"])
+        a2 = float(modes["gpu-per-rz"]["median_value"])
+        if baseline <= 0:
+            continue
+        paired.append(
+            {
+                "circuit": circuit,
+                "baseline": baseline,
+                "a2": a2,
+                "saved_seconds": baseline - a2,
+                "saved_percent": 100.0 * (baseline - a2) / baseline,
+                "outputs_match": bool(modes["gpu-per-rz"]["outputs_match"]),
+            }
+        )
+    if not paired:
+        raise ValueError("No paired CPU/A2 per-circuit wall times found")
+
+    paired.sort(key=lambda item: (float(item["saved_percent"]), str(item["circuit"])), reverse=True)
+    cpu_total = sum(float(item["baseline"]) for item in paired)
+    a2_total = sum(float(item["a2"]) for item in paired)
+    total_saved = cpu_total - a2_total
+    total_saved_percent = 100.0 * total_saved / cpu_total if cpu_total else 0.0
+
+    width = 1420
+    top = 145
+    row_height = 25
+    bottom_margin = 95
+    height = top + row_height * len(paired) + bottom_margin
+    plot_left, plot_right = 455.0, 1095.0
+    plot_center = (plot_left + plot_right) / 2
+    max_abs = max(abs(float(item["saved_percent"])) for item in paired)
+    cap = max(5.0, math.ceil(max_abs / 5.0) * 5.0)
+    half_width = (plot_right - plot_left) / 2
+    tick_values = (-cap, -cap / 2, 0.0, cap / 2, cap)
+    svg = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<rect width="100%" height="100%" fill="white"/>',
+        '<style>text{font-family:Arial,sans-serif;fill:#17283b}.muted{fill:#5b6877}.grid{stroke:#e5eaf0;stroke-width:1}</style>',
+        '<text x="42" y="42" font-size="24" font-weight="bold">A2 per-RZ wall-clock savings by circuit</text>',
+        f'<text x="42" y="68" font-size="13" class="muted">Positive means A2 is faster · sum of paired per-circuit median wall times: CPU {cpu_total:.4f}s → A2 {a2_total:.4f}s · net saved {total_saved:+.4f}s ({total_saved_percent:+.2f}%)</text>',
+        f'<text x="42" y="91" font-size="12" class="muted">{len(paired)} circuits · each row compares the same circuit · bars show percent saved; right column shows absolute time saved</text>',
+    ]
+
+    plot_top = top - 18
+    plot_bottom = top + row_height * len(paired) - 2
+    for tick in tick_values:
+        x = plot_center + (tick / cap) * half_width
+        svg.append(f'<line class="grid" x1="{x:.1f}" y1="{plot_top}" x2="{x:.1f}" y2="{plot_bottom}"/>')
+        svg.append(f'<text x="{x:.1f}" y="{plot_bottom + 22}" text-anchor="middle" font-size="11" class="muted">{tick:+g}%</text>')
+
+    for index, item in enumerate(paired):
+        y = top + index * row_height
+        saved = float(item["saved_percent"])
+        bar_width = abs(saved) / cap * half_width
+        x = plot_center - bar_width if saved < 0 else plot_center
+        color = "#d94f36" if saved < 0 else "#2d8a57" if saved > 0 else "#8b949e"
+        circuit = str(item["circuit"])
+        marker = " †" if not item["outputs_match"] else ""
+        svg.append(f'<text x="{plot_left - 12}" y="{y + 15}" text-anchor="end" font-size="11">{html.escape(circuit + marker)}</text>')
+        if saved != 0:
+            svg.append(f'<rect x="{x:.2f}" y="{y + 2}" width="{bar_width:.2f}" height="17" rx="3" fill="{color}"/>')
+        absolute = float(item["saved_seconds"])
+        absolute_text = f"{absolute * 1000:+.2f} ms" if abs(absolute) < 1 else f"{absolute:+.3f} s"
+        svg.append(f'<text x="{plot_right + 18}" y="{y + 15}" font-size="11" fill="{color}">{saved:+.2f}%  ({absolute_text})</text>')
+
+    svg.extend(
+        [
+            f'<line x1="{plot_left}" y1="{plot_bottom + 1}" x2="{plot_right}" y2="{plot_bottom + 1}" stroke="#344256"/>',
+            f'<text x="{plot_center}" y="{height - 32}" text-anchor="middle" font-size="13">Wall-clock savings per circuit: (CPU median − A2 median) / CPU median</text>',
+            f'<text x="42" y="{height - 12}" font-size="11" class="muted">† Final output gate counts differed across the three modes for at least one trial of this circuit.</text>',
+        ]
+    )
+    path.write_text("\n".join(svg + ["</svg>"]), encoding="utf-8")
+    print(f"Wrote {path}")
+
+
+def load_trial_rows(path: Path) -> list[dict[str, object]]:
+    with path.open(newline="", encoding="utf-8") as source:
+        rows = list(csv.DictReader(source))
+    if not rows:
+        raise ValueError(f"Trial CSV is empty: {path}")
+    for row in rows:
+        row["trial"] = int(row["trial"])
+        for key in ("wall_seconds", "rz_phase_ms"):
+            if row.get(key):
+                row[key] = float(row[key])
+        if row.get("output_gates"):
+            row["output_gates"] = int(row["output_gates"])
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default="./qcog")
@@ -210,39 +313,51 @@ def main() -> None:
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--output-dir", type=Path, default=Path("results/rz-parity-ablation"))
+    parser.add_argument(
+        "--from-trials",
+        type=Path,
+        help="summarize an existing trials.csv instead of rerunning the benchmarks",
+    )
     args = parser.parse_args()
     if args.limit < 1 or args.trials < 1 or args.timeout <= 0:
         parser.error("--limit, --trials, and --timeout must be positive")
 
-    binary = resolve_binary(args.binary)
-    circuits = benchmark_circuits(args.input_dir, args.limit)
-    if not circuits:
-        parser.error(f"No QASM circuits found under {args.input_dir}")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     raw_path = args.output_dir / "trials.csv"
     summary_path = args.output_dir / "summary.csv"
     chart_path = args.output_dir / "rz_parity_ablation.svg"
-    rows: list[dict[str, object]] = []
-    rng = random.Random(618)
-    for trial in range(1, args.trials + 1):
-        for circuit in circuits:
-            modes = list(MODES)
-            rng.shuffle(modes)
-            for mode in modes:
-                row = run_one(binary, circuit, mode, args.timeout)
-                row["trial"] = trial
-                rows.append(row)
-                print(
-                    f"[{trial}/{args.trials}] {row['status']}: {circuit.name} / {mode} "
-                    f"({row['wall_seconds']} s, RZ={row['rz_phase_ms']} ms)"
-                )
+    if args.from_trials:
+        rows = load_trial_rows(args.from_trials)
+        trials = max(int(row["trial"]) for row in rows)
+        if args.from_trials.resolve() != raw_path.resolve():
+            shutil.copy2(args.from_trials, raw_path)
+    else:
+        binary = resolve_binary(args.binary)
+        circuits = benchmark_circuits(args.input_dir, args.limit)
+        if not circuits:
+            parser.error(f"No QASM circuits found under {args.input_dir}")
+        rows = []
+        rng = random.Random(618)
+        for trial in range(1, args.trials + 1):
+            for circuit in circuits:
+                modes = list(MODES)
+                rng.shuffle(modes)
+                for mode in modes:
+                    row = run_one(binary, circuit, mode, args.timeout)
+                    row["trial"] = trial
+                    rows.append(row)
+                    print(
+                        f"[{trial}/{args.trials}] {row['status']}: {circuit.name} / {mode} "
+                        f"({row['wall_seconds']} s, RZ={row['rz_phase_ms']} ms)"
+                    )
+        with raw_path.open("w", newline="", encoding="utf-8") as output:
+            fields = ["circuit", "trial", "mode", "status", "wall_seconds", "rz_phase_ms", "rounds", "input_gates", "output_gates", "error"]
+            writer = csv.DictWriter(output, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+        trials = args.trials
 
-    with raw_path.open("w", newline="", encoding="utf-8") as output:
-        fields = ["circuit", "trial", "mode", "status", "wall_seconds", "rz_phase_ms", "rounds", "input_gates", "output_gates", "error"]
-        writer = csv.DictWriter(output, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
-    summary = summarize(rows, args.trials)
+    summary = summarize(rows, trials)
     with summary_path.open("w", newline="", encoding="utf-8") as output:
         fields = ["circuit", "mode", "metric", "median_value", "ratio_to_cpu", "outputs_match"]
         writer = csv.DictWriter(output, fieldnames=fields)
@@ -250,11 +365,14 @@ def main() -> None:
         writer.writerows(summary)
     if summary:
         write_chart(summary, chart_path)
+        savings_chart_path = args.output_dir / "wall_clock_savings_by_circuit.svg"
+        write_wall_savings_chart(summary, savings_chart_path)
         print(f"Paired circuits: {len({r['circuit'] for r in summary if r['circuit'] != 'GEOMEAN'})}")
         if shutil.which("rsvg-convert"):
-            png_path = chart_path.with_suffix(".png")
-            subprocess.run(["rsvg-convert", "-o", str(png_path), str(chart_path)], check=True)
-            print(f"Wrote {png_path}")
+            for svg_path in (chart_path, savings_chart_path):
+                png_path = svg_path.with_suffix(".png")
+                subprocess.run(["rsvg-convert", "-o", str(png_path), str(svg_path)], check=True)
+                print(f"Wrote {png_path}")
         else:
             print("PNG not generated: rsvg-convert is unavailable; the SVG chart is ready.")
     else:
