@@ -11,9 +11,7 @@ from pathlib import Path
 
 COLORS = {
     "gate-parallel": "#3568a8",
-    "qubit-parallel": "#e6a23c",
     "host / serial": "#68737d",
-    "segment-parallel": "#4d9a78",
 }
 
 
@@ -79,7 +77,7 @@ def main() -> int:
     parts += [f'<line class="axis" x1="{left}" y1="{top}" x2="{left}" y2="{height-bottom}"/>',
               f'<line class="axis" x1="{left}" y1="{height-bottom}" x2="{width-right}" y2="{height-bottom}"/>',
               f'<text x="{left+plot_w/2}" y="{height-bottom+54}" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>',
-              f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Modeled work items{" (log scale)" if log_scale else ""} (gates / qubits / serial)</text>']
+              f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Modeled work items{" (log scale)" if log_scale else ""} (gates / serial)</text>']
     for row in rows:
         start = float(row["start_seconds"])
         duration = float(row["duration_seconds"])

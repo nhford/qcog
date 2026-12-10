@@ -119,7 +119,6 @@ def write_timeline(
                 }
             )
 
-        after_relink_kind = "gate-parallel"
         work_gates = gates_after if routine_num == 0 else gates_before
         after_relink_threads = max(int(work_gates), 1)
         phase_start = elapsed
@@ -148,9 +147,9 @@ def write_timeline(
             cursor = phase_start + phase_duration
         if relink_after_duration:
             add_row(
-                "Relink (per-gate)" if after_relink_kind == "gate-parallel" else "Relink",
-                "Relink (G)" if after_relink_kind == "gate-parallel" else "Relink (Q)",
-                after_relink_kind,
+                "Relink (per-gate)",
+                "Relink (G)",
+                "gate-parallel",
                 after_relink_threads,
                 cursor,
                 relink_after_duration,

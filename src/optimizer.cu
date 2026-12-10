@@ -716,7 +716,7 @@ static float relink_per_gate_on_gpu(int num_gates, int num_qubits,
 }
 
 // Pauli propagation and final compaction run on the host. Gate rewrites and
-// per-wire relinking remain on the GPU.
+// per-gate link repair run on the GPU.
 static bool host_carry_has_x(CARRY carry) { return carry == X || carry == XZ; }
 static bool host_carry_has_z(CARRY carry) { return carry == Z || carry == XZ; }
 static CARRY host_make_carry(bool has_x, bool has_z) {
