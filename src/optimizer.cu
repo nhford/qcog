@@ -1255,6 +1255,13 @@ __host__ __device__ static inline RzLabel128 operator^(RzLabel128 a,
   return {a.lo ^ b.lo, a.hi ^ b.hi};
 }
 
+__host__ __device__ static inline RzLabel128 &operator^=(RzLabel128 &a,
+                                                          RzLabel128 b) {
+  a.lo ^= b.lo;
+  a.hi ^= b.hi;
+  return a;
+}
+
 __host__ __device__ static inline bool operator==(RzLabel128 a,
                                                    RzLabel128 b) {
   return a.lo == b.lo && a.hi == b.hi;
