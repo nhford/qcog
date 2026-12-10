@@ -42,7 +42,7 @@ optimize: qcog
 
 timeline: qcog
 	@test -n "$(CIRCUIT)" || (echo "Usage: make timeline CIRCUIT=benchmarks/small/circuit.qasm" && exit 1)
-	$(PYTHON) benchmarks/run_timeline.py --binary ./qcog --circuit "$(CIRCUIT)" $(TIMELINE_FLAGS)
+	$(PYTHON) benchmarks/run_timeline.py --binary ./qcog --circuit "$(CIRCUIT)" $(FUSED_FLAG) $(TIMELINE_FLAGS)
 
 serve-site:
 	cd docs && bundle exec jekyll serve --destination ../_site

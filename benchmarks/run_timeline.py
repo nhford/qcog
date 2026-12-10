@@ -16,12 +16,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default="./qcog")
     parser.add_argument("--circuit", required=True)
+    parser.add_argument("--fused", action="store_true", help="run qcog fused local routines 1-3")
     parser.add_argument("-l", "--log-scale", type=int, choices=(0, 1), default=0,
                         metavar="0|1", help="use logarithmic y-axis when set to 1")
     parser.add_argument("--timeline-csv")
     args = parser.parse_args()
 
-    rz_suffix = "rz_gpu_per_rz"
+    rz_suffix = f"rz_gpu_per_rz_{'fused' if args.fused else 'separate'}"
     if args.timeline_csv:
         timeline_csv = Path(args.timeline_csv).resolve()
     else:
@@ -39,6 +40,8 @@ def main() -> int:
         "--output", "/tmp/qcog_timeline_results.csv",
         "--timeline", str(timeline_csv),
     ]
+    if args.fused:
+        run_command.append("--fused")
     subprocess.run(run_command, cwd=ROOT, check=True)
 
     plot_command = [
@@ -48,6 +51,8 @@ def main() -> int:
         "--output", str(output),
         "-l", str(args.log_scale),
     ]
+    if args.fused:
+        plot_command.append("--fused")
     subprocess.run(plot_command, cwd=ROOT, check=True)
     return 0
 

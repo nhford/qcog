@@ -18,7 +18,7 @@ QREG_LINE = re.compile(r"^\s*qreg\s+[A-Za-z_]\w*\s*\[\s*(\d+)\s*\]", re.IGNORECA
 ROUNDS_LINE = re.compile(r"Light pass converged after\s+(\d+)\s+rounds\.")
 STAGE_TIME = re.compile(r"time=([0-9]+(?:\.[0-9]+)?)\s+ms")
 STAGE_LINE = re.compile(
-    r"round\s+(\d+)\s+(NOT propagation|routine\s+(\d+)(?:\s+\(Rz phase merge\))?):"
+    r"round\s+(\d+)\s+(NOT propagation|fused local routines 1-3|routine\s+(\d+)(?:\s+\(Rz phase merge\))?):"
     r"\s*gates\s+(\d+)\s+->\s+(\d+).*?time=([0-9]+(?:\.[0-9]+)?)\s+ms"
     r"(?:,\s*relink_after=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
 )
@@ -82,9 +82,12 @@ def write_timeline(
             ms,
             relink_after_ms,
         ) = match.groups()
-        routine_num = int(routine) if routine else 0
-        stage_name, short_name = STAGE_NAMES[routine_num]
-        if routine_num in (1, 2, 3):
+        routine_num = int(routine) if routine else (5 if description.startswith("fused") else 0)
+        if routine_num == 5:
+            stage_name, short_name = "Phases 1-3 (Fused)", "Phases 1-3 (Fused)"
+        else:
+            stage_name, short_name = STAGE_NAMES[routine_num]
+        if routine_num in (1, 2, 3, 5):
             threads, kind = int(gates_before), "gate-parallel"
         elif routine_num == 4:
             threads = max(int(gates_before), 1)
@@ -103,7 +106,7 @@ def write_timeline(
             0.0,
         )
 
-        def add_row(label, short_label, row_kind, row_threads, start, duration):
+        def add_row(label, short_label, row_kind, row_threads, start, duration, category):
             if duration <= 0:
                 return
             rows.append(
@@ -111,6 +114,7 @@ def write_timeline(
                     "phase": f"Round {round_number}: {label}",
                     "short_phase": short_label,
                     "kind": row_kind,
+                    "category": category,
                     "start_seconds": f"{start:.9f}",
                     "duration_seconds": f"{duration:.9f}",
                     "threads": row_threads,
@@ -130,7 +134,7 @@ def write_timeline(
             cursor = phase_start
             for name, subkind, work_items, duration in detailed_rz:
                 duration *= scale
-                add_row(name, name, subkind, work_items, cursor, duration)
+                add_row(name, name, subkind, work_items, cursor, duration, "phase4")
                 cursor += duration
             unaccounted = max(phase_start + available - cursor, 0.0)
             add_row(
@@ -140,10 +144,16 @@ def write_timeline(
                 1,
                 cursor,
                 unaccounted,
+                "phase4",
             )
             cursor = phase_start + available
         else:
-            add_row(stage_name, short_name, kind, threads, phase_start, phase_duration)
+            category = (
+                "pauli_propagation" if routine_num == 0
+                else "phase4" if routine_num == 4
+                else "phases_1_3"
+            )
+            add_row(stage_name, short_name, kind, threads, phase_start, phase_duration, category)
             cursor = phase_start + phase_duration
         if relink_after_duration:
             add_row(
@@ -153,6 +163,7 @@ def write_timeline(
                 after_relink_threads,
                 cursor,
                 relink_after_duration,
+                "relinking",
             )
             cursor += relink_after_duration
         elapsed += total_duration
@@ -164,6 +175,7 @@ def write_timeline(
                 "phase": "Final compaction",
                 "short_phase": "Final compact",
                 "kind": "host / serial",
+                "category": "compaction",
                 "start_seconds": f"{elapsed:.9f}",
                 "duration_seconds": f"{compact_duration:.9f}",
                 "threads": 1,

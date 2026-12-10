@@ -10,9 +10,20 @@ from pathlib import Path
 
 
 COLORS = {
-    "gate-parallel": "#3568a8",
-    "host / serial": "#68737d",
+    "phases_1_3": "#3568a8",
+    "relinking": "#e07a2d",
+    "phase4": "#7c68a6",
+    "compaction": "#68737d",
+    "pauli_propagation": "#cf4b5b",
 }
+
+LEGEND = (
+    ("phases_1_3", "Phases 1-3"),
+    ("relinking", "Relinking"),
+    ("phase4", "Phase 4"),
+    ("compaction", "Compaction"),
+    ("pauli_propagation", "Pauli Propagation"),
+)
 
 
 def main() -> int:
@@ -23,6 +34,7 @@ def main() -> int:
         "-l", "--log-scale", type=int, choices=(0, 1), default=0, metavar="0|1",
         help="use a log10(1 + work items) vertical scale (1 enables it)",
     )
+    parser.add_argument("--fused", action="store_true", help="label phases 1-3 as fused")
     args = parser.parse_args()
     log_scale = args.log_scale == 1
     with args.timeline_csv.open(newline="", encoding="utf-8") as f:
@@ -32,8 +44,8 @@ def main() -> int:
 
     output = args.output or args.timeline_csv.with_suffix(".svg")
     output.parent.mkdir(parents=True, exist_ok=True)
-    width, height = 1280, 760
-    left, right, top, bottom = 100, 30, 80, 240
+    width, height = 1280, 700
+    left, right, top, bottom = 100, 30, 35, 120
     plot_w, plot_h = width - left - right, height - top - bottom
     xmax = max(float(r["start_seconds"]) + float(r["duration_seconds"]) for r in rows)
     ymax = max(int(r["threads"]) for r in rows)
@@ -42,17 +54,10 @@ def main() -> int:
     y_transform = (lambda value: math.log10(value + 1)) if log_scale else (lambda value: value)
     y_max = y_transform(ymax) or 1
     esc = html.escape
-    title = "qcog timeline · per-gate link repair"
-    mode_note = (
-        "Per-gate repair after rewrite stages and Pauli propagation"
-        " · RZ labeling = one GPU worker per RZ gate"
-    )
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<style>text{font-family:Arial,sans-serif;fill:#18212b}.small{font-size:12px}.axis{stroke:#28323c;stroke-width:1.5}.grid{stroke:#dbe1e7;stroke-width:1}</style>',
-        f'<text x="{width/2}" y="28" text-anchor="middle" font-size="20" font-weight="bold">{esc(title)}</text>',
-        f'<text x="{width/2}" y="50" text-anchor="middle" font-size="13">Bar width = measured phase time; bar height = primary parallel work items{" (log y: log10(1 + items))" if log_scale else ""} · {esc(mode_note)}</text>',
     ]
     if log_scale:
         y_ticks = [0]
@@ -86,35 +91,39 @@ def main() -> int:
         bar_w = max(plot_w * duration / xmax, 1.2)
         bar_h = plot_h * y_transform(count) / y_max
         y = top + plot_h - bar_h
-        kind = row["kind"]
+        category = row.get("category", "")
+        if not category:
+            phase = row.get("phase", "").lower()
+            if "relink" in phase:
+                category = "relinking"
+            elif "compact" in phase:
+                category = "compaction"
+            elif "pauli" in phase:
+                category = "pauli_propagation"
+            elif "rz" in phase or "routine 4" in phase:
+                category = "phase4"
+            else:
+                category = "phases_1_3"
         title = f'{row["phase"]}: {count:,} work items, {duration:.6g} s'
-        parts += [f'<rect x="{x:.2f}" y="{y:.2f}" width="{bar_w:.2f}" height="{bar_h:.2f}" fill="{COLORS.get(kind, "#7c68a6")}" stroke="white" stroke-width="1"><title>{esc(title)}</title></rect>']
-        if duration / xmax >= 0.055:
-            label = esc(row.get("short_phase", row["phase"]))
-            parts.append(f'<text class="small" x="{x+bar_w/2:.2f}" y="{max(top+12,y-4):.2f}" text-anchor="middle">{label}</text>')
-    kinds = list(dict.fromkeys(row["kind"] for row in rows))
-    legend_y = height - bottom + 86
-    legend_x = left
-    for kind in kinds:
-        color = COLORS.get(kind, "#7c68a6")
-        parts += [f'<rect x="{legend_x}" y="{legend_y}" width="13" height="13" fill="{color}"/>',
-                  f'<text class="small" x="{legend_x+19}" y="{legend_y+11}">{esc(kind)}</text>']
-        legend_x += 35 + len(kind) * 7
-    rewrite_link_note = (
-        "H/S/C/Z relinks and Pauli post-pass repair are separate gate-parallel bars."
-    )
-    rz_note = "Z is split into candidate selection, per-RZ causal walks, sort/group, GPU merge, and relink."
-    notes = [
-        "Phase key: P = X/Z Pauli propagation; H = Hadamard identities (H-P-H, H-P-CNOT-P†-H, H-CNOT-H).",
-        "S = H/X cancellation plus Rz commuting merge; C = CNOT commutation search/cancellation; Z = Rz parity-group merge.",
-        "Complexity per pass: H matching is O(G) total work. The Rz/CNOT forward-commutation searches are O(G²) worst case if unbounded;",
-        "this code caps each start at 64 candidates, making the implemented scan O(64G) = O(G) for a fixed cap, but may miss farther matches. G = gates.",
-        "P is host serial Pauli propagation; existing links are used before it, then repaired per gate afterward. Final compaction is shown separately.",
-        rewrite_link_note,
-        rz_note,
-    ]
-    for index, note in enumerate(notes):
-        parts.append(f'<text x="{left}" y="{height-bottom+119+index*19}" font-size="12">{esc(note)}</text>')
+        parts.append(
+            f'<rect x="{x:.2f}" y="{y:.2f}" width="{bar_w:.2f}" '
+            f'height="{bar_h:.2f}" fill="{COLORS.get(category, "#7c68a6")}" '
+            f'stroke="white" stroke-width="1"><title>{esc(title)}</title></rect>'
+        )
+
+    labels = [(key, f"{label} (Fused)" if key == "phases_1_3" and args.fused
+               else f"{label} (Separate)" if key == "phases_1_3" else label)
+              for key, label in LEGEND]
+    item_widths = [24 + len(label) * 7 for _, label in labels]
+    gap = 22
+    legend_x = (width - sum(item_widths) - gap * (len(labels) - 1)) / 2
+    legend_y = height - bottom + 82
+    for (key, label), item_width in zip(labels, item_widths):
+        parts += [
+            f'<rect x="{legend_x:.1f}" y="{legend_y:.1f}" width="14" height="14" fill="{COLORS[key]}"/>',
+            f'<text class="small" x="{legend_x+20:.1f}" y="{legend_y+12:.1f}">{esc(label)}</text>',
+        ]
+        legend_x += item_width + gap
     parts.append('</svg>')
     output.write_text('\n'.join(parts), encoding="utf-8")
     print(f"Wrote {output}")

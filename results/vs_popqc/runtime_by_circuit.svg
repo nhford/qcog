@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1080" viewBox="0 0 1800 1080">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="115.00" y="48.00" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="31px" font-weight="bold" fill="#17283b">Runtime by benchmark circuit: VOQC oracle vs fused QCOG</text>
+<text x="115.00" y="78.00" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="17px" font-weight="normal" fill="#58677a">32 matched successful circuits · sorted by increasing fused QCOG runtime · log scale</text>
+<line x1="115" y1="690.00" x2="1760" y2="690.00" stroke="#e5eaf0" stroke-width="1.2" stroke-dasharray="none"/>
+<text x="100.00" y="696.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="normal" fill="#58677a">0.01</text>
+<line x1="115" y1="655.38" x2="1760" y2="655.38" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="609.62" x2="1760" y2="609.62" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="575.00" x2="1760" y2="575.00" stroke="#e5eaf0" stroke-width="1.2" stroke-dasharray="none"/>
+<text x="100.00" y="581.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="normal" fill="#58677a">0.1</text>
+<line x1="115" y1="540.38" x2="1760" y2="540.38" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="494.62" x2="1760" y2="494.62" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="460.00" x2="1760" y2="460.00" stroke="#e5eaf0" stroke-width="1.2" stroke-dasharray="none"/>
+<text x="100.00" y="466.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="normal" fill="#58677a">1</text>
+<line x1="115" y1="425.38" x2="1760" y2="425.38" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="379.62" x2="1760" y2="379.62" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="345.00" x2="1760" y2="345.00" stroke="#e5eaf0" stroke-width="1.2" stroke-dasharray="none"/>
+<text x="100.00" y="351.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="normal" fill="#58677a">10</text>
+<line x1="115" y1="310.38" x2="1760" y2="310.38" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="264.62" x2="1760" y2="264.62" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="230.00" x2="1760" y2="230.00" stroke="#e5eaf0" stroke-width="1.2" stroke-dasharray="none"/>
+<text x="100.00" y="236.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="normal" fill="#58677a">100</text>
+<line x1="115" y1="195.38" x2="1760" y2="195.38" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="149.62" x2="1760" y2="149.62" stroke="#e5eaf0" stroke-width="0.7" stroke-dasharray="none"/>
+<line x1="115" y1="115.00" x2="1760" y2="115.00" stroke="#e5eaf0" stroke-width="1.2" stroke-dasharray="none"/>
+<text x="100.00" y="121.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="normal" fill="#58677a">1000</text>
+<line x1="140.70" y1="510.45" x2="140.70" y2="580.85" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="140.70" cy="510.45" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>shor_7_mod_15_n10_from_python.qasm: VOQC oracle 0.3642 s</title></circle>
+<circle cx="140.70" cy="580.85" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>shor_7_mod_15_n10_from_python.qasm: fused QCOG 0.088952 s</title></circle>
+<line x1="192.11" y1="474.49" x2="192.11" y2="576.74" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="192.11" cy="474.49" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>grover_n9_from_python.qasm: VOQC oracle 0.7481 s</title></circle>
+<circle cx="192.11" cy="576.74" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>grover_n9_from_python.qasm: fused QCOG 0.096571 s</title></circle>
+<line x1="243.52" y1="507.68" x2="243.52" y2="567.45" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="243.52" cy="507.68" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>hhl_n7_from_python.qasm: VOQC oracle 0.38497 s</title></circle>
+<circle cx="243.52" cy="567.45" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>hhl_n7_from_python.qasm: fused QCOG 0.11632 s</title></circle>
+<line x1="294.92" y1="429.82" x2="294.92" y2="566.17" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="294.92" cy="429.82" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>grover_n11_from_python.qasm: VOQC oracle 1.8299 s</title></circle>
+<circle cx="294.92" cy="566.17" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>grover_n11_from_python.qasm: fused QCOG 0.11933 s</title></circle>
+<line x1="346.33" y1="478.12" x2="346.33" y2="564.33" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="346.33" cy="478.12" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>vqe_n18_from_python.qasm: VOQC oracle 0.69578 s</title></circle>
+<circle cx="346.33" cy="564.33" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>vqe_n18_from_python.qasm: fused QCOG 0.12381 s</title></circle>
+<line x1="397.73" y1="469.22" x2="397.73" y2="563.04" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="397.73" cy="469.22" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_statevector_n5.qasm: VOQC oracle 0.83139 s</title></circle>
+<circle cx="397.73" cy="563.04" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_statevector_n5.qasm: fused QCOG 0.12706 s</title></circle>
+<line x1="449.14" y1="452.61" x2="449.14" y2="561.00" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="449.14" cy="452.61" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>shor_7_mod_15_n12_from_python.qasm: VOQC oracle 1.1594 s</title></circle>
+<circle cx="449.14" cy="561.00" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>shor_7_mod_15_n12_from_python.qasm: fused QCOG 0.13235 s</title></circle>
+<line x1="500.55" y1="457.72" x2="500.55" y2="549.81" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="500.55" cy="457.72" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>vqe_n22_from_python.qasm: VOQC oracle 1.0467 s</title></circle>
+<circle cx="500.55" cy="549.81" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>vqe_n22_from_python.qasm: fused QCOG 0.16559 s</title></circle>
+<line x1="551.95" y1="384.63" x2="551.95" y2="541.84" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="551.95" cy="384.63" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>grover_n13_from_python.qasm: VOQC oracle 4.5225 s</title></circle>
+<circle cx="551.95" cy="541.84" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>grover_n13_from_python.qasm: fused QCOG 0.19424 s</title></circle>
+<line x1="603.36" y1="418.25" x2="603.36" y2="541.07" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="603.36" cy="418.25" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>hhl_n9_from_python.qasm: VOQC oracle 2.3071 s</title></circle>
+<circle cx="603.36" cy="541.07" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>hhl_n9_from_python.qasm: fused QCOG 0.19726 s</title></circle>
+<line x1="654.77" y1="432.49" x2="654.77" y2="537.49" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="654.77" cy="432.49" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>vqe_n26_from_python.qasm: VOQC oracle 1.7347 s</title></circle>
+<circle cx="654.77" cy="537.49" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>vqe_n26_from_python.qasm: fused QCOG 0.21192 s</title></circle>
+<line x1="706.17" y1="393.65" x2="706.17" y2="533.23" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="706.17" cy="393.65" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n28.qasm: VOQC oracle 3.7756 s</title></circle>
+<circle cx="706.17" cy="533.23" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n28.qasm: fused QCOG 0.23078 s</title></circle>
+<line x1="757.58" y1="351.72" x2="757.58" y2="529.17" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="757.58" cy="351.72" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_square_root_n42.qasm: VOQC oracle 8.7407 s</title></circle>
+<circle cx="757.58" cy="529.17" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_square_root_n42.qasm: fused QCOG 0.25035 s</title></circle>
+<line x1="808.98" y1="410.39" x2="808.98" y2="527.20" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="808.98" cy="410.39" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>vqe_n30_from_python.qasm: VOQC oracle 2.7001 s</title></circle>
+<circle cx="808.98" cy="527.20" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>vqe_n30_from_python.qasm: fused QCOG 0.2604 s</title></circle>
+<line x1="860.39" y1="406.20" x2="860.39" y2="527.03" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="860.39" cy="406.20" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_statevector_n6.qasm: VOQC oracle 2.9365 s</title></circle>
+<circle cx="860.39" cy="527.03" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_statevector_n6.qasm: fused QCOG 0.26131 s</title></circle>
+<line x1="911.80" y1="366.15" x2="911.80" y2="510.14" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="911.80" cy="366.15" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n30.qasm: VOQC oracle 6.5479 s</title></circle>
+<circle cx="911.80" cy="510.14" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n30.qasm: fused QCOG 0.3664 s</title></circle>
+<line x1="963.20" y1="329.97" x2="963.20" y2="507.47" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="963.20" cy="329.97" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>grover_n15_from_python.qasm: VOQC oracle 13.512 s</title></circle>
+<circle cx="963.20" cy="507.47" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>grover_n15_from_python.qasm: fused QCOG 0.38656 s</title></circle>
+<line x1="1014.61" y1="371.96" x2="1014.61" y2="507.19" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1014.61" cy="371.96" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>shor_7_mod_15_n14_from_python.qasm: VOQC oracle 5.8289 s</title></circle>
+<circle cx="1014.61" cy="507.19" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>shor_7_mod_15_n14_from_python.qasm: fused QCOG 0.3887 s</title></circle>
+<line x1="1066.02" y1="302.56" x2="1066.02" y2="489.19" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1066.02" cy="302.56" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_square_root_n48.qasm: VOQC oracle 23.392 s</title></circle>
+<circle cx="1066.02" cy="489.19" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_square_root_n48.qasm: fused QCOG 0.55746 s</title></circle>
+<line x1="1117.42" y1="333.18" x2="1117.42" y2="469.14" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1117.42" cy="333.18" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_statevector_n7.qasm: VOQC oracle 12.67 s</title></circle>
+<circle cx="1117.42" cy="469.14" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_statevector_n7.qasm: fused QCOG 0.83283 s</title></circle>
+<line x1="1168.83" y1="330.96" x2="1168.83" y2="463.81" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1168.83" cy="330.96" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n32.qasm: VOQC oracle 13.246 s</title></circle>
+<circle cx="1168.83" cy="463.81" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n32.qasm: fused QCOG 0.92656 s</title></circle>
+<line x1="1220.23" y1="282.50" x2="1220.23" y2="458.78" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1220.23" cy="282.50" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_binary_welded_tree_n17.qasm: VOQC oracle 34.949 s</title></circle>
+<circle cx="1220.23" cy="458.78" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_binary_welded_tree_n17.qasm: fused QCOG 1.0248 s</title></circle>
+<line x1="1271.64" y1="282.84" x2="1271.64" y2="439.93" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1271.64" cy="282.84" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>hhl_n11_from_python.qasm: VOQC oracle 34.712 s</title></circle>
+<circle cx="1271.64" cy="439.93" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>hhl_n11_from_python.qasm: fused QCOG 1.4946 s</title></circle>
+<line x1="1323.05" y1="259.74" x2="1323.05" y2="438.47" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1323.05" cy="259.74" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_square_root_n54.qasm: VOQC oracle 55.134 s</title></circle>
+<circle cx="1323.05" cy="438.47" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_square_root_n54.qasm: fused QCOG 1.5389 s</title></circle>
+<line x1="1374.45" y1="304.79" x2="1374.45" y2="425.07" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1374.45" cy="304.79" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>shor_7_mod_15_n16_from_python.qasm: VOQC oracle 22.367 s</title></circle>
+<circle cx="1374.45" cy="425.07" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>shor_7_mod_15_n16_from_python.qasm: fused QCOG 2.0125 s</title></circle>
+<line x1="1425.86" y1="257.80" x2="1425.86" y2="412.65" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1425.86" cy="257.80" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_binary_welded_tree_n21.qasm: VOQC oracle 57.316 s</title></circle>
+<circle cx="1425.86" cy="412.65" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_binary_welded_tree_n21.qasm: fused QCOG 2.5806 s</title></circle>
+<line x1="1477.27" y1="270.46" x2="1477.27" y2="403.52" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1477.27" cy="270.46" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_statevector_n8.qasm: VOQC oracle 44.484 s</title></circle>
+<circle cx="1477.27" cy="403.52" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_statevector_n8.qasm: fused QCOG 3.0985 s</title></circle>
+<line x1="1528.67" y1="297.49" x2="1528.67" y2="389.21" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1528.67" cy="297.49" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n34.qasm: VOQC oracle 25.891 s</title></circle>
+<circle cx="1528.67" cy="389.21" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n34.qasm: fused QCOG 4.1263 s</title></circle>
+<line x1="1580.08" y1="211.58" x2="1580.08" y2="378.30" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1580.08" cy="211.58" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_square_root_n60.qasm: VOQC oracle 144.59 s</title></circle>
+<circle cx="1580.08" cy="378.30" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_square_root_n60.qasm: fused QCOG 5.1333 s</title></circle>
+<line x1="1631.48" y1="230.55" x2="1631.48" y2="344.20" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1631.48" cy="230.55" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_binary_welded_tree_n25.qasm: VOQC oracle 98.904 s</title></circle>
+<circle cx="1631.48" cy="344.20" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_binary_welded_tree_n25.qasm: fused QCOG 10.161 s</title></circle>
+<line x1="1682.89" y1="211.99" x2="1682.89" y2="309.76" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1682.89" cy="211.99" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>nwq_binary_welded_tree_n29.qasm: VOQC oracle 143.42 s</title></circle>
+<circle cx="1682.89" cy="309.76" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>nwq_binary_welded_tree_n29.qasm: fused QCOG 20.251 s</title></circle>
+<line x1="1734.30" y1="178.25" x2="1734.30" y2="257.55" stroke="#aeb8c4" stroke-width="2"/>
+<circle cx="1734.30" cy="178.25" r="6.2" fill="#e4572e" stroke="#ffffff" stroke-width="1.5"><title>hhl_n13_from_python.qasm: VOQC oracle 281.81 s</title></circle>
+<circle cx="1734.30" cy="257.55" r="6.2" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"><title>hhl_n13_from_python.qasm: fused QCOG 57.598 s</title></circle>
+<rect x="115" y="115" width="1645" height="575" fill="none" stroke="#aeb9c5" stroke-width="1.2"/>
+<text x="38.00" y="402.50" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18px" font-weight="normal" fill="#17283b" transform="rotate(-90 38 402.5)">Runtime (seconds, log scale)</text>
+<text x="140.70" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 140.703 707)">shor_7_mod_15_n10</text>
+<text x="192.11" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 192.109 707)">grover_n9</text>
+<text x="243.52" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 243.516 707)">hhl_n7</text>
+<text x="294.92" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 294.922 707)">grover_n11</text>
+<text x="346.33" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 346.328 707)">vqe_n18</text>
+<text x="397.73" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 397.734 707)">statevector_n5</text>
+<text x="449.14" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 449.141 707)">shor_7_mod_15_n12</text>
+<text x="500.55" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 500.547 707)">vqe_n22</text>
+<text x="551.95" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 551.953 707)">grover_n13</text>
+<text x="603.36" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 603.359 707)">hhl_n9</text>
+<text x="654.77" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 654.766 707)">vqe_n26</text>
+<text x="706.17" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 706.172 707)">boolean_satisfaction_n28</text>
+<text x="757.58" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 757.578 707)">square_root_n42</text>
+<text x="808.98" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 808.984 707)">vqe_n30</text>
+<text x="860.39" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 860.391 707)">statevector_n6</text>
+<text x="911.80" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 911.797 707)">boolean_satisfaction_n30</text>
+<text x="963.20" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 963.203 707)">grover_n15</text>
+<text x="1014.61" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1014.61 707)">shor_7_mod_15_n14</text>
+<text x="1066.02" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1066.02 707)">square_root_n48</text>
+<text x="1117.42" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1117.42 707)">statevector_n7</text>
+<text x="1168.83" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1168.83 707)">boolean_satisfaction_n32</text>
+<text x="1220.23" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1220.23 707)">binary_welded_tree_n17</text>
+<text x="1271.64" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1271.64 707)">hhl_n11</text>
+<text x="1323.05" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1323.05 707)">square_root_n54</text>
+<text x="1374.45" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1374.45 707)">shor_7_mod_15_n16</text>
+<text x="1425.86" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1425.86 707)">binary_welded_tree_n21</text>
+<text x="1477.27" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1477.27 707)">statevector_n8</text>
+<text x="1528.67" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1528.67 707)">boolean_satisfaction_n34</text>
+<text x="1580.08" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1580.08 707)">square_root_n60</text>
+<text x="1631.48" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1631.48 707)">binary_welded_tree_n25</text>
+<text x="1682.89" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1682.89 707)">binary_welded_tree_n29</text>
+<text x="1734.30" y="707.00" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="12px" font-weight="normal" fill="#3f4d5e" transform="rotate(-58 1734.3 707)">hhl_n13</text>
+<circle cx="123" cy="965" r="7" fill="#e4572e"/>
+<text x="140.00" y="971.00" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="normal" fill="#344256">VOQC oracle time accumulated within POPQC</text>
+<circle cx="605" cy="965" r="7" fill="#2563eb"/>
+<text x="622.00" y="971.00" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="15px" font-weight="normal" fill="#344256">Fused QCOG total wall time</text>
+<text x="115.00" y="1010.00" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="14px" font-weight="normal" fill="#58677a">Each vertical pair is one circuit. VOQC is the accumulated oracle-call time reported by POPQC, not a standalone full-circuit VOQC run.</text>
+</svg>
