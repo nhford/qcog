@@ -83,12 +83,12 @@ application. See
 [test details and initial results](tests/COMMUTATION.md).
 ## Project website
 
-The Jekyll site source lives in `pages/`: `pages/index.md` is the default
-landing page, `pages/initial-proposal.md` preserves the original proposal, and
-`pages/_layouts/` contains the shared layout. GitHub Pages is built from that
-directory by `.github/workflows/deploy-pages.yml`, so repository files such as
-the root `README.md` are not published as site content. In repository settings,
-set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
+The Jekyll site source lives in `docs/`: `docs/index.md` is the default landing
+page, `docs/initial-proposal.md` preserves the original proposal, and
+`docs/_layouts/` contains the shared layout. Set **Settings → Pages → Build and
+deployment → Source** to **Deploy from a branch**, then choose the default
+branch and `/docs` as the folder. GitHub builds the site from `docs/`, leaving
+the root `README.md` out of the published site.
 Project proposal and report PDFs are in `writeups/`. On this machine, activate
 the installed Ruby 3.2.2 first
 (the system Ruby is older), then install the site dependencies and start the
@@ -96,7 +96,7 @@ preview:
 
 ```sh
 export PATH="$HOME/.rubies/ruby-3.2.2/bin:$HOME/.gem/ruby/3.2.2/bin:$PATH"
-BUNDLE_GEMFILE=pages/Gemfile bundle install
+BUNDLE_GEMFILE=docs/Gemfile bundle install
 make serve-site
 ```
 
@@ -106,8 +106,10 @@ links to the initial proposal.
 
 ## Running the benchmark suite
 
-Run `make benchmark` on a GPU machine to process every input QASM under
-`benchmarks/` (excluding `expected/` reference circuits) and write results to
+Run `make benchmark` on a GPU machine to process the default 50 fastest
+circuits under `benchmarks/` (excluding `expected/` reference circuits), ranked
+by the deterministic gate-count × qubit-count-squared estimate. Use
+`make benchmark CIRCUIT_LIMIT=71` to run the full suite. The results go to
 `optimizer_results.csv`. The CSV includes per-gate counts before and after
 optimization, total gate reduction, convergence rounds, optimizer-reported
 stage time, wall-clock time, and a status/error for each circuit. Generated
@@ -117,7 +119,7 @@ timeout, or CSV path.
 
 ## Repository layout
 
-- `pages/` — Jekyll website source and page layout.
+- `docs/` — Jekyll website source and page layout.
 - `writeups/` — proposal instructions, proposal PDF, and project report PDF.
 - `benchmarks/` — benchmark runner and QASM inputs, including Hadamard rewrite fixtures.
 - `tests/` — parser, optimizer, and rewrite tests plus test notes.

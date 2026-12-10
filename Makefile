@@ -44,7 +44,7 @@ timeline: qcog
 	$(PYTHON) benchmarks/plot_thread_timeline.py results/thread_timeline.csv --output "$(TIMELINE_OUTPUT)" $(TIMELINE_SCALE_FLAG)
 
 serve-site:
-	cd pages && bundle exec jekyll serve --destination ../_site
+	cd docs && bundle exec jekyll serve --destination ../_site
 
 CXX ?= c++
 .PHONY: test test-gpu test-all test-commutation test-phase-merge

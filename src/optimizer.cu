@@ -86,7 +86,7 @@ void CudaOptimizer::setup(const Circuit &host) {
   const int link_resource_count = host.gate_capacity + 2 * host.num_qubits;
   if (link_resource_count > 0)
     check(cudaMalloc(&device_link_owner_, link_resource_count * sizeof(int)));
-  check(cudaMalloc(&device_match_counts_, 2 * sizeof(int)));
+  check(cudaMalloc(&device_match_counts_, 6 * sizeof(int)));
   num_gates_ = host.num_gates;
   gate_capacity_ = host.gate_capacity;
   num_qubits_ = host.num_qubits;
@@ -160,11 +160,9 @@ static __device__ inline bool is_phase_gate(const float *angle) {
 }
 
 //
-/** @brief Update owning_pattern & is_selected for discovered pattern match
-    Overlapping patterns give priority to the smaller starting index.
-    note: Cascading overlaps can happen if p0 conflicts with p1, and p1
-    conflicts with p2, then even if p0 and p2 are disjoint, only p0 is selected
- */
+/** Reserve the write set for a discovered pattern. Inline mode reserves the
+ * changed gates, their immediate link neighbors, and affected wire boundaries.
+ * Full-relink mode retains the existing pattern-gate arbitration. */
 static __device__ inline void claim_pattern(int idx, Pattern pattern,
                                             const int *gate_indices,
                                             int gate_count, int *owning_pattern,
@@ -190,8 +188,24 @@ static __device__ inline void claim_pattern(int idx, Pattern pattern,
       write_gates[write_count++] = gate_indices[gate_count - 1];
     }
 
-    for (int i = 0; i < write_count; ++i) {
-      const int gate = write_gates[i];
+    for (int i = 0; i < write_count; ++i)
+      atomicMin(&link_owner[write_gates[i]], idx);
+
+    int link_gates[5] = {-1, -1, -1, -1, -1};
+    int link_count = 0;
+    if (pattern == Pattern::HPC_TOGGLE) {
+      link_gates[link_count++] = gate_indices[0];
+      link_gates[link_count++] = gate_indices[4];
+    } else if (pattern == Pattern::HCNOT_CANCEL) {
+      for (int i = 0; i < gate_count; ++i)
+        link_gates[link_count++] = gate_indices[i];
+    } else if (pattern != Pattern::HP_TOGGLE) {
+      link_gates[link_count++] = write_gates[0];
+      link_gates[link_count++] = write_gates[write_count - 1];
+    }
+
+    for (int i = 0; i < link_count; ++i) {
+      const int gate = link_gates[i];
       atomicMin(&link_owner[gate], idx);
       const int operand_count = circuit.qubit_1[gate] >= 0 ? 2 : 1;
       for (int operand = 0; operand < operand_count; ++operand) {
@@ -616,49 +630,62 @@ static __device__ inline bool owns_link_resource(
 static __device__ inline bool candidate_owns_links(
     int idx, Pattern pattern, const CircuitView &circuit,
     const int *next_index, const int *link_owner, int gate_capacity) {
-  int gates[5] = {-1, -1, -1, -1, -1};
-  int count = 0;
+  int data_gates[5] = {-1, -1, -1, -1, -1};
+  int data_count = 0;
+  int link_gates[5] = {-1, -1, -1, -1, -1};
+  int link_count = 0;
   switch (pattern) {
   case Pattern::HP_TOGGLE: {
     const int p = circuit.next_idx[0][idx];
-    gates[count++] = idx;
-    gates[count++] = p;
-    gates[count++] = circuit.next_idx[0][p];
+    data_gates[data_count++] = idx;
+    data_gates[data_count++] = p;
+    data_gates[data_count++] = circuit.next_idx[0][p];
     break;
   }
   case Pattern::HPC_TOGGLE: {
     const int p = circuit.next_idx[0][idx];
     const int cnot = circuit.next_idx[0][p];
     const int pconj = circuit.next_idx[1][cnot];
-    gates[count++] = idx;
-    gates[count++] = p;
-    gates[count++] = cnot;
-    gates[count++] = pconj;
-    gates[count++] = circuit.next_idx[0][pconj];
+    const int h2 = circuit.next_idx[0][pconj];
+    data_gates[data_count++] = idx;
+    data_gates[data_count++] = p;
+    data_gates[data_count++] = cnot;
+    data_gates[data_count++] = pconj;
+    data_gates[data_count++] = h2;
+    link_gates[link_count++] = idx;
+    link_gates[link_count++] = h2;
     break;
   }
   case Pattern::HCNOT_CANCEL: {
     const int cnot = circuit.next_idx[0][idx];
-    gates[count++] = idx;
-    gates[count++] = cnot;
-    gates[count++] = circuit.prev_idx[1][cnot];
-    gates[count++] = circuit.next_idx[0][cnot];
-    gates[count++] = circuit.next_idx[1][cnot];
+    data_gates[data_count++] = idx;
+    data_gates[data_count++] = cnot;
+    data_gates[data_count++] = circuit.next_idx[0][cnot];
+    data_gates[data_count++] = circuit.prev_idx[1][cnot];
+    data_gates[data_count++] = circuit.next_idx[1][cnot];
+    for (int i = 0; i < data_count; ++i)
+      link_gates[link_count++] = data_gates[i];
     break;
   }
   case Pattern::HH_CANCEL:
   case Pattern::XX_CANCEL:
   case Pattern::CNOT_CANCEL:
   case Pattern::RZ_MERGE:
-    gates[count++] = idx;
-    gates[count++] = next_index[idx];
+    data_gates[data_count++] = idx;
+    data_gates[data_count++] = next_index[idx];
+    link_gates[link_count++] = idx;
+    link_gates[link_count++] = next_index[idx];
     break;
   default:
     return false;
   }
 
-  for (int i = 0; i < count; ++i) {
-    if (!owns_link_resource(idx, gates[i], circuit, link_owner,
+  for (int i = 0; i < data_count; ++i) {
+    if (data_gates[i] < 0 || link_owner[data_gates[i]] != idx)
+      return false;
+  }
+  for (int i = 0; i < link_count; ++i) {
+    if (!owns_link_resource(idx, link_gates[i], circuit, link_owner,
                             gate_capacity))
       return false;
   }
@@ -1204,8 +1231,10 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
   }
   if (inline_unlink) {
     const int link_resource_count = gate_capacity_ + 2 * num_qubits_;
-    auto link_owners = thrust::device_pointer_cast(device_link_owner_);
-    thrust::fill(link_owners, link_owners + link_resource_count, INT_MAX);
+    if (link_resource_count > 0) {
+      auto link_owners = thrust::device_pointer_cast(device_link_owner_);
+      thrust::fill(link_owners, link_owners + link_resource_count, INT_MAX);
+    }
     check(cudaMemset(device_match_counts_, 0, 2 * sizeof(int)));
   }
 

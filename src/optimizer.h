@@ -23,8 +23,6 @@ struct LightPassStageStats {
   int gates_before = 0;
   int gates_after = 0;
   bool changed = false;
-  int candidate_patterns = 0;
-  int rejected_patterns = 0;
   float elapsed_ms = 0.0f;
   float relink_before_ms = 0.0f;
   float relink_after_ms = 0.0f;
@@ -34,6 +32,8 @@ struct LightPassReport {
   int rounds = 0;
   int first_round_candidates = 0;
   int first_round_rejected = 0;
+  int first_round_candidates_by_stage[3] = {};
+  int first_round_rejected_by_stage[3] = {};
   int compaction_calls = 0;
   float compact_elapsed_ms = 0.0f;
   int capacity_growths = 0;

@@ -259,7 +259,6 @@ def run_one(
     input_gates = sum(before.values())
     row: dict[str, object] = {
         "circuit": circuit.relative_to(input_dir).as_posix(),
-        "compaction_policy": "final-only",
         "status": "runner_error",
         "qubits": qasm_qubits(circuit),
         "input_gates": input_gates,
@@ -412,7 +411,6 @@ def main() -> int:
     save_qasm_dir = Path(args.save_qasm_dir).resolve() if args.save_qasm_dir else None
     columns = [
         "circuit",
-        "compaction_policy",
         "status",
         "qubits",
         "input_gates",
