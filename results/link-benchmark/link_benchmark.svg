@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="980" viewBox="0 0 1500 980">
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1230" viewBox="0 0 1500 1230">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <style>text{font-family:Arial,sans-serif;fill:#18212b}.muted{fill:#64748b}.axis{stroke:#94a3b8;stroke-width:1}.grid{stroke:#e2e8f0;stroke-width:1}</style>
-<text x="750.0" y="38" text-anchor="middle" font-size="26" font-weight="700">Stage 1–3 Link Update Ablation</text>
-<text x="750.0" y="65" text-anchor="middle" font-size="15" class="muted">50 circuits · 4 trials per mode · median per circuit · paired geometric mean inline/relink = 0.947×</text>
+<text x="750.0" y="38" text-anchor="middle" font-size="26" font-weight="700">GPU Relink Strategy Ablation</text>
+<text x="750.0" y="65" text-anchor="middle" font-size="15" class="muted">50 circuits · 4 trials per mode · paired geomean vs per-qubit relink: inline 0.949×, per-gate 0.910×</text>
 <text x="70" y="108" font-size="20" font-weight="700">1. End-to-end runtime</text>
 <text x="70" y="132" font-size="13" class="muted">Sum of per-circuit medians (seconds)</text>
 <line class="grid" x1="370.0" y1="145" x2="370.0" y2="285"/>
@@ -17,69 +17,100 @@
 <text x="1138.0" y="306" text-anchor="middle" font-size="12" class="muted">5.38</text>
 <line class="grid" x1="1330.0" y1="145" x2="1330.0" y2="285"/>
 <text x="1330.0" y="306" text-anchor="middle" font-size="12" class="muted">6.72</text>
-<text x="352" y="179" text-anchor="end" font-size="14">Full relink after stages 1–3</text>
-<rect x="370" y="160" width="857.1" height="28" rx="4" fill="#3568a8"/>
-<text x="1237.1" y="179" font-size="14">6.00s</text>
-<text x="352" y="241" text-anchor="end" font-size="14">Inline unlink in stages 1–3</text>
-<rect x="370" y="222" width="774.7" height="28" rx="4" fill="#d97706"/>
-<text x="1154.7" y="241" font-size="14">5.42s</text>
-<text x="850.0" y="332" text-anchor="middle" font-size="13" class="muted">Lower is faster · 0.947× paired geometric-mean time</text>
+<text x="352" y="169" text-anchor="end" font-size="14">Per-qubit full relink</text>
+<rect x="370" y="150" width="857.1" height="28" rx="4" fill="#3568a8"/>
+<text x="1237.1" y="169" font-size="14">6.00s</text>
+<text x="352" y="215" text-anchor="end" font-size="14">Inline unlink in stages 1–3</text>
+<rect x="370" y="196" width="772.9" height="28" rx="4" fill="#d97706"/>
+<text x="1152.9" y="215" font-size="14">5.41s</text>
+<text x="352" y="261" text-anchor="end" font-size="14">Per-gate relink (stages 1–4 + Pauli)</text>
+<rect x="370" y="242" width="714.1" height="28" rx="4" fill="#238636"/>
+<text x="1094.1" y="261" font-size="14">5.00s</text>
+<text x="850.0" y="332" text-anchor="middle" font-size="13" class="muted">Lower is faster · green is the per-gate repair candidate</text>
 <text x="70" y="386" font-size="20" font-weight="700">2. Extra convergence rounds</text>
-<text x="70" y="410" font-size="13" class="muted">Inline minus full relink; positive means inline needed more rounds</text>
-<rect x="176.9" y="445.0" width="50.6" height="120.0" rx="3" fill="#64748b"/>
-<text x="202.1" y="439.0" text-anchor="middle" font-size="12">41</text>
+<text x="70" y="410" font-size="13" class="muted">Candidate mode minus per-qubit relink; positive means more rounds</text>
+<rect x="170.1" y="466.6" width="27.0" height="98.4" rx="3" fill="#d97706"/>
+<text x="183.6" y="460.6" text-anchor="middle" font-size="11">41</text>
+<rect x="203.8" y="445.0" width="27.0" height="120.0" rx="3" fill="#238636"/>
+<text x="217.3" y="439.0" text-anchor="middle" font-size="11">50</text>
 <text x="202.1" y="585" text-anchor="middle" font-size="12" class="muted">0</text>
-<rect x="261.1" y="541.6" width="50.6" height="23.4" rx="3" fill="#64748b"/>
-<text x="286.4" y="535.6" text-anchor="middle" font-size="12">8</text>
+<rect x="254.4" y="545.8" width="27.0" height="19.2" rx="3" fill="#d97706"/>
+<text x="267.9" y="539.8" text-anchor="middle" font-size="11">8</text>
+<rect x="288.1" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="286.4" y="585" text-anchor="middle" font-size="12" class="muted">+1</text>
-<rect x="345.4" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="370.7" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="338.7" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="372.4" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="370.7" y="585" text-anchor="middle" font-size="12" class="muted">+2</text>
-<rect x="429.7" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="455.0" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="423.0" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="456.7" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="455.0" y="585" text-anchor="middle" font-size="12" class="muted">+3</text>
-<rect x="514.0" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="539.3" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="507.3" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="541.0" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="539.3" y="585" text-anchor="middle" font-size="12" class="muted">+4</text>
-<rect x="598.3" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="623.6" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="591.5" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="625.3" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="623.6" y="585" text-anchor="middle" font-size="12" class="muted">+5</text>
-<rect x="682.6" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="707.9" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="675.8" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="709.5" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="707.9" y="585" text-anchor="middle" font-size="12" class="muted">+6</text>
-<rect x="766.9" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="792.1" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="760.1" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="793.8" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="792.1" y="585" text-anchor="middle" font-size="12" class="muted">+7</text>
-<rect x="851.1" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="876.4" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="844.4" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="878.1" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="876.4" y="585" text-anchor="middle" font-size="12" class="muted">+8</text>
-<rect x="935.4" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="960.7" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="928.7" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="962.4" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="960.7" y="585" text-anchor="middle" font-size="12" class="muted">+9</text>
-<rect x="1019.7" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="1045.0" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="1013.0" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="1046.7" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="1045.0" y="585" text-anchor="middle" font-size="12" class="muted">+10</text>
-<rect x="1104.0" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="1129.3" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="1097.3" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="1131.0" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="1129.3" y="585" text-anchor="middle" font-size="12" class="muted">+11</text>
-<rect x="1188.3" y="565.0" width="50.6" height="0.0" rx="3" fill="#64748b"/>
-<text x="1213.6" y="559.0" text-anchor="middle" font-size="12">0</text>
+<rect x="1181.5" y="565.0" width="27.0" height="0.0" rx="3" fill="#d97706"/>
+<rect x="1215.3" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="1213.6" y="585" text-anchor="middle" font-size="12" class="muted">+12</text>
-<rect x="1272.6" y="562.1" width="50.6" height="2.9" rx="3" fill="#64748b"/>
-<text x="1297.9" y="556.1" text-anchor="middle" font-size="12">1</text>
+<rect x="1265.8" y="562.6" width="27.0" height="2.4" rx="3" fill="#d97706"/>
+<text x="1279.3" y="556.6" text-anchor="middle" font-size="11">1</text>
+<rect x="1299.5" y="565.0" width="27.0" height="0.0" rx="3" fill="#238636"/>
 <text x="1297.9" y="585" text-anchor="middle" font-size="12" class="muted">+13</text>
-<text x="750.0" y="613" text-anchor="middle" font-size="13" class="muted">Round difference (number of circuits above each bar)</text>
-<text x="70" y="662" font-size="20" font-weight="700">3. First-round pattern conflicts</text>
-<text x="70" y="686" font-size="13" class="muted">Inline mode only · summed across the suite · rejected / candidate matches</text>
-<rect x="313.0" y="840.0" width="147.0" height="0.0" rx="3" fill="#b91c1c"/>
-<text x="386.5" y="833.0" text-anchor="middle" font-size="13">0 (0.0%)</text>
-<text x="386.5" y="862" text-anchor="middle" font-size="13" class="muted">Stage 1: 0 candidates</text>
-<rect x="663.0" y="720.0" width="147.0" height="120.0" rx="3" fill="#b91c1c"/>
-<text x="736.5" y="713.0" text-anchor="middle" font-size="13">286301 (93.4%)</text>
-<text x="736.5" y="862" text-anchor="middle" font-size="13" class="muted">Stage 2: 306628 candidates</text>
-<rect x="1013.0" y="839.6" width="147.0" height="0.4" rx="3" fill="#b91c1c"/>
-<text x="1086.5" y="832.6" text-anchor="middle" font-size="13">1050 (21.6%)</text>
-<text x="1086.5" y="862" text-anchor="middle" font-size="13" class="muted">Stage 3: 4854 candidates</text>
-<line class="axis" x1="70" y1="910" x2="1430" y2="910"/>
-<text x="750" y="944" text-anchor="middle" font-size="12" class="muted">Inline unlink reserves each affected wire before apply; conflicts are retried in later fixed-point rounds.</text>
+<rect x="605.0" y="605" width="12" height="12" fill="#d97706"/><text x="622.0" y="616" font-size="12" class="muted">inline</text><rect x="710.0" y="605" width="12" height="12" fill="#238636"/><text x="727.0" y="616" font-size="12" class="muted">per-gate</text>
+<text x="70" y="662" font-size="20" font-weight="700">3. Realized gate reduction</text>
+<text x="70" y="686" font-size="13" class="muted">Input gates minus final output gates, summed across per-circuit medians</text>
+<line class="grid" x1="370.0" y1="700" x2="370.0" y2="842"/>
+<text x="370.0" y="863" text-anchor="middle" font-size="12" class="muted">0</text>
+<line class="grid" x1="562.0" y1="700" x2="562.0" y2="842"/>
+<text x="562.0" y="863" text-anchor="middle" font-size="12" class="muted">60851</text>
+<line class="grid" x1="754.0" y1="700" x2="754.0" y2="842"/>
+<text x="754.0" y="863" text-anchor="middle" font-size="12" class="muted">121703</text>
+<line class="grid" x1="946.0" y1="700" x2="946.0" y2="842"/>
+<text x="946.0" y="863" text-anchor="middle" font-size="12" class="muted">182554</text>
+<line class="grid" x1="1138.0" y1="700" x2="1138.0" y2="842"/>
+<text x="1138.0" y="863" text-anchor="middle" font-size="12" class="muted">243406</text>
+<line class="grid" x1="1330.0" y1="700" x2="1330.0" y2="842"/>
+<text x="1330.0" y="863" text-anchor="middle" font-size="12" class="muted">304257</text>
+<text x="352" y="729" text-anchor="end" font-size="14">Per-qubit full relink</text>
+<rect x="370" y="710" width="857.1" height="28" rx="4" fill="#3568a8"/>
+<text x="1237.1" y="729" font-size="14">271658 gates (52.9%)</text>
+<text x="352" y="772" text-anchor="end" font-size="14">Inline unlink in stages 1–3</text>
+<rect x="370" y="753" width="857.1" height="28" rx="4" fill="#d97706"/>
+<text x="1237.1" y="772" font-size="14">271658 gates (52.9%)</text>
+<text x="352" y="815" text-anchor="end" font-size="14">Per-gate relink (stages 1–4 + Pauli)</text>
+<rect x="370" y="796" width="857.1" height="28" rx="4" fill="#238636"/>
+<text x="1237.1" y="815" font-size="14">271658 gates (52.9%)</text>
+<text x="850.0" y="875" text-anchor="middle" font-size="13" class="muted">Total input: 513818 gates · higher means more gates removed at convergence</text>
+<text x="70" y="950" font-size="20" font-weight="700">4. First-round pattern conflicts</text>
+<text x="70" y="974" font-size="13" class="muted">Inline mode only · summed across the suite · rejected / candidate matches</text>
+<rect x="313.0" y="1128.0" width="147.0" height="0.0" rx="3" fill="#b91c1c"/>
+<text x="386.5" y="1121.0" text-anchor="middle" font-size="13">0 (0.0%)</text>
+<text x="386.5" y="1150" text-anchor="middle" font-size="13" class="muted">Stage 1: 0 candidates</text>
+<rect x="663.0" y="1008.0" width="147.0" height="120.0" rx="3" fill="#b91c1c"/>
+<text x="736.5" y="1001.0" text-anchor="middle" font-size="13">286301 (93.4%)</text>
+<text x="736.5" y="1150" text-anchor="middle" font-size="13" class="muted">Stage 2: 306628 candidates</text>
+<rect x="1013.0" y="1127.6" width="147.0" height="0.4" rx="3" fill="#b91c1c"/>
+<text x="1086.5" y="1120.6" text-anchor="middle" font-size="13">1050 (21.6%)</text>
+<text x="1086.5" y="1150" text-anchor="middle" font-size="13" class="muted">Stage 3: 4854 candidates</text>
+<line class="axis" x1="70" y1="1195" x2="1430" y2="1195"/>
+<text x="750" y="1218" text-anchor="middle" font-size="12" class="muted">Inline unlink reserves each affected wire before apply; conflicts are retried in later fixed-point rounds.</text>
 </svg>
