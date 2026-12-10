@@ -8,24 +8,19 @@ The CUDA build uses `g++-11` as its host compiler for compatibility with CUDA
 different supported compiler.
 
 The optimizer exposes a single `CudaOptimizer::light_pass(circuit)` call. It
-uploads the circuit once, runs the Light routine sequence
-`1, 3, 2, 3, 1, 2, 4, 3, 2` to a fixed point while keeping circuit state on the
-GPU between stages, then copies the final result back. Routine 4 copies a
-snapshot to the host to compute parity labels before merging on the GPU. It
-prints per-round, per-stage gate counts, whether the stage changed the circuit,
-and elapsed time to stderr; pass `false` as the second argument to suppress
-printing while still receiving a `LightPassReport`. Routine 4 groups Rz gates by randomized
-affine-parity labels and merges repeated groups on the GPU. The project-specific
-NOT propagation pass is reported separately before each sequence.
+runs the Light routine sequence `1, 3, 2, 3, 1, 2, 4, 3, 2` to a fixed point.
+GPU-parallel rewrite stages operate on the device copy; Pauli propagation,
+Rz parity labeling, and final compaction run on the host. Routine 4 groups Rz
+gates by randomized affine-parity labels on the host, then merges repeated
+groups on the GPU. The optimizer prints per-round, per-stage gate counts,
+whether the stage changed the circuit, and elapsed time to stderr; pass `false`
+as the second argument to suppress printing while still receiving a
+`LightPassReport`. The project-specific NOT propagation pass is reported
+separately before each sequence.
 
-For placement ablations, pass `--ablation host-to-gpu-serial` to run routine
-4's affine-parity labeling in one CUDA thread, or
-`--ablation gpu-serial-to-host` to run NOT propagation and stable compaction on
-the host. The default `baseline` retains the current placement. Run
-`make ablation-benchmark` on a CUDA machine to repeat all three modes three
-times over the non-Hadamard benchmark suite. It writes per-run rows to
-`results/ablation_results.csv` and a paired geometric-mean wall-time graph to
-`results/ablation_runtime.svg`.
+Pauli propagation, Rz parity labeling, and the single final stable compaction
+run on the CPU. Gate-parallel rewrites, Rz merging, and qubit-parallel relinking
+remain on the GPU. Compaction runs once, after the optimizer converges.
 
 Internally, the lifecycle is:
 
@@ -33,13 +28,12 @@ Internally, the lifecycle is:
    sections and builds next/previous gate links on each wire.
 2. `CudaOptimizer::setup` allocates device storage, uploads the arrays, and
    constructs a `CircuitView` using device addresses.
-3. Each numbered stage matches and applies only its corresponding rules,
-   relinks the per-wire lists, and compacts tombstones. Routine 4 labels
-   repeated phase parities on the host, merges their rotations on the GPU,
-   then relinks and compacts.
+3. Each numbered stage matches and applies only its corresponding rules and
+   relinks the per-wire lists. Routine 4 labels repeated phase parities on the
+   host and merges their rotations on the GPU.
 4. The optimizer repeats the sequence while any numbered stage or NOT
-   propagation changes the circuit, then retrieves the arrays for
-   `write_circuit`.
+   propagation changes the circuit, then compacts once and retrieves the
+   arrays for `write_circuit`.
 
 The host parser is adapted from POPQC's Rust QASM parser (see
 `THIRD_PARTY_NOTICES`). It flattens multiple named quantum registers into

@@ -21,11 +21,9 @@ struct LightPassStageStats {
   int gates_before = 0;
   int gates_after = 0;
   bool changed = false;
-  bool did_compact = false;
   float elapsed_ms = 0.0f;
   float relink_before_ms = 0.0f;
   float relink_after_ms = 0.0f;
-  float compact_elapsed_ms = 0.0f;
 };
 
 struct LightPassReport {
@@ -37,19 +35,12 @@ struct LightPassReport {
   std::vector<LightPassStageStats> stages;
 };
 
-enum class AblationMode { Baseline, HostToGpuSerial, GpuSerialToHost };
-enum class CompactionPolicy { EveryStage, EndOfRound, FinalOnly };
-
-// Owns the GPU copy for one call to light_pass, iterating the Light routine
-// sequence to a fixed point and copying the result back once.
+// Owns the GPU working copy for one light_pass call. The optimizer alternates
+// GPU-parallel rewrites with host-serial propagation and final compaction.
 class CudaOptimizer {
 public:
   CudaOptimizer() = default;
   CudaOptimizer(const int num_threads);
-  explicit CudaOptimizer(
-      AblationMode mode,
-      CompactionPolicy compaction_policy = CompactionPolicy::FinalOnly)
-      : ablation_mode_(mode), compaction_policy_(compaction_policy) {}
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
@@ -62,7 +53,6 @@ public:
 private:
   void setup(const Circuit &host);
   float ensure_capacity(Circuit &host, int min_capacity);
-  float compact_now();
   void copy_from_host(const Circuit &host);
   void optimize();
   void copy_to_host(Circuit &host) const;
@@ -80,9 +70,6 @@ private:
   int *device_num_gates_ = nullptr;
   int *device_changed_ = nullptr;
   bool ready_ = false;
-  AblationMode ablation_mode_ = AblationMode::Baseline;
-  CompactionPolicy compaction_policy_ = CompactionPolicy::FinalOnly;
-
   int _num_threads = 256;
 
   /* which gate thread's pattern writes to this gate */
