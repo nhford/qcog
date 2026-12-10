@@ -23,18 +23,38 @@ def main() -> int:
                             help="use per-gate relinking after stages 1–4 and Pauli propagation")
     link_group.add_argument("-i", "--inline-relink", action="store_true",
                             help="use inline unlinking during stages 1–3")
+    rz_group = parser.add_mutually_exclusive_group()
+    rz_group.add_argument("-a1", dest="rz_label_mode", action="store_const",
+                          const="gpu-qubit",
+                          help="use GPU qubit-layer RZ parity labeling")
+    rz_group.add_argument("-a2", dest="rz_label_mode", action="store_const",
+                          const="gpu-per-rz",
+                          help="use one GPU worker per RZ gate")
+    parser.set_defaults(rz_label_mode="cpu")
     parser.add_argument("-l", "--log-scale", type=int, choices=(0, 1), default=0,
                         metavar="0|1", help="use logarithmic y-axis when set to 1")
-    parser.add_argument("--timeline-csv", default="results/thread_timeline.csv")
+    parser.add_argument("--timeline-csv")
     args = parser.parse_args()
 
-    timeline_csv = Path(args.timeline_csv).resolve()
+    rz_suffix = {
+        "cpu": "rz_cpu",
+        "gpu-qubit": "rz_gpu_qubit",
+        "gpu-per-rz": "rz_gpu_per_rz",
+    }[args.rz_label_mode]
+    if args.timeline_csv:
+        timeline_csv = Path(args.timeline_csv).resolve()
+    elif args.rz_label_mode == "cpu":
+        timeline_csv = ROOT / "results" / "thread_timeline.csv"
+    else:
+        timeline_csv = ROOT / "results" / f"thread_timeline_{rz_suffix}.csv"
     if args.full_relink:
         output_stem = "thread_timeline"
     elif args.inline_relink:
         output_stem = "thread_timeline_inline"
     else:
         output_stem = "thread_timeline_per_gate"
+    if args.rz_label_mode != "cpu":
+        output_stem += f"_{rz_suffix}"
     output = ROOT / "results" / (
         f"{output_stem}_log.svg" if args.log_scale else f"{output_stem}.svg"
     )
@@ -45,6 +65,7 @@ def main() -> int:
         "--circuit", args.circuit,
         "--output", "/tmp/qcog_timeline_results.csv",
         "--timeline", str(timeline_csv),
+        "--rz-label-mode", args.rz_label_mode,
     ]
     if args.full_relink:
         run_command.append("-r")

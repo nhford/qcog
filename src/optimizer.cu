@@ -1493,17 +1493,37 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
   // NOT gates are terminal and do not affect these linear parity labels.
   if (stage == 4) {
     const auto started = std::chrono::steady_clock::now();
+    const auto record_subphase = [&](const char *name, const char *kind,
+                                     int work_items,
+                                     std::chrono::steady_clock::time_point begin) {
+      const float elapsed_ms = std::chrono::duration<float, std::milli>(
+                                   std::chrono::steady_clock::now() - begin)
+                                   .count();
+      stats.subphases.push_back(
+          {name, kind, std::max(work_items, 1), elapsed_ms});
+    };
     int num_groups = 0;
+    int merge_work_items = 0;
     thrust::device_vector<int> device_gate_indices;
     thrust::device_vector<int> device_group_offsets;
     if (rz_label_mode_ == RzLabelMode::HostSequential) {
+      auto phase_started = std::chrono::steady_clock::now();
       copy_to_host(host);
+      record_subphase("RZ circuit D2H", "host / serial", 1, phase_started);
+
+      phase_started = std::chrono::steady_clock::now();
       auto [gate_indices, group_offsets] = label_rz(host);
+      record_subphase("RZ CPU parity labeling", "host / serial", 1,
+                      phase_started);
       num_groups = static_cast<int>(group_offsets.size()) - 1;
       if (num_groups > 0) {
+        phase_started = std::chrono::steady_clock::now();
         device_gate_indices.assign(gate_indices.begin(), gate_indices.end());
         device_group_offsets.assign(group_offsets.begin(),
                                     group_offsets.end());
+        record_subphase("RZ group H2D", "host / serial",
+                        static_cast<int>(gate_indices.size()), phase_started);
+        merge_work_items = static_cast<int>(gate_indices.size());
       }
     } else {
       if (rz_label_mode_ == RzLabelMode::GpuPerRz && num_qubits_ > 64)
@@ -1516,6 +1536,7 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
       const int num_gates = num_gates_;
       const CircuitView device_view =
           circuit_view(device_storage_, gate_capacity_, num_qubits_);
+      auto phase_started = std::chrono::steady_clock::now();
       thrust::device_vector<int> rz_gate_indices(num_gates);
       const auto count_begin = thrust::counting_iterator<int>(0);
       auto rz_end = thrust::copy_if(
@@ -1523,11 +1544,17 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
           rz_gate_indices.begin(), IsRzIndex{device_view.gate_type});
       const int num_rz = static_cast<int>(rz_end - rz_gate_indices.begin());
       rz_gate_indices.resize(num_rz);
+      record_subphase("RZ candidate selection", "gate-parallel", num_gates,
+                      phase_started);
 
+      phase_started = std::chrono::steady_clock::now();
       thrust::device_vector<RzLabel128> rz_labels(num_rz);
+      record_subphase("RZ label buffer allocation", "host / serial", 1,
+                      phase_started);
       if (num_rz > 0) {
         if (rz_label_mode_ == RzLabelMode::GpuPerRz) {
           const int blocks = (num_rz + _num_threads - 1) / _num_threads;
+          phase_started = std::chrono::steady_clock::now();
           thrust::device_vector<int> worker_cursors(
               static_cast<std::size_t>(num_rz) * num_qubits_);
           label_rz_one_worker_per_gate<<<blocks, _num_threads>>>(
@@ -1536,7 +1563,11 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
               thrust::raw_pointer_cast(rz_labels.data()), num_qubits_,
               thrust::raw_pointer_cast(worker_cursors.data()));
           check(cudaGetLastError());
+          check(cudaDeviceSynchronize());
+          record_subphase("RZ GPU causal walks", "gate-parallel", num_rz,
+                          phase_started);
         } else {
+          phase_started = std::chrono::steady_clock::now();
           thrust::device_vector<RzLabel128> labels_by_gate(num_gates);
           const int layer_threads =
               std::min(1024, std::max(32, ((num_qubits_ + 31) / 32) * 32));
@@ -1544,16 +1575,25 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
               device_view, num_qubits_,
               thrust::raw_pointer_cast(labels_by_gate.data()));
           check(cudaGetLastError());
+          check(cudaDeviceSynchronize());
+          record_subphase("RZ GPU qubit-layer walk", "qubit-parallel",
+                          num_qubits_, phase_started);
+
           const int blocks = (num_rz + _num_threads - 1) / _num_threads;
+          phase_started = std::chrono::steady_clock::now();
           gather_rz_labels<<<blocks, _num_threads>>>(
               num_rz, thrust::raw_pointer_cast(rz_gate_indices.data()),
               thrust::raw_pointer_cast(labels_by_gate.data()),
               thrust::raw_pointer_cast(rz_labels.data()));
           check(cudaGetLastError());
+          check(cudaDeviceSynchronize());
+          record_subphase("RZ gather labels", "gate-parallel", num_rz,
+                          phase_started);
         }
 
         // copy_if preserves gate order, so stable sorting preserves the CPU
         // summation order within each parity group.
+        phase_started = std::chrono::steady_clock::now();
         thrust::stable_sort_by_key(thrust::device, rz_labels.begin(),
                                    rz_labels.end(), rz_gate_indices.begin(),
                                    RzLabelLess{});
@@ -1573,17 +1613,25 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
             HasEqualNextLabel{
                 thrust::raw_pointer_cast(rz_labels.data()), num_rz}));
         stats.changed = repeated > 0;
+        merge_work_items = repeated;
+        record_subphase("RZ stable sort + group boundaries", "gate-parallel",
+                        num_rz, phase_started);
       }
     }
 
     if (num_groups > 0 &&
         (rz_label_mode_ == RzLabelMode::HostSequential || stats.changed)) {
+      const auto merge_started = std::chrono::steady_clock::now();
       const int blocks = (num_groups + _num_threads - 1) / _num_threads;
       rz_merge<<<blocks, _num_threads>>>(
           num_groups, device_gates_,
           thrust::raw_pointer_cast(device_gate_indices.data()),
           thrust::raw_pointer_cast(device_group_offsets.data()));
       check(cudaGetLastError());
+      check(cudaDeviceSynchronize());
+      record_subphase("RZ GPU merge", "gate-parallel",
+                      merge_work_items > 0 ? merge_work_items : num_groups,
+                      merge_started);
 
       stats.relink_after_ms =
           link_mode_ == LinkMode::PerGateStages1234
@@ -1788,6 +1836,12 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats,
                 << stage.elapsed_ms
                 << " ms, relink_before=" << stage.relink_before_ms
                 << " ms, relink_after=" << stage.relink_after_ms << " ms\n";
+      for (const auto &subphase : stage.subphases) {
+        std::cerr << "    RZ subphase round=" << stage.round
+                  << " name=" << subphase.name << " kind=" << subphase.kind
+                  << " work=" << subphase.work_items << " time="
+                  << subphase.elapsed_ms << " ms\n";
+      }
     }
     std::cerr << "Compaction total: " << report.compaction_calls << " calls, "
               << report.compact_elapsed_ms << " ms\n";

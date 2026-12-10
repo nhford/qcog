@@ -1,5 +1,6 @@
 #pragma once
 #include "circuit.h"
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -29,6 +30,13 @@ struct LightPassStageStats {
   float elapsed_ms = 0.0f;
   float relink_before_ms = 0.0f;
   float relink_after_ms = 0.0f;
+  struct Subphase {
+    std::string name;
+    std::string kind;
+    int work_items = 1;
+    float elapsed_ms = 0.0f;
+  };
+  std::vector<Subphase> subphases;
 };
 
 struct LightPassReport {

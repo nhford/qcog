@@ -52,12 +52,14 @@ adjust the run. Circuit output gate counts are compared across modes in the
 summary so a faster but behaviorally different result is visible.
 
 To make a timeline for one circuit, run `make timeline CIRCUIT=...`. The
-default is per-gate repair; add `TIMELINE_FLAGS="-l 1"` for a logarithmic
-y-axis. Use `TIMELINE_FLAGS="-i -l 1"` for inline unlinking or
-`TIMELINE_FLAGS="-r -l 1"` for full per-qubit relinking. The per-gate timeline
-is written to `results/thread_timeline_per_gate_log.svg`. The flags are passed
-through `TIMELINE_FLAGS` because Make reserves `-r` and `-l` for its own
-options.
+default is per-gate repair with CPU Rz parity labeling; add
+`TIMELINE_FLAGS="-l 1"` for a logarithmic y-axis. Use `TIMELINE_FLAGS="-a1"`
+to visualize GPU qubit-layer labeling or `TIMELINE_FLAGS="-a2"` for one GPU
+worker per Rz gate. The GPU ablation timelines get separate filenames. Routine
+4 is split into measured transfer, labeling, sort/group, merge, and relink
+bars; unaccounted stage time appears as Rz overhead. Add `-i` for inline
+unlinking or `-r` for full per-qubit relinking. The flags are passed through
+`TIMELINE_FLAGS` because Make reserves `-r` and `-l` for its own options.
 
 Internally, the lifecycle is:
 

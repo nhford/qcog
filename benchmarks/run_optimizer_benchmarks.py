@@ -23,6 +23,10 @@ STAGE_LINE = re.compile(
     r"(?:,\s*relink_before=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
     r"(?:,\s*relink_after=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
 )
+RZ_SUBPHASE_LINE = re.compile(
+    r"RZ subphase round=(\d+) name=(.*?) kind=(.*?) work=(\d+) "
+    r"time=([0-9]+(?:\.[0-9]+)?) ms"
+)
 STAGE_NAMES = {
     0: ("Pauli propagation", "P: Pauli"),
     1: ("Hadamard identity rewrites", "H: Hadamard"),
@@ -61,10 +65,17 @@ def write_timeline(
     output: Path,
     qubits: int,
     link_mode: str = "per-gate-1234",
+    rz_label_mode: str = "cpu",
 ) -> None:
     """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
     elapsed = 0.0
+    rz_subphases: dict[str, list[tuple[str, str, int, float]]] = {}
+    for match in RZ_SUBPHASE_LINE.finditer(stderr):
+        round_number, name, kind, work, ms = match.groups()
+        rz_subphases.setdefault(round_number, []).append(
+            (name, kind, int(work), float(ms) / 1000.0)
+        )
     for match in STAGE_LINE.finditer(stderr):
         (
             round_number,
@@ -116,6 +127,7 @@ def write_timeline(
                     "gates_before": gates_before,
                     "gates_after": gates_after,
                     "link_mode": link_mode,
+                    "rz_label_mode": rz_label_mode,
                 }
             )
 
@@ -137,8 +149,29 @@ def write_timeline(
                 relink_before_duration,
             )
         phase_start = elapsed + relink_before_duration
-        add_row(stage_name, short_name, kind, threads, phase_start, phase_duration)
-        cursor = phase_start + phase_duration
+        detailed_rz = rz_subphases.get(round_number, []) if routine_num == 4 else []
+        if detailed_rz:
+            available = phase_duration
+            measured = sum(item[3] for item in detailed_rz)
+            scale = min(1.0, available / measured) if measured else 1.0
+            cursor = phase_start
+            for name, subkind, work_items, duration in detailed_rz:
+                duration *= scale
+                add_row(name, name, subkind, work_items, cursor, duration)
+                cursor += duration
+            unaccounted = max(phase_start + available - cursor, 0.0)
+            add_row(
+                "RZ stage overhead / allocations",
+                "RZ overhead",
+                "host / serial",
+                1,
+                cursor,
+                unaccounted,
+            )
+            cursor = phase_start + available
+        else:
+            add_row(stage_name, short_name, kind, threads, phase_start, phase_duration)
+            cursor = phase_start + phase_duration
         if relink_after_duration:
             add_row(
                 "Relink (per-gate)" if after_relink_kind == "gate-parallel" else "Relink",
@@ -164,6 +197,7 @@ def write_timeline(
                 "gates_before": "",
                 "gates_after": "",
                 "link_mode": link_mode,
+                "rz_label_mode": rz_label_mode,
             }
         )
     if not rows:
@@ -267,6 +301,7 @@ def run_one(
     save_qasm_dir: Path | None,
     timeline_path: Path | None = None,
     link_mode: str = "per-gate-1234",
+    rz_label_mode: str = "cpu",
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
@@ -299,6 +334,8 @@ def run_one(
                 binary,
                 "--link-mode",
                 link_mode,
+                "--rz-label-mode",
+                rz_label_mode,
                 "-f",
                 str(circuit.resolve()),
             ]
@@ -324,6 +361,7 @@ def run_one(
                     timeline_path,
                     qasm_qubits(circuit),
                     link_mode=link_mode,
+                    rz_label_mode=rz_label_mode,
                 )
 
             if save_qasm_dir is not None:
@@ -396,6 +434,12 @@ def main() -> int:
     )
     parser.add_argument(
         "--timeline", help="write per-phase thread timeline CSV (single circuit only)"
+    )
+    parser.add_argument(
+        "--rz-label-mode",
+        choices=("cpu", "gpu-qubit", "gpu-per-rz"),
+        default="cpu",
+        help="routine-4 parity labeling implementation",
     )
     link_group = parser.add_mutually_exclusive_group()
     link_group.add_argument(
@@ -492,6 +536,7 @@ def main() -> int:
                 save_qasm_dir,
                 Path(args.timeline).resolve() if args.timeline else None,
                 link_mode=args.link_mode,
+                rz_label_mode=args.rz_label_mode,
             )
             writer.writerow(row)
             print(
