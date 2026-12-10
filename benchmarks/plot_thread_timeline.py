@@ -21,8 +21,8 @@ LEGEND = (
     ("phases_1_3", "Phases 1-3"),
     ("relinking", "Relinking"),
     ("phase4", "Phase 4"),
-    ("compaction", "Compaction"),
     ("pauli_propagation", "Pauli Propagation"),
+    ("compaction", "Compaction"),
 )
 
 
@@ -83,6 +83,7 @@ def main() -> int:
               f'<line class="axis" x1="{left}" y1="{height-bottom}" x2="{width-right}" y2="{height-bottom}"/>',
               f'<text x="{left+plot_w/2}" y="{height-bottom+54}" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>',
               f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Modeled work items{" (log scale)" if log_scale else ""} (gates / serial)</text>']
+    relink_anchors = []
     for row in rows:
         start = float(row["start_seconds"])
         duration = float(row["duration_seconds"])
@@ -110,6 +111,25 @@ def main() -> int:
             f'height="{bar_h:.2f}" fill="{COLORS.get(category, "#7c68a6")}" '
             f'stroke="white" stroke-width="1"><title>{esc(title)}</title></rect>'
         )
+        if category == "relinking":
+            relink_anchors.append((duration, x + bar_w / 2))
+
+    if relink_anchors:
+        _, anchor_x = max(relink_anchors)
+        label_x = min(max(anchor_x + 76, left + 70), width - right - 65)
+        label_y = top + 24
+        parts += [
+            '<defs><marker id="relink-arrow" markerWidth="7" markerHeight="7" '
+            'refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" '
+            f'fill="{COLORS["relinking"]}"/></marker></defs>',
+            f'<line x1="{label_x-6:.1f}" y1="{label_y+4:.1f}" '
+            f'x2="{anchor_x:.1f}" y2="{top+7:.1f}" stroke="{COLORS["relinking"]}" '
+            'stroke-width="1.5" marker-end="url(#relink-arrow)"/>',
+            f'<rect x="{label_x-6:.1f}" y="{label_y-14:.1f}" width="68" height="18" '
+            'fill="white"/>',
+            f'<text class="small" x="{label_x:.1f}" y="{label_y:.1f}" '
+            f'fill="{COLORS["relinking"]}" font-weight="bold">Relinking</text>',
+        ]
 
     labels = [(key, f"{label} (Fused)" if key == "phases_1_3" and args.fused
                else f"{label} (Separate)" if key == "phases_1_3" else label)
