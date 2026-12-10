@@ -5,6 +5,14 @@ PYTHON ?= python3
 INPUT ?= benchmarks/small/tof_3.qasm
 CIRCUIT_LIMIT ?= 50
 TIMELINE_FLAGS ?=
+FUSED ?= 0
+POPQC_BENCHMARK_OUTPUT ?= results/popqc/optimizer_results.csv
+
+ifeq ($(FUSED),1)
+FUSED_FLAG := --fused
+else
+FUSED_FLAG :=
+endif
 
 .PHONY: all run draw benchmark popqc-benchmark popqc-optimize optimize timeline serve-site
 .DELETE_ON_ERROR:
@@ -21,16 +29,16 @@ draw: run
 	$(PYTHON) draw_circuit.py output.qasm circuit.png
 
 benchmark: qcog
-	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --limit "$(CIRCUIT_LIMIT)"
+	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --limit "$(CIRCUIT_LIMIT)" $(FUSED_FLAG)
 
 popqc-benchmark: qcog
-	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks/popqc --output results/popqc/optimizer_results.csv
+	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks/popqc --output "$(POPQC_BENCHMARK_OUTPUT)" $(FUSED_FLAG)
 
 popqc-optimize: qcog
-	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks/popqc --output results/popqc/optimizer_results.csv --save-qasm-dir results/popqc/optimized
+	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks/popqc --output "$(POPQC_BENCHMARK_OUTPUT)" --save-qasm-dir results/popqc/optimized $(FUSED_FLAG)
 
 optimize: qcog
-	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --limit "$(CIRCUIT_LIMIT)" --save-qasm-dir results/optimized
+	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --limit "$(CIRCUIT_LIMIT)" --save-qasm-dir results/optimized $(FUSED_FLAG)
 
 timeline: qcog
 	@test -n "$(CIRCUIT)" || (echo "Usage: make timeline CIRCUIT=benchmarks/small/circuit.qasm" && exit 1)

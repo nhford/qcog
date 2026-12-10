@@ -270,6 +270,7 @@ def run_one(
     circuit: Path,
     timeout: float,
     save_qasm_dir: Path | None,
+    fused: bool = False,
     timeline_path: Path | None = None,
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
@@ -301,9 +302,10 @@ def run_one(
             optimized = Path(temp_dir) / "optimized.qasm"
             command = [
                 binary,
-                "-f",
-                str(circuit.resolve()),
             ]
+            if fused:
+                command.append("--fused")
+            command.extend(["-f", str(circuit.resolve())])
             with optimized.open("w", encoding="utf-8") as output:
                 result = subprocess.run(
                     command,
@@ -374,6 +376,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--binary", default="./qcog", help="qcog executable (default: ./qcog)"
+    )
+    parser.add_argument(
+        "--fused", action="store_true", help="run qcog with fused local rewrite stages"
     )
     parser.add_argument("--input-dir", default="benchmarks", help="QASM benchmark root")
     parser.add_argument(
@@ -464,6 +469,7 @@ def main() -> int:
                 circuit,
                 args.timeout,
                 save_qasm_dir,
+                args.fused,
                 Path(args.timeline).resolve() if args.timeline else None,
             )
             writer.writerow(row)

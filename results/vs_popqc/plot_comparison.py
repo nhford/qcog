@@ -2,7 +2,9 @@
 """Compare QCOG and POPQC benchmark runtime and circuit-size reduction.
 
 Run from any directory with:
-    python3 results/vs_popqc/plot_comparison.py
+    python3 final-project/results/vs_popqc/plot_comparison.py \
+        final-project/results/popqc/optimizer_results.csv \
+        popqc/optimizer_results.csv
 
 The script pairs rows by circuit name, uses successful runs in both CSVs, and
 writes SVG sources plus PNG charts beside this file. PNG rendering requires
@@ -11,6 +13,7 @@ the `rsvg-convert` command (provided by librsvg).
 
 from __future__ import annotations
 
+import argparse
 import csv
 import html
 import math
@@ -71,9 +74,9 @@ def write_chart(name: str, svg: list[str]) -> None:
     print(f"Wrote {png_path}")
 
 
-def paired_rows() -> tuple[list[dict[str, object]], int, int]:
-    popqc = load_rows(POPQC_CSV)
-    qcog = load_rows(QCOG_CSV)
+def paired_rows(qcog_csv: Path, popqc_csv: Path) -> tuple[list[dict[str, object]], int, int]:
+    popqc = load_rows(popqc_csv)
+    qcog = load_rows(qcog_csv)
     common = sorted(popqc.keys() & qcog.keys())
     data: list[dict[str, object]] = []
     for circuit in common:
@@ -220,12 +223,25 @@ def size_chart(data: list[dict[str, object]]) -> None:
 
 
 def main() -> None:
-    data, pop_only, qcog_only = paired_rows()
+    parser = argparse.ArgumentParser(
+        description="Compare QCOG and POPQC benchmark CSVs by matched circuit."
+    )
+    parser.add_argument(
+        "qcog_csv", nargs="?", type=Path, default=QCOG_CSV,
+        help=f"QCOG results CSV (default: {QCOG_CSV})",
+    )
+    parser.add_argument(
+        "popqc_csv", nargs="?", type=Path, default=POPQC_CSV,
+        help=f"POPQC results CSV (default: {POPQC_CSV})",
+    )
+    args = parser.parse_args()
+
+    data, pop_only, qcog_only = paired_rows(args.qcog_csv, args.popqc_csv)
     if pop_only or qcog_only:
         print(f"Note: skipped unmatched circuits (POPQC only: {pop_only}; QCOG only: {qcog_only}).")
     runtime_chart(data)
     size_chart(data)
-    print(f"Compared {len(data)} circuits using {POPQC_CSV} and {QCOG_CSV}")
+    print(f"Compared {len(data)} circuits using {args.popqc_csv} and {args.qcog_csv}")
 
 
 if __name__ == "__main__":

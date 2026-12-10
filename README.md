@@ -125,6 +125,10 @@ timeout, or CSV path.
 Run `make popqc-benchmark` to process every QASM circuit in
 `benchmarks/popqc/` without the 50-circuit cohort limit. The results go to
 `results/popqc/optimizer_results.csv`.
+Pass `FUSED=1` to any benchmark or optimize target to run qcog's fused local
+rewrite mode. For example, keep the light-seq results and save fused results
+separately with `make popqc-benchmark FUSED=1
+POPQC_BENCHMARK_OUTPUT=results/popqc/optimizer_results_fused.csv`.
 
 Run `make popqc-optimize` to benchmark the same circuits and write each
 optimized QASM under `results/popqc/optimized/`.
