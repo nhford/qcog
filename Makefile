@@ -4,6 +4,7 @@ NVCC_HOST_COMPILER ?= g++-11
 PYTHON ?= python3
 INPUT ?= benchmarks/small/tof_3.qasm
 CIRCUIT_LIMIT ?= 50
+LINK_TRIALS ?= 4
 LOG_SCALE ?= 0
 
 ifeq ($(LOG_SCALE),1)
@@ -14,7 +15,7 @@ TIMELINE_SCALE_FLAG :=
 TIMELINE_OUTPUT := results/thread_timeline.svg
 endif
 
-.PHONY: all run draw benchmark optimize timeline serve-site
+.PHONY: all run draw benchmark optimize link-benchmark timeline serve-site
 .DELETE_ON_ERROR:
 
 all: qcog
@@ -34,13 +35,16 @@ benchmark: qcog
 optimize: qcog
 	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --limit "$(CIRCUIT_LIMIT)" --save-qasm-dir results/optimized
 
+link-benchmark: qcog
+	$(PYTHON) benchmarks/run_link_benchmark.py --binary ./qcog --input-dir benchmarks --limit "$(CIRCUIT_LIMIT)" --trials "$(LINK_TRIALS)" --output-dir results/link-benchmark
+
 timeline: qcog
 	@test -n "$(CIRCUIT)" || (echo "Usage: make timeline CIRCUIT=benchmarks/small/circuit.qasm" && exit 1)
 	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --circuit "$(CIRCUIT)" --output /tmp/qcog_timeline_results.csv --timeline results/thread_timeline.csv
 	$(PYTHON) benchmarks/plot_thread_timeline.py results/thread_timeline.csv --output "$(TIMELINE_OUTPUT)" $(TIMELINE_SCALE_FLAG)
 
 serve-site:
-	BUNDLE_GEMFILE=pages/Gemfile bundle exec jekyll serve
+	cd pages && bundle exec jekyll serve --destination ../_site
 
 CXX ?= c++
 .PHONY: test test-gpu test-all test-commutation test-phase-merge

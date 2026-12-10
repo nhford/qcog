@@ -8,16 +8,30 @@
 
 int main(int argc, char *argv[]) {
   std::string input_path;
+  LinkMode link_mode = LinkMode::FullRelink;
   for (int i = 1; i < argc; ++i) {
     const std::string arg(argv[i]);
     if (arg == "-f" && i + 1 < argc) input_path = argv[++i];
+    else if (arg == "--link-mode" && i + 1 < argc) {
+      const std::string value(argv[++i]);
+      if (value == "relink") link_mode = LinkMode::FullRelink;
+      else if (value == "inline-123") link_mode = LinkMode::InlineStages123;
+      else {
+        std::cerr << "Unknown link mode: " << value << '\n';
+        return 1;
+      }
+    }
     else {
-      std::cerr << "Usage: " << argv[0] << " -f input.qasm > output.qasm\n";
+      std::cerr << "Usage: " << argv[0]
+                << " [--link-mode relink|inline-123]"
+                   " -f input.qasm > output.qasm\n";
       return 1;
     }
   }
   if (input_path.empty()) {
-    std::cerr << "Usage: " << argv[0] << " -f input.qasm > output.qasm\n";
+    std::cerr << "Usage: " << argv[0]
+              << " [--link-mode relink|inline-123]"
+                 " -f input.qasm > output.qasm\n";
     return 1;
   }
 
@@ -26,7 +40,7 @@ int main(int argc, char *argv[]) {
     if (!input)
       throw std::runtime_error(std::string("Unable to open ") + input_path);
     Circuit circuit = read_circuit(input);
-    CudaOptimizer optimizer;
+    CudaOptimizer optimizer(link_mode);
     optimizer.light_pass(circuit);
     write_circuit(std::cout, circuit);
   } catch (const std::exception &error) {

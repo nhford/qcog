@@ -14,6 +14,8 @@ enum Pattern {
   RZ_MERGE
 };
 
+enum class LinkMode { FullRelink, InlineStages123 };
+
 struct LightPassStageStats {
   int round = 0;
   int stage =
@@ -21,6 +23,8 @@ struct LightPassStageStats {
   int gates_before = 0;
   int gates_after = 0;
   bool changed = false;
+  int candidate_patterns = 0;
+  int rejected_patterns = 0;
   float elapsed_ms = 0.0f;
   float relink_before_ms = 0.0f;
   float relink_after_ms = 0.0f;
@@ -28,6 +32,8 @@ struct LightPassStageStats {
 
 struct LightPassReport {
   int rounds = 0;
+  int first_round_candidates = 0;
+  int first_round_rejected = 0;
   int compaction_calls = 0;
   float compact_elapsed_ms = 0.0f;
   int capacity_growths = 0;
@@ -41,6 +47,7 @@ class CudaOptimizer {
 public:
   CudaOptimizer() = default;
   CudaOptimizer(const int num_threads);
+  explicit CudaOptimizer(LinkMode link_mode) : link_mode_(link_mode) {}
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
@@ -70,6 +77,7 @@ private:
   int *device_num_gates_ = nullptr;
   int *device_changed_ = nullptr;
   bool ready_ = false;
+  LinkMode link_mode_ = LinkMode::FullRelink;
   int _num_threads = 256;
 
   /* which gate thread's pattern writes to this gate */
@@ -77,6 +85,9 @@ private:
 
   /* which gate threads are disjoint and selected */
   int *device_is_selected_ = nullptr;
+  // Gate-link and wire-boundary reservation owners for inline unlinking.
+  int *device_link_owner_ = nullptr;
+  int *device_match_counts_ = nullptr;
 
   // Partner gate for each starting index, shared by match and apply.
   int *next_idx = nullptr;

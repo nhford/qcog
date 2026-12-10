@@ -44,6 +44,10 @@ CudaOptimizer::~CudaOptimizer() {
     cudaFree(device_owning_pattern_);
   if (device_is_selected_)
     cudaFree(device_is_selected_);
+  if (device_link_owner_)
+    cudaFree(device_link_owner_);
+  if (device_match_counts_)
+    cudaFree(device_match_counts_);
   if (device_storage_)
     cudaFree(device_storage_);
 }
@@ -79,6 +83,10 @@ void CudaOptimizer::setup(const Circuit &host) {
     check(cudaMalloc(&next_idx, host.gate_capacity * sizeof(int)));
     check(cudaMemset(next_idx, 0xff, host.gate_capacity * sizeof(int)));
   }
+  const int link_resource_count = host.gate_capacity + 2 * host.num_qubits;
+  if (link_resource_count > 0)
+    check(cudaMalloc(&device_link_owner_, link_resource_count * sizeof(int)));
+  check(cudaMalloc(&device_match_counts_, 2 * sizeof(int)));
   num_gates_ = host.num_gates;
   gate_capacity_ = host.gate_capacity;
   num_qubits_ = host.num_qubits;
@@ -123,9 +131,14 @@ float CudaOptimizer::ensure_capacity(Circuit &host, int min_capacity) {
     check(cudaFree(device_is_selected_));
   if (next_idx)
     check(cudaFree(next_idx));
+  if (device_link_owner_)
+    check(cudaFree(device_link_owner_));
   check(cudaMalloc(&device_owning_pattern_, gate_capacity_ * sizeof(int)));
   check(cudaMalloc(&device_is_selected_, gate_capacity_ * sizeof(int)));
   check(cudaMalloc(&next_idx, gate_capacity_ * sizeof(int)));
+  const int link_resource_count = gate_capacity_ + 2 * num_qubits_;
+  if (link_resource_count > 0)
+    check(cudaMalloc(&device_link_owner_, link_resource_count * sizeof(int)));
   auto owners = thrust::device_pointer_cast(device_owning_pattern_);
   thrust::fill(owners, owners + gate_capacity_, INT_MAX);
   auto selected = thrust::device_pointer_cast(device_is_selected_);
@@ -155,7 +168,49 @@ static __device__ inline bool is_phase_gate(const float *angle) {
 static __device__ inline void claim_pattern(int idx, Pattern pattern,
                                             const int *gate_indices,
                                             int gate_count, int *owning_pattern,
-                                            int *is_selected) {
+                                            int *is_selected,
+                                            const CircuitView &circuit,
+                                            int *link_owner,
+                                            int gate_capacity,
+                                            bool inline_unlink) {
+  if (inline_unlink) {
+    is_selected[idx] = pattern;
+    int write_gates[5] = {-1, -1, -1, -1, -1};
+    int write_count = 0;
+    if (pattern == Pattern::HP_TOGGLE || pattern == Pattern::HPC_TOGGLE ||
+        pattern == Pattern::HCNOT_CANCEL) {
+      write_count = gate_count;
+      for (int i = 0; i < write_count; ++i)
+        write_gates[i] = gate_indices[i];
+    } else if (pattern == Pattern::RZ_MERGE) {
+      write_gates[write_count++] = gate_indices[0];
+      write_gates[write_count++] = gate_indices[gate_count - 1];
+    } else {
+      write_gates[write_count++] = gate_indices[0];
+      write_gates[write_count++] = gate_indices[gate_count - 1];
+    }
+
+    for (int i = 0; i < write_count; ++i) {
+      const int gate = write_gates[i];
+      atomicMin(&link_owner[gate], idx);
+      const int operand_count = circuit.qubit_1[gate] >= 0 ? 2 : 1;
+      for (int operand = 0; operand < operand_count; ++operand) {
+        const int qubit = operand == 0 ? circuit.qubit_0[gate]
+                                       : circuit.qubit_1[gate];
+        const int prev = circuit.prev_idx[operand][gate];
+        const int next = circuit.next_idx[operand][gate];
+        if (prev >= 0)
+          atomicMin(&link_owner[prev], idx);
+        else
+          atomicMin(&link_owner[gate_capacity + 2 * qubit], idx);
+        if (next >= 0)
+          atomicMin(&link_owner[next], idx);
+        else
+          atomicMin(&link_owner[gate_capacity + 2 * qubit + 1], idx);
+      }
+    }
+    return;
+  }
   atomicExch(&is_selected[idx], pattern);
   __threadfence(); // recall MFENCE from lec; ensures selection precedes loop
 
@@ -172,7 +227,9 @@ static __device__ inline void claim_pattern(int idx, Pattern pattern,
 // Each helper checks one pattern, given the starting H and its next two gates.
 static __device__ inline bool match_hp(int idx, int next_1_idx, int next_2_idx,
                                        const CircuitView &circuit,
-                                       int *owning_pattern, int *is_selected) {
+                                       int *owning_pattern, int *is_selected,
+                                       int *link_owner, int gate_capacity,
+                                       bool inline_unlink) {
   if (circuit.gate_type[next_1_idx] != GATE::RZ ||
       circuit.gate_type[next_2_idx] != GATE::HADAMARD)
     return false;
@@ -184,13 +241,16 @@ static __device__ inline bool match_hp(int idx, int next_1_idx, int next_2_idx,
 
   int gate_indices[] = {idx, next_1_idx, next_2_idx};
   claim_pattern(idx, Pattern::HP_TOGGLE, gate_indices, 3, owning_pattern,
-                is_selected);
+                is_selected, circuit, link_owner, gate_capacity,
+                inline_unlink);
   return true;
 }
 
 static __device__ inline bool match_hpc(int idx, int next_1_idx, int next_2_idx,
                                         const CircuitView &circuit,
-                                        int *owning_pattern, int *is_selected) {
+                                        int *owning_pattern, int *is_selected,
+                                        int *link_owner, int gate_capacity,
+                                        bool inline_unlink) {
   if (circuit.gate_type[next_1_idx] != GATE::RZ ||
       circuit.gate_type[next_2_idx] != GATE::CNOT)
     return false;
@@ -219,13 +279,15 @@ static __device__ inline bool match_hpc(int idx, int next_1_idx, int next_2_idx,
 
   int gate_indices[] = {idx, next_1_idx, next_2_idx, next_3_idx, next_4_idx};
   claim_pattern(idx, Pattern::HPC_TOGGLE, gate_indices, 5, owning_pattern,
-                is_selected);
+                is_selected, circuit, link_owner, gate_capacity,
+                inline_unlink);
   return true;
 }
 
 static __device__ inline bool
 match_hcnot(int idx, int next_1_idx, int next_2_idx, const CircuitView &circuit,
-            int *owning_pattern, int *is_selected) {
+            int *owning_pattern, int *is_selected, int *link_owner,
+            int gate_capacity, bool inline_unlink) {
   if (circuit.gate_type[next_1_idx] != GATE::CNOT ||
       circuit.gate_type[next_2_idx] != GATE::HADAMARD)
     return false;
@@ -247,7 +309,8 @@ match_hcnot(int idx, int next_1_idx, int next_2_idx, const CircuitView &circuit,
   int gate_indices[] = {idx, next_1_idx, next_2_idx, target_prev_1_idx,
                         target_next_2_idx};
   claim_pattern(idx, Pattern::HCNOT_CANCEL, gate_indices, 5, owning_pattern,
-                is_selected);
+                is_selected, circuit, link_owner, gate_capacity,
+                inline_unlink);
   return true;
 }
 
@@ -405,7 +468,9 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
                                          const CircuitView &circuit,
                                          int *owning_pattern, int *is_selected,
                                          int *next_index, int threadidx,
-                                         int stage) {
+                                         int stage, int *link_owner,
+                                         int gate_capacity,
+                                         bool inline_unlink) {
   int gate_indices[pair_gate_capacity] = {idx};
   int gate_count = 1;
 
@@ -419,14 +484,16 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
       gate_indices[gate_count++] = next_1_idx;
       next_index[threadidx] = next_1_idx;
       claim_pattern(idx, Pattern::HH_CANCEL, gate_indices, gate_count,
-                    owning_pattern, is_selected);
+                    owning_pattern, is_selected, circuit, link_owner,
+                    gate_capacity, inline_unlink);
       return true;
     }
     case GATE::NOT: {
       gate_indices[gate_count++] = next_1_idx;
       next_index[threadidx] = next_1_idx;
       claim_pattern(idx, Pattern::XX_CANCEL, gate_indices, gate_count,
-                    owning_pattern, is_selected);
+                    owning_pattern, is_selected, circuit, link_owner,
+                    gate_capacity, inline_unlink);
       return true;
     }
     default:
@@ -443,7 +510,8 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
           return false;
         next_index[threadidx] = candidate;
         claim_pattern(idx, Pattern::RZ_MERGE, gate_indices, gate_count,
-                      owning_pattern, is_selected);
+                      owning_pattern, is_selected, circuit, link_owner,
+                      gate_capacity, inline_unlink);
         return true;
       }
       const int next = advance_rz(circuit, idx, candidate, gate_indices,
@@ -466,7 +534,8 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
           return false;
         next_index[threadidx] = candidate;
         claim_pattern(idx, Pattern::CNOT_CANCEL, gate_indices, gate_count,
-                      owning_pattern, is_selected);
+                      owning_pattern, is_selected, circuit, link_owner,
+                      gate_capacity, inline_unlink);
         return true;
       }
       if (!advance_cnot(circuit, idx, next_qubits, gate_indices, gate_count,
@@ -485,7 +554,9 @@ static __device__ inline bool match_pair(int idx, int next_1_idx,
      H - CNOT target  - H => CNOT control
  */
 __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
-                      int *is_selected, int *next_index, int stage) {
+                      int *is_selected, int *next_index, int stage,
+                      int *link_owner, int gate_capacity,
+                      bool inline_unlink) {
   int idx = blockDim.x * blockIdx.x + threadIdx.x;
   if (idx >= N || circuit.gate_type[idx] == GATE::TOMBSTONE)
     return;
@@ -498,19 +569,143 @@ __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
     const int next_2_idx = circuit.next_idx[0][next_1_idx];
     if (next_2_idx >= 0) {
       if (match_hp(idx, next_1_idx, next_2_idx, circuit, owning_pattern,
-                   is_selected))
+                   is_selected, link_owner, gate_capacity, inline_unlink))
         return;
       if (match_hpc(idx, next_1_idx, next_2_idx, circuit, owning_pattern,
-                    is_selected))
+                    is_selected, link_owner, gate_capacity, inline_unlink))
         return;
       if (match_hcnot(idx, next_1_idx, next_2_idx, circuit, owning_pattern,
-                      is_selected))
+                      is_selected, link_owner, gate_capacity, inline_unlink))
         return;
     }
   }
   if (stage == 2 || stage == 3)
     match_pair(idx, next_1_idx, circuit, owning_pattern, is_selected,
-               next_index, idx, stage);
+               next_index, idx, stage, link_owner, gate_capacity,
+               inline_unlink);
+}
+
+static __device__ inline bool owns_link_resource(
+    int idx, int gate, const CircuitView &circuit,
+    const int *link_owner, int gate_capacity) {
+  if (gate < 0 || link_owner[gate] != idx)
+    return false;
+  const int operand_count = circuit.qubit_1[gate] >= 0 ? 2 : 1;
+  for (int operand = 0; operand < operand_count; ++operand) {
+    const int qubit = operand == 0 ? circuit.qubit_0[gate]
+                                   : circuit.qubit_1[gate];
+    const int prev = circuit.prev_idx[operand][gate];
+    const int next = circuit.next_idx[operand][gate];
+    if (prev >= 0) {
+      if (link_owner[prev] != idx)
+        return false;
+    } else if (link_owner[gate_capacity + 2 * qubit] != idx) {
+      return false;
+    }
+    if (next >= 0) {
+      if (link_owner[next] != idx)
+        return false;
+    } else if (link_owner[gate_capacity + 2 * qubit + 1] != idx) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** Check ownership of each changed gate and its local wire-link neighbors. */
+static __device__ inline bool candidate_owns_links(
+    int idx, Pattern pattern, const CircuitView &circuit,
+    const int *next_index, const int *link_owner, int gate_capacity) {
+  int gates[5] = {-1, -1, -1, -1, -1};
+  int count = 0;
+  switch (pattern) {
+  case Pattern::HP_TOGGLE: {
+    const int p = circuit.next_idx[0][idx];
+    gates[count++] = idx;
+    gates[count++] = p;
+    gates[count++] = circuit.next_idx[0][p];
+    break;
+  }
+  case Pattern::HPC_TOGGLE: {
+    const int p = circuit.next_idx[0][idx];
+    const int cnot = circuit.next_idx[0][p];
+    const int pconj = circuit.next_idx[1][cnot];
+    gates[count++] = idx;
+    gates[count++] = p;
+    gates[count++] = cnot;
+    gates[count++] = pconj;
+    gates[count++] = circuit.next_idx[0][pconj];
+    break;
+  }
+  case Pattern::HCNOT_CANCEL: {
+    const int cnot = circuit.next_idx[0][idx];
+    gates[count++] = idx;
+    gates[count++] = cnot;
+    gates[count++] = circuit.prev_idx[1][cnot];
+    gates[count++] = circuit.next_idx[0][cnot];
+    gates[count++] = circuit.next_idx[1][cnot];
+    break;
+  }
+  case Pattern::HH_CANCEL:
+  case Pattern::XX_CANCEL:
+  case Pattern::CNOT_CANCEL:
+  case Pattern::RZ_MERGE:
+    gates[count++] = idx;
+    gates[count++] = next_index[idx];
+    break;
+  default:
+    return false;
+  }
+
+  for (int i = 0; i < count; ++i) {
+    if (!owns_link_resource(idx, gates[i], circuit, link_owner,
+                            gate_capacity))
+      return false;
+  }
+  return true;
+}
+
+__global__ void resolve_inline_matches(int N, const CircuitView &circuit,
+                                      const int *next_index,
+                                      int *is_selected,
+                                      const int *link_owner,
+                                      int gate_capacity,
+                                      int *match_counts) {
+  const int idx = blockDim.x * blockIdx.x + threadIdx.x;
+  if (idx >= N || is_selected[idx] == Pattern::NONE)
+    return;
+  atomicAdd(&match_counts[0], 1);
+  const Pattern pattern = static_cast<Pattern>(is_selected[idx]);
+  if (!candidate_owns_links(idx, pattern, circuit, next_index, link_owner,
+                            gate_capacity)) {
+    is_selected[idx] = Pattern::NONE;
+    atomicAdd(&match_counts[1], 1);
+  }
+}
+
+/** Remove one gate from its wire chains while preserving the live neighbors. */
+static __device__ inline void unlink_gate(int gate, CircuitView &circuit) {
+  const int qubits[2] = {circuit.qubit_0[gate], circuit.qubit_1[gate]};
+  const int operands = qubits[1] >= 0 ? 2 : 1;
+  for (int operand = 0; operand < operands; ++operand) {
+    const int qubit = qubits[operand];
+    const int prev = circuit.prev_idx[operand][gate];
+    const int next = circuit.next_idx[operand][gate];
+    if (prev >= 0) {
+      const int prev_operand = circuit.qubit_0[prev] == qubit ? 0 : 1;
+      circuit.next_idx[prev_operand][prev] = next;
+    } else {
+      circuit.qstart_indices[qubit] = next;
+    }
+    if (next >= 0) {
+      const int next_operand = circuit.qubit_0[next] == qubit ? 0 : 1;
+      circuit.prev_idx[next_operand][next] = prev;
+    } else {
+      circuit.qtail_indices[qubit] = prev;
+    }
+    circuit.prev_idx[operand][gate] = -1;
+    circuit.next_idx[operand][gate] = -1;
+  }
 }
 
 /**
@@ -518,7 +713,8 @@ __global__ void match(int N, const CircuitView &circuit, int *owning_pattern,
  * next_index stores the partner recorded by match_pair for every pair rule.
  */
 __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
-                      int *next_index, int *device_changed) {
+                      int *next_index, int *device_changed,
+                      bool inline_unlink) {
   // index of the first (h) block
   int idx = blockDim.x * blockIdx.x + threadIdx.x;
 
@@ -559,7 +755,11 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
       int pconj = circuit.next_idx[1][cnot];
       int h2 = circuit.next_idx[0][pconj];
 
-      // tombstone the H gates
+      // Tombstone and unlink the H gates when this mode owns their wires.
+      if (inline_unlink) {
+        unlink_gate(h1, circuit);
+        unlink_gate(h2, circuit);
+      }
       circuit.gate_type[h1] = GATE::TOMBSTONE;
       circuit.gate_type[h2] = GATE::TOMBSTONE;
 
@@ -576,8 +776,13 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
       int h2a = circuit.next_idx[0][cnot];
       int h2b = circuit.next_idx[1][cnot];
 
-      // insert tombstone in all the H gates (not sure if other variables need
-      // to be changed)
+      // Remove the H gates from their wire chains before flipping CNOT slots.
+      if (inline_unlink) {
+        unlink_gate(h1a, circuit);
+        unlink_gate(h1b, circuit);
+        unlink_gate(h2a, circuit);
+        unlink_gate(h2b, circuit);
+      }
       circuit.gate_type[h1a] = GATE::TOMBSTONE;
       circuit.gate_type[h1b] = GATE::TOMBSTONE;
       circuit.gate_type[h2a] = GATE::TOMBSTONE;
@@ -601,6 +806,10 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
       int h2 = next_index[idx];
 
       // write tombstones to the H gates
+      if (inline_unlink) {
+        unlink_gate(h1, circuit);
+        unlink_gate(h2, circuit);
+      }
       circuit.gate_type[h1] = GATE::TOMBSTONE;
       circuit.gate_type[h2] = GATE::TOMBSTONE;
       break;
@@ -610,6 +819,10 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
       int x2 = next_index[idx];
 
       // write tombstones to the X gates
+      if (inline_unlink) {
+        unlink_gate(x1, circuit);
+        unlink_gate(x2, circuit);
+      }
       circuit.gate_type[x1] = GATE::TOMBSTONE;
       circuit.gate_type[x2] = GATE::TOMBSTONE;
       break;
@@ -618,6 +831,10 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
       int cx1 = idx;
       int cx2 = next_index[idx];
 
+      if (inline_unlink) {
+        unlink_gate(cx1, circuit);
+        unlink_gate(cx2, circuit);
+      }
       circuit.gate_type[cx1] = GATE::TOMBSTONE;
       circuit.gate_type[cx2] = GATE::TOMBSTONE;
       break;
@@ -630,9 +847,14 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
       circuit.angle_pi[0][rz1] += circuit.angle_pi[0][rz2];
       circuit.angle_pi[1][rz1] += circuit.angle_pi[1][rz2];
 
+      if (inline_unlink)
+        unlink_gate(rz2, circuit);
       circuit.gate_type[rz2] = GATE::TOMBSTONE;
-      if (circuit.angle_pi[0][rz1] == 0 && circuit.angle_pi[1][rz1] == 0)
+      if (circuit.angle_pi[0][rz1] == 0 && circuit.angle_pi[1][rz1] == 0) {
+        if (inline_unlink)
+          unlink_gate(rz1, circuit);
         circuit.gate_type[rz1] = GATE::TOMBSTONE;
+      }
       break;
     }
     default: {
@@ -970,12 +1192,21 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     return;
   }
 
+  const bool inline_unlink = link_mode_ == LinkMode::InlineStages123;
   check(cudaMemset(device_changed_, 0, sizeof(int)));
   if (gate_capacity_) {
-    // Reset each integer owner to the unclaimed sentinel before matching.
-    auto owners = thrust::device_pointer_cast(device_owning_pattern_);
-    thrust::fill(owners, owners + gate_capacity_, INT_MAX);
+    if (!inline_unlink) {
+      // Reset each gate owner before resolving overlapping rewrite windows.
+      auto owners = thrust::device_pointer_cast(device_owning_pattern_);
+      thrust::fill(owners, owners + gate_capacity_, INT_MAX);
+    }
     check(cudaMemset(device_is_selected_, 0, gate_capacity_ * sizeof(int)));
+  }
+  if (inline_unlink) {
+    const int link_resource_count = gate_capacity_ + 2 * num_qubits_;
+    auto link_owners = thrust::device_pointer_cast(device_link_owner_);
+    thrust::fill(link_owners, link_owners + link_resource_count, INT_MAX);
+    check(cudaMemset(device_match_counts_, 0, 2 * sizeof(int)));
   }
 
   const auto wall_started = std::chrono::steady_clock::now();
@@ -988,16 +1219,25 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     const int num_blocks = (num_gates_ + _num_threads - 1) / _num_threads;
     match<<<num_blocks, _num_threads>>>(num_gates_, *device_gates_,
                                         device_owning_pattern_,
-                                        device_is_selected_, next_idx, stage);
+                                        device_is_selected_, next_idx, stage,
+                                        device_link_owner_, gate_capacity_,
+                                        inline_unlink);
     check(cudaGetLastError());
+    if (inline_unlink) {
+      resolve_inline_matches<<<num_blocks, _num_threads>>>(
+          num_gates_, *device_gates_, next_idx, device_is_selected_,
+          device_link_owner_, gate_capacity_, device_match_counts_);
+      check(cudaGetLastError());
+    }
     apply<<<num_blocks, _num_threads>>>(num_gates_, *device_gates_,
                                         device_is_selected_, next_idx,
-                                        device_changed_);
+                                        device_changed_, inline_unlink);
     check(cudaGetLastError());
   }
 
-  stats.relink_after_ms =
-      relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
+  if (!inline_unlink)
+    stats.relink_after_ms =
+        relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
   check(cudaEventRecord(stop));
   check(cudaEventSynchronize(stop));
   stats.elapsed_ms = std::chrono::duration<float, std::milli>(
@@ -1012,6 +1252,17 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
                    cudaMemcpyDeviceToHost));
   stats.gates_after = num_gates_;
   stats.changed = changed != 0;
+  if (inline_unlink) {
+    int match_counts[2] = {0, 0};
+    check(cudaMemcpy(match_counts, device_match_counts_, sizeof(match_counts),
+                     cudaMemcpyDeviceToHost));
+    stats.candidate_patterns = match_counts[0];
+    stats.rejected_patterns = match_counts[1];
+    if (round == 1) {
+      report.first_round_candidates += stats.candidate_patterns;
+      report.first_round_rejected += stats.rejected_patterns;
+    }
+  }
   report.stages.push_back(stats);
 }
 
@@ -1101,9 +1352,19 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
                 << stage.elapsed_ms
                 << " ms, relink_before=" << stage.relink_before_ms
                 << " ms, relink_after=" << stage.relink_after_ms << " ms\n";
+      if (link_mode_ == LinkMode::InlineStages123 && stage.round == 1 &&
+          stage.stage >= 1 && stage.stage <= 3) {
+        std::cerr << "    link candidates=" << stage.candidate_patterns
+                  << ", rejected=" << stage.rejected_patterns << "\n";
+      }
     }
     std::cerr << "Compaction total: " << report.compaction_calls << " calls, "
               << report.compact_elapsed_ms << " ms\n";
+    if (link_mode_ == LinkMode::InlineStages123) {
+      std::cerr << "Stage 1-3 conflicts in first round: "
+                << report.first_round_rejected << " rejected of "
+                << report.first_round_candidates << " candidate patterns\n";
+    }
     if (report.capacity_growths)
       std::cerr << "Capacity growth: " << report.capacity_growths << " calls, "
                 << report.capacity_growth_ms << " ms\n";

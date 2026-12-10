@@ -22,6 +22,15 @@ Pauli propagation, Rz parity labeling, and the single final stable compaction
 run on the CPU. Gate-parallel rewrites, Rz merging, and qubit-parallel relinking
 remain on the GPU. Compaction runs once, after the optimizer converges.
 
+Run `make link-benchmark` on a CUDA machine to compare full relinking after
+rewrite stages 1–3 with inline unlinking during apply for those stages. The
+benchmark runs the same 50-circuit suite four times per mode by default,
+alternating mode order. It writes per-run and per-circuit CSVs plus a PNG with
+total wall time, extra convergence rounds, and first-round rejected match
+counts by stage to `results/link-benchmark/`. Override the defaults with
+`CIRCUIT_LIMIT=...` and `LINK_TRIALS=...`. PNG conversion requires
+`rsvg-convert` or ImageMagick.
+
 Internally, the lifecycle is:
 
 1. `read_circuit` parses QASM into a host-owned `Circuit` with contiguous SoA
@@ -74,10 +83,14 @@ application. See
 [test details and initial results](tests/COMMUTATION.md).
 ## Project website
 
-The Jekyll site source lives in `pages/`: `pages/index.md` is the milestone
-report, `pages/initial-proposal.md` preserves the original proposal, and
-`pages/_layouts/` contains the shared layout. Project proposal and report PDFs
-are in `writeups/`. On this machine, activate the installed Ruby 3.2.2 first
+The Jekyll site source lives in `pages/`: `pages/index.md` is the default
+landing page, `pages/initial-proposal.md` preserves the original proposal, and
+`pages/_layouts/` contains the shared layout. GitHub Pages is built from that
+directory by `.github/workflows/deploy-pages.yml`, so repository files such as
+the root `README.md` are not published as site content. In repository settings,
+set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
+Project proposal and report PDFs are in `writeups/`. On this machine, activate
+the installed Ruby 3.2.2 first
 (the system Ruby is older), then install the site dependencies and start the
 preview:
 
