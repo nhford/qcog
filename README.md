@@ -18,13 +18,10 @@ The optimizer prints per-round, per-stage gate counts,
 whether the stage changed the circuit, and elapsed time to stderr; pass `false`
 as the second argument to suppress printing while still receiving a
 `LightPassReport`. The project-specific Pauli-propagation pass (currently
-printed as “NOT propagation” in stage output) runs before each sequence and is
-reported separately. The `--not-propagation once-after-first-routine-4` mode
-runs that pass only once, immediately after routine 4 in the first round; this
-lets you compare its effect on final circuit size against the default
-`each-round` behavior. Routine 4 includes NOT-induced affine offsets in its
-parity labels, so it remains safe when that first invocation precedes
-propagation.
+printed as “NOT propagation” in stage output) runs once, immediately after
+routine 4 in the first round, and is reported separately. Routine 4 includes
+NOT-induced affine offsets in its parity labels, so it remains safe before
+that propagation pass.
 
 Pauli propagation and the single final stable compaction run on the CPU.
 Per-gate repair is the default: after stages 1–4 and Pauli
@@ -140,12 +137,6 @@ stage time, wall-clock time, and a status/error for each circuit. Generated
 QASM is kept in temporary files. Use `python3
 benchmarks/run_optimizer_benchmarks.py --help` to change the input directory,
 timeout, or CSV path.
-
-Run `make not-propagation-ablation` to compare per-round propagation with the
-one-time-after-routine-4 mode on the same default 50-circuit suite. It writes
-the two raw result tables, paired per-circuit gate-count differences, and an
-aggregate summary to `results/not-propagation-ablation/`. Set
-`CIRCUIT_LIMIT=71` to include the full suite.
 
 ## Repository layout
 

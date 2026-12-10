@@ -17,7 +17,6 @@ enum Pattern {
 // FullRelink and InlineStages123 are retained as reproducible ablation arms.
 enum class LinkMode { FullRelink, InlineStages123, PerGateStages1234 };
 enum class LocalRewriteMode { Separate, Fused };
-enum class NotPropagationMode { EachRound, OnceAfterFirstRoutine4 };
 
 struct LightPassStageStats {
   int round = 0;
@@ -63,9 +62,7 @@ public:
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
   // Fused runs three shared local passes before routine 4 each round.
   LightPassReport light_pass(Circuit &circuit, bool print_stats = true,
-                            LocalRewriteMode mode = LocalRewriteMode::Separate,
-                            NotPropagationMode not_propagation_mode =
-                                NotPropagationMode::EachRound);
+                            LocalRewriteMode mode = LocalRewriteMode::Separate);
 private:
   void setup(const Circuit &host);
   float ensure_capacity(Circuit &host, int min_capacity);

@@ -1593,8 +1593,7 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
 }
 
 LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats,
-                                        LocalRewriteMode mode,
-                                        NotPropagationMode not_propagation_mode) {
+                                        LocalRewriteMode mode) {
   setup(circuit);
   LightPassReport report;
   const int sequence[] = {1, 3, 2, 3, 1, 2, 4, 3, 2};
@@ -1605,13 +1604,9 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats,
   do {
     ++report.rounds;
     const std::size_t first_stage = report.stages.size();
-    if (not_propagation_mode == NotPropagationMode::EachRound)
-      run_not_propagation(report.rounds, circuit, report);
     const auto run_stage = [&](int stage) {
       run_sequence_stage(report.rounds, stage, report);
-      if (stage == 4 && !not_propagation_done &&
-          not_propagation_mode ==
-              NotPropagationMode::OnceAfterFirstRoutine4) {
+      if (stage == 4 && !not_propagation_done) {
         run_not_propagation(report.rounds, circuit, report);
         not_propagation_done = true;
       }
