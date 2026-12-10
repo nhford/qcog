@@ -5,15 +5,7 @@ PYTHON ?= python3
 INPUT ?= benchmarks/small/tof_3.qasm
 CIRCUIT_LIMIT ?= 50
 LINK_TRIALS ?= 4
-LOG_SCALE ?= 0
-
-ifeq ($(LOG_SCALE),1)
-TIMELINE_SCALE_FLAG := --log-scale
-TIMELINE_OUTPUT := results/thread_timeline_log.svg
-else
-TIMELINE_SCALE_FLAG :=
-TIMELINE_OUTPUT := results/thread_timeline.svg
-endif
+TIMELINE_FLAGS ?=
 
 .PHONY: all run draw benchmark optimize link-benchmark timeline serve-site
 .DELETE_ON_ERROR:
@@ -40,8 +32,7 @@ link-benchmark: qcog
 
 timeline: qcog
 	@test -n "$(CIRCUIT)" || (echo "Usage: make timeline CIRCUIT=benchmarks/small/circuit.qasm" && exit 1)
-	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --circuit "$(CIRCUIT)" --output /tmp/qcog_timeline_results.csv --timeline results/thread_timeline.csv
-	$(PYTHON) benchmarks/plot_thread_timeline.py results/thread_timeline.csv --output "$(TIMELINE_OUTPUT)" $(TIMELINE_SCALE_FLAG)
+	$(PYTHON) benchmarks/run_timeline.py --binary ./qcog --circuit "$(CIRCUIT)" $(TIMELINE_FLAGS)
 
 serve-site:
 	cd docs && bundle exec jekyll serve --destination ../_site

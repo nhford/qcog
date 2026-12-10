@@ -30,10 +30,18 @@ before applying a rewrite; conflicting candidates are deferred to later
 fixed-point rounds. The
 benchmark runs the same 50-circuit suite four times per mode by default,
 alternating mode order. It writes per-run and per-circuit CSVs plus a PNG with
-total wall time, extra convergence rounds, and first-round rejected match
-counts by stage to `results/link-benchmark/`. Override the defaults with
+total wall time, extra convergence rounds, realized gate reduction at
+convergence, and first-round rejected match counts by stage to
+`results/link-benchmark/`. The gate-reduction panel reports input gates minus
+final output gates for each mode. Override the defaults with
 `CIRCUIT_LIMIT=...` and `LINK_TRIALS=...`. PNG conversion requires
 `rsvg-convert` or ImageMagick.
+
+To make a timeline for one circuit, run `make timeline CIRCUIT=...`. Add
+`TIMELINE_FLAGS="-r -l 1"` to view the inline stage 1–3 relink mode on a log
+y-axis. `-r` selects inline unlinking during apply; `-l 1` enables logarithmic
+thread-count scaling. The flags are passed through `TIMELINE_FLAGS` because
+Make reserves `-r` and `-l` for its own options.
 
 Internally, the lifecycle is:
 
