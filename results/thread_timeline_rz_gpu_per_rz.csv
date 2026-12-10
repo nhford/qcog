@@ -1,0 +1,50 @@
+phase,short_phase,kind,start_seconds,duration_seconds,threads,gates_before,gates_after,link_mode,rz_label_mode
+Round 1: Pauli propagation,P: Pauli,host / serial,0.000000000,0.001537000,1,72646,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001537000,0.000022000,72653,72646,72653,per-gate-1234,gpu-per-rz
+Round 1: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.001559000,0.000062000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001621000,0.000012000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.001633000,0.000100000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001733000,0.000015000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.001748000,0.000139000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001887000,0.000021000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.001908000,0.000124000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.002032000,0.000016000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.002048000,0.000027000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.002075000,0.000012000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.002087000,0.000172000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.002259000,0.000017000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: RZ candidate selection,RZ candidate selection,gate-parallel,0.002276000,0.000086000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: RZ label buffer allocation,RZ label buffer allocation,host / serial,0.002362000,0.000019000,1,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,0.002381000,0.004176000,30463,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,0.006557000,0.000427000,30463,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: RZ GPU merge,RZ GPU merge,gate-parallel,0.006984000,0.000122000,10422,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: RZ stage overhead / allocations,RZ overhead,host / serial,0.007106000,0.000077000,1,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.007183000,0.000020000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.007203000,0.000156000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.007359000,0.000020000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.007379000,0.000187000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.007566000,0.000015000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Pauli propagation,P: Pauli,host / serial,0.007581000,0.001928000,1,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.009509000,0.000013000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.009522000,0.000027000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.009549000,0.000012000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.009561000,0.000145000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.009706000,0.000015000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.009721000,0.000186000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.009907000,0.000016000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.009923000,0.000150000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.010073000,0.000015000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.010088000,0.000027000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.010115000,0.000013000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.010128000,0.000186000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.010314000,0.000015000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: RZ candidate selection,RZ candidate selection,gate-parallel,0.010329000,0.000045000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: RZ label buffer allocation,RZ label buffer allocation,host / serial,0.010374000,0.000131000,1,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,0.010505000,0.002066000,20041,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,0.012571000,0.000214000,20041,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: RZ stage overhead / allocations,RZ overhead,host / serial,0.012785000,0.000013000,1,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.012798000,0.000153000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.012951000,0.000016000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.012967000,0.000187000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.013154000,0.000016000,72653,72653,72653,per-gate-1234,gpu-per-rz
+Final compaction,Final compact,host / serial,0.013170000,0.003052000,1,,,per-gate-1234,gpu-per-rz

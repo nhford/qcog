@@ -1,0 +1,9 @@
+Successful paired circuits: 50 / 50
+Each-round total output gates: 242160
+Once-after-first-routine-4 total output gates: 242161
+Total gate difference (once minus each-round): 1
+Aggregate percent difference: 0.0004%
+Mean per-circuit gate difference: 0.0200
+Median per-circuit gate difference: 0.0000
+Circuits with fewer / same / more gates: 0 / 49 / 1
+Circuits with a nonzero change: 1
