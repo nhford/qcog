@@ -22,10 +22,11 @@ def main() -> int:
     parser.add_argument("timeline_csv", type=Path)
     parser.add_argument("--output", type=Path, help="SVG output (default: beside CSV)")
     parser.add_argument(
-        "--log-scale", action="store_true",
-        help="use a log10(1 + work items) vertical scale",
+        "-l", "--log-scale", type=int, choices=(0, 1), default=0, metavar="0|1",
+        help="use a log10(1 + work items) vertical scale (1 enables it)",
     )
     args = parser.parse_args()
+    log_scale = args.log_scale == 1
     with args.timeline_csv.open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     if not rows:
@@ -40,17 +41,28 @@ def main() -> int:
     ymax = max(int(r["threads"]) for r in rows)
     xmax = xmax or 1.0
     ymax = ymax or 1
-    y_transform = (lambda value: math.log10(value + 1)) if args.log_scale else (lambda value: value)
+    y_transform = (lambda value: math.log10(value + 1)) if log_scale else (lambda value: value)
     y_max = y_transform(ymax) or 1
     esc = html.escape
+    link_mode = rows[0].get("link_mode", "relink")
+    title = (
+        "qcog timeline · inline relink, stages 1–3"
+        if link_mode == "inline-123"
+        else "qcog rewrite phases over elapsed time"
+    )
+    mode_note = (
+        "Link mode = inline unlinking during apply for stages 1–3"
+        if link_mode == "inline-123"
+        else "Link mode = full relink after rewrite stages"
+    )
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<style>text{font-family:Arial,sans-serif;fill:#18212b}.small{font-size:12px}.axis{stroke:#28323c;stroke-width:1.5}.grid{stroke:#dbe1e7;stroke-width:1}</style>',
-        f'<text x="{width/2}" y="28" text-anchor="middle" font-size="20" font-weight="bold">qcog rewrite phases over elapsed time</text>',
-        f'<text x="{width/2}" y="50" text-anchor="middle" font-size="13">Bar width = measured phase time; bar height = primary parallel work items{" (log y: log10(1 + items))" if args.log_scale else ""}</text>',
+        f'<text x="{width/2}" y="28" text-anchor="middle" font-size="20" font-weight="bold">{esc(title)}</text>',
+        f'<text x="{width/2}" y="50" text-anchor="middle" font-size="13">Bar width = measured phase time; bar height = primary parallel work items{" (log y: log10(1 + items))" if log_scale else ""} · {esc(mode_note)}</text>',
     ]
-    if args.log_scale:
+    if log_scale:
         y_ticks = [0]
         value = 1
         while value < ymax:
@@ -73,7 +85,7 @@ def main() -> int:
     parts += [f'<line class="axis" x1="{left}" y1="{top}" x2="{left}" y2="{height-bottom}"/>',
               f'<line class="axis" x1="{left}" y1="{height-bottom}" x2="{width-right}" y2="{height-bottom}"/>',
               f'<text x="{left+plot_w/2}" y="{height-bottom+54}" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>',
-              f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Modeled work items{" (log scale)" if args.log_scale else ""} (gates / qubits / serial)</text>']
+              f'<text x="24" y="{top+plot_h/2}" text-anchor="middle" font-size="15" transform="rotate(-90 24 {top+plot_h/2})">Modeled work items{" (log scale)" if log_scale else ""} (gates / qubits / serial)</text>']
     for row in rows:
         start = float(row["start_seconds"])
         duration = float(row["duration_seconds"])

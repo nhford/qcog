@@ -51,7 +51,10 @@ def run_one(binary: str, circuit: Path, mode: str, timeout: float) -> dict[str, 
         "status": "runner_error",
         "wall_seconds": "",
         "rounds": "",
+        "input_gates": "",
         "output_gates": "",
+        "gates_removed": "",
+        "reduction_percent": "",
         "first_round_candidates_s1": 0,
         "first_round_rejected_s1": 0,
         "first_round_candidates_s2": 0,
@@ -120,12 +123,18 @@ def summarize(rows: list[dict[str, object]], trials: int) -> list[dict[str, obje
         inline_rounds = median([float(row["rounds"]) for row in inline])
         relink_gates = median([float(row["output_gates"]) for row in relink])
         inline_gates = median([float(row["output_gates"]) for row in inline])
+        input_gates = median([float(row["input_gates"]) for row in relink])
         out: dict[str, object] = {
             "circuit": circuit,
             "relink_median_seconds": relink_time,
             "inline_median_seconds": inline_time,
             "inline_over_relink": inline_time / relink_time if relink_time else "",
             "extra_rounds": inline_rounds - relink_rounds,
+            "input_gates": input_gates,
+            "relink_output_gates": relink_gates,
+            "inline_output_gates": inline_gates,
+            "relink_gates_removed": input_gates - relink_gates,
+            "inline_gates_removed": input_gates - inline_gates,
             "inline_output_gate_delta": inline_gates - relink_gates,
         }
         for stage in (1, 2, 3):
@@ -143,7 +152,7 @@ def chart_svg(summary: list[dict[str, object]], trials: int) -> str:
     if not summary:
         raise ValueError("No circuits completed all trials in both link modes")
 
-    width, height = 1500, 980
+    width, height = 1500, 1230
     panel_x, panel_w = 70, 1360
     total_relink = sum(float(row["relink_median_seconds"]) for row in summary)
     total_inline = sum(float(row["inline_median_seconds"]) for row in summary)
@@ -200,16 +209,41 @@ def chart_svg(summary: list[dict[str, object]], trials: int) -> str:
         parts.append(f'<text x="{x+bar_w/2:.1f}" y="{hist_y+hist_h+20}" text-anchor="middle" font-size="12" class="muted">{label}</text>')
     parts.append(f'<text x="{hist_x+hist_w/2}" y="{hist_y+hist_h+48}" text-anchor="middle" font-size="13" class="muted">Round difference (number of circuits above each bar)</text>')
 
-    # Panel 3: rejected match proposals from the first round, separated by stage.
-    parts.append('<text x="70" y="662" font-size="20" font-weight="700">3. First-round pattern conflicts</text>')
-    parts.append('<text x="70" y="686" font-size="13" class="muted">Inline mode only · summed across the suite · rejected / candidate matches</text>')
+    # Panel 3: realized reduction after the optimizer reaches convergence.
+    input_gate_total = sum(float(row["input_gates"]) for row in summary)
+    relink_removed = sum(float(row["relink_gates_removed"]) for row in summary)
+    inline_removed = sum(float(row["inline_gates_removed"]) for row in summary)
+    parts.append('<text x="70" y="662" font-size="20" font-weight="700">3. Realized gate reduction</text>')
+    parts.append('<text x="70" y="686" font-size="13" class="muted">Input gates minus final output gates, summed across per-circuit medians</text>')
+    reduction_x, reduction_w = panel_x + 300, 960
+    reduction_max = max(relink_removed, inline_removed, 1) * 1.12
+    for tick in range(6):
+        x = reduction_x + reduction_w * tick / 5
+        value = reduction_max * tick / 5
+        parts.append(f'<line class="grid" x1="{x:.1f}" y1="700" x2="{x:.1f}" y2="842"/>')
+        parts.append(f'<text x="{x:.1f}" y="863" text-anchor="middle" font-size="12" class="muted">{value:.0f}</text>')
+    for i, (mode, value, color) in enumerate((
+        ("relink", relink_removed, "#3568a8"),
+        ("inline-123", inline_removed, "#d97706"),
+    )):
+        y = 738 + i * 60
+        bar = value / reduction_max * reduction_w
+        pct = value / input_gate_total * 100 if input_gate_total else 0.0
+        parts.append(f'<text x="{reduction_x-18}" y="{y+5}" text-anchor="end" font-size="14">{escape(MODE_LABELS[mode])}</text>')
+        parts.append(f'<rect x="{reduction_x}" y="{y-14}" width="{bar:.1f}" height="28" rx="4" fill="{color}"/>')
+        parts.append(f'<text x="{reduction_x+bar+10:.1f}" y="{y+5}" font-size="14">{value:.0f} gates ({pct:.1f}%)</text>')
+    parts.append(f'<text x="{reduction_x+reduction_w/2}" y="890" text-anchor="middle" font-size="13" class="muted">Total input: {input_gate_total:.0f} gates · higher means more gates removed at convergence</text>')
+
+    # Panel 4: rejected match proposals from the first round, separated by stage.
+    parts.append('<text x="70" y="950" font-size="20" font-weight="700">4. First-round pattern conflicts</text>')
+    parts.append('<text x="70" y="974" font-size="13" class="muted">Inline mode only · summed across the suite · rejected / candidate matches</text>')
     stages = []
     for stage in (1, 2, 3):
         candidates = sum(float(row[f"first_round_candidates_s{stage}"]) for row in summary)
         rejected = sum(float(row[f"first_round_rejected_s{stage}"]) for row in summary)
         stages.append((stage, candidates, rejected))
     max_rejected = max((rejected for _stage, _candidates, rejected in stages), default=1) or 1
-    conflict_x, conflict_y, conflict_w, conflict_h = panel_x + 180, 720, 1050, 120
+    conflict_x, conflict_y, conflict_w, conflict_h = panel_x + 180, 1008, 1050, 120
     slot = conflict_w / 3
     for i, (stage, candidates, rejected) in enumerate(stages):
         x = conflict_x + i * slot + slot * 0.18
@@ -220,8 +254,8 @@ def chart_svg(summary: list[dict[str, object]], trials: int) -> str:
         parts.append(f'<text x="{x+bar_w/2:.1f}" y="{conflict_y+conflict_h-bar_h-7:.1f}" text-anchor="middle" font-size="13">{rejected:.0f} ({rate:.1f}%)</text>')
         parts.append(f'<text x="{x+bar_w/2:.1f}" y="{conflict_y+conflict_h+22}" text-anchor="middle" font-size="13" class="muted">Stage {stage}: {candidates:.0f} candidates</text>')
     parts += [
-        '<line class="axis" x1="70" y1="910" x2="1430" y2="910"/>',
-        '<text x="750" y="944" text-anchor="middle" font-size="12" class="muted">Inline unlink reserves each affected wire before apply; conflicts are retried in later fixed-point rounds.</text>',
+        '<line class="axis" x1="70" y1="1195" x2="1430" y2="1195"/>',
+        '<text x="750" y="1218" text-anchor="middle" font-size="12" class="muted">Inline unlink reserves each affected wire before apply; conflicts are retried in later fixed-point rounds.</text>',
         '</svg>',
     ]
     return "\n".join(parts)
@@ -280,6 +314,14 @@ def main() -> int:
             for mode in modes:
                 run_index += 1
                 row = run_one(binary, circuit, mode, args.timeout)
+                input_gates = sum(qasm_counts(circuit).values())
+                row["input_gates"] = input_gates
+                if row["status"] == "ok":
+                    row["gates_removed"] = input_gates - int(row["output_gates"])
+                    row["reduction_percent"] = (
+                        100 * float(row["gates_removed"]) / input_gates
+                        if input_gates else 0.0
+                    )
                 row["trial"] = trial
                 row["circuit"] = circuit.relative_to(input_dir).as_posix()
                 raw_rows.append(row)
@@ -292,7 +334,8 @@ def main() -> int:
     raw_path = output_dir / "link_benchmark_runs.csv"
     columns = [
         "circuit", "trial", "mode", "status", "wall_seconds", "rounds",
-        "output_gates", "first_round_candidates_s1", "first_round_rejected_s1",
+        "input_gates", "output_gates", "gates_removed", "reduction_percent",
+        "first_round_candidates_s1", "first_round_rejected_s1",
         "first_round_candidates_s2", "first_round_rejected_s2",
         "first_round_candidates_s3", "first_round_rejected_s3", "error",
     ]
@@ -305,7 +348,9 @@ def main() -> int:
     summary_path = output_dir / "link_benchmark_summary.csv"
     summary_columns = [
         "circuit", "relink_median_seconds", "inline_median_seconds",
-        "inline_over_relink", "extra_rounds", "inline_output_gate_delta",
+        "inline_over_relink", "extra_rounds", "input_gates",
+        "relink_output_gates", "inline_output_gates", "relink_gates_removed",
+        "inline_gates_removed", "inline_output_gate_delta",
         *(f"first_round_{kind}_s{stage}" for stage in (1, 2, 3)
           for kind in ("candidates", "rejected")),
     ]

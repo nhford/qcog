@@ -60,6 +60,7 @@ def write_timeline(
     stderr: str,
     output: Path,
     qubits: int,
+    inline_relink: bool = False,
 ) -> None:
     """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
@@ -77,6 +78,9 @@ def write_timeline(
         ) = match.groups()
         routine_num = int(routine) if routine else 0
         stage_name, short_name = STAGE_NAMES[routine_num]
+        if inline_relink and routine_num in (1, 2, 3):
+            stage_name += " + inline relink"
+            short_name += " + relink"
         if routine_num in (1, 2, 3):
             threads, kind = int(gates_before), "gate-parallel"
         elif routine_num == 4:
@@ -111,6 +115,7 @@ def write_timeline(
                     "threads": row_threads,
                     "gates_before": gates_before,
                     "gates_after": gates_after,
+                    "link_mode": "inline-123" if inline_relink else "relink",
                 }
             )
 
@@ -254,6 +259,7 @@ def run_one(
     timeout: float,
     save_qasm_dir: Path | None,
     timeline_path: Path | None = None,
+    inline_relink: bool = False,
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
@@ -282,9 +288,13 @@ def run_one(
     try:
         with tempfile.TemporaryDirectory(prefix="qcog-bench-") as temp_dir:
             optimized = Path(temp_dir) / "optimized.qasm"
+            command = [binary]
+            if inline_relink:
+                command.extend(["--link-mode", "inline-123"])
+            command.extend(["-f", str(circuit.resolve())])
             with optimized.open("w", encoding="utf-8") as output:
                 result = subprocess.run(
-                    [binary, "-f", str(circuit.resolve())],
+                    command,
                     stdout=output,
                     stderr=subprocess.PIPE,
                     text=True,
@@ -299,7 +309,12 @@ def run_one(
                 return row
 
             if timeline_path is not None:
-                write_timeline(result.stderr, timeline_path, qasm_qubits(circuit))
+                write_timeline(
+                    result.stderr,
+                    timeline_path,
+                    qasm_qubits(circuit),
+                    inline_relink=inline_relink,
+                )
 
             if save_qasm_dir is not None:
                 saved_qasm = save_qasm_dir / circuit.relative_to(input_dir)
@@ -372,6 +387,12 @@ def main() -> int:
     parser.add_argument(
         "--timeline", help="write per-phase thread timeline CSV (single circuit only)"
     )
+    parser.add_argument(
+        "-r",
+        "--inline-relink",
+        action="store_true",
+        help="use the link ablation: inline unlinking during apply for stages 1–3",
+    )
     args = parser.parse_args()
 
     circuit_arg = Path(args.circuit).resolve() if args.circuit else None
@@ -440,6 +461,7 @@ def main() -> int:
                 args.timeout,
                 save_qasm_dir,
                 Path(args.timeline).resolve() if args.timeline else None,
+                inline_relink=args.inline_relink,
             )
             writer.writerow(row)
             print(
