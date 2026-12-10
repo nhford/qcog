@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="600" viewBox="0 0 1280 600">
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#18212b}.small{font-size:12px}.axis{stroke:#28323c;stroke-width:1.5}.grid{stroke:#dbe1e7;stroke-width:1}</style>
+<text x="640.0" y="28" text-anchor="middle" font-size="20" font-weight="bold">Per-phase parallelism over elapsed time</text>
+<line class="grid" x1="100" y1="505.0" x2="1250" y2="505.0"/>
+<text class="small" x="90" y="509.0" text-anchor="end">0</text>
+<line class="grid" x1="100" y1="415.0" x2="1250" y2="415.0"/>
+<text class="small" x="90" y="419.0" text-anchor="end">1,747</text>
+<line class="grid" x1="100" y1="325.0" x2="1250" y2="325.0"/>
+<text class="small" x="90" y="329.0" text-anchor="end">3,493</text>
+<line class="grid" x1="100" y1="235.0" x2="1250" y2="235.0"/>
+<text class="small" x="90" y="239.0" text-anchor="end">5,240</text>
+<line class="grid" x1="100" y1="145.0" x2="1250" y2="145.0"/>
+<text class="small" x="90" y="149.0" text-anchor="end">6,986</text>
+<line class="grid" x1="100" y1="55.0" x2="1250" y2="55.0"/>
+<text class="small" x="90" y="59.0" text-anchor="end">8,733</text>
+<line class="grid" x1="100.0" y1="55" x2="100.0" y2="505"/>
+<text class="small" x="100.0" y="527" text-anchor="middle">0</text>
+<line class="grid" x1="330.0" y1="55" x2="330.0" y2="505"/>
+<text class="small" x="330.0" y="527" text-anchor="middle">0.0302</text>
+<line class="grid" x1="560.0" y1="55" x2="560.0" y2="505"/>
+<text class="small" x="560.0" y="527" text-anchor="middle">0.0604</text>
+<line class="grid" x1="790.0" y1="55" x2="790.0" y2="505"/>
+<text class="small" x="790.0" y="527" text-anchor="middle">0.0906</text>
+<line class="grid" x1="1020.0" y1="55" x2="1020.0" y2="505"/>
+<text class="small" x="1020.0" y="527" text-anchor="middle">0.121</text>
+<line class="grid" x1="1250.0" y1="55" x2="1250.0" y2="505"/>
+<text class="small" x="1250.0" y="527" text-anchor="middle">0.151</text>
+<line class="axis" x1="100" y1="55" x2="100" y2="505"/>
+<line class="axis" x1="100" y1="505" x2="1250" y2="505"/>
+<text x="675.0" y="578" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>
+<text x="24" y="280.0" text-anchor="middle" font-size="15" transform="rotate(-90 24 280.0)">Threads / parallel work items</text>
+<rect x="100.00" y="504.54" width="133.44" height="0.46" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: NOT propagation: 9 work items, 0.017529 s</title></rect>
+<text class="small" x="166.72" y="500.54" text-anchor="middle">R1: NOT propagation</text>
+<rect x="233.44" y="55.00" width="53.14" height="450.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: routine 1: 8,733 work items, 0.006981 s</title></rect>
+<rect x="286.58" y="55.00" width="53.00" height="450.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: routine 3: 8,733 work items, 0.006963 s</title></rect>
+<rect x="339.58" y="55.00" width="85.51" height="450.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: routine 2: 8,733 work items, 0.011233 s</title></rect>
+<text class="small" x="382.34" y="67.00" text-anchor="middle">R1: routine 2</text>
+<rect x="425.09" y="100.65" width="49.39" height="404.35" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: routine 3: 7,847 work items, 0.006488 s</title></rect>
+<rect x="474.48" y="100.65" width="49.36" height="404.35" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: routine 1: 7,847 work items, 0.006484 s</title></rect>
+<rect x="523.84" y="100.65" width="82.17" height="404.35" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: routine 2: 7,847 work items, 0.010794 s</title></rect>
+<text class="small" x="564.92" y="96.65" text-anchor="middle">R1: routine 2</text>
+<rect x="606.00" y="504.95" width="90.12" height="0.05" fill="#68737d" stroke="white" stroke-width="1"><title>Round 1: routine 4 (Rz phase merge): 1 work items, 0.011839 s</title></rect>
+<text class="small" x="651.06" y="500.95" text-anchor="middle">R1: routine 4 (Rz phase merge)</text>
+<rect x="696.12" y="165.17" width="70.03" height="339.83" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: routine 3: 6,595 work items, 0.0092 s</title></rect>
+<text class="small" x="731.14" y="161.17" text-anchor="middle">R1: routine 3</text>
+<rect x="766.16" y="184.34" width="42.53" height="320.66" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: routine 2: 6,223 work items, 0.005587 s</title></rect>
+<rect x="808.69" y="504.54" width="94.21" height="0.46" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: NOT propagation: 9 work items, 0.012376 s</title></rect>
+<text class="small" x="855.79" y="500.54" text-anchor="middle">R2: NOT propagation</text>
+<rect x="902.90" y="184.39" width="42.34" height="320.61" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: routine 1: 6,222 work items, 0.005562 s</title></rect>
+<rect x="945.24" y="184.39" width="42.03" height="320.61" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: routine 3: 6,222 work items, 0.005522 s</title></rect>
+<rect x="987.27" y="184.39" width="42.19" height="320.61" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: routine 2: 6,222 work items, 0.005542 s</title></rect>
+<rect x="1029.46" y="184.39" width="42.02" height="320.61" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: routine 3: 6,222 work items, 0.00552 s</title></rect>
+<rect x="1071.48" y="184.39" width="41.99" height="320.61" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: routine 1: 6,222 work items, 0.005516 s</title></rect>
+<rect x="1113.47" y="184.39" width="42.19" height="320.61" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: routine 2: 6,222 work items, 0.005542 s</title></rect>
+<rect x="1155.65" y="504.95" width="10.13" height="0.05" fill="#68737d" stroke="white" stroke-width="1"><title>Round 2: routine 4 (Rz phase merge): 1 work items, 0.001331 s</title></rect>
+<rect x="1165.79" y="184.39" width="42.03" height="320.61" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: routine 3: 6,222 work items, 0.005521 s</title></rect>
+<rect x="1207.81" y="184.39" width="42.19" height="320.61" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: routine 2: 6,222 work items, 0.005542 s</title></rect>
+<rect x="100" y="541" width="13" height="13" fill="#e6a23c"/>
+<text class="small" x="119" y="552">qubit-parallel</text>
+<rect x="233" y="541" width="13" height="13" fill="#3568a8"/>
+<text class="small" x="252" y="552">gate-parallel</text>
+<rect x="359" y="541" width="13" height="13" fill="#68737d"/>
+<text class="small" x="378" y="552">host / serial</text>
+</svg>

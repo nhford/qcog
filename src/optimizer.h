@@ -22,15 +22,21 @@ struct LightPassStageStats {
   int gates_after = 0;
   bool changed = false;
   float elapsed_ms = 0.0f;
+  float relink_before_ms = 0.0f;
+  float relink_after_ms = 0.0f;
 };
 
 struct LightPassReport {
   int rounds = 0;
+  int compaction_calls = 0;
+  float compact_elapsed_ms = 0.0f;
+  int capacity_growths = 0;
+  float capacity_growth_ms = 0.0f;
   std::vector<LightPassStageStats> stages;
 };
 
-// Owns the GPU copy for one call to light_pass, iterating the Light routine
-// sequence to a fixed point and copying the result back once.
+// Owns the GPU working copy for one light_pass call. The optimizer alternates
+// GPU-parallel rewrites with host-serial propagation and final compaction.
 class CudaOptimizer {
 public:
   CudaOptimizer() = default;
@@ -46,12 +52,14 @@ public:
 
 private:
   void setup(const Circuit &host);
+  float ensure_capacity(Circuit &host, int min_capacity);
+  void copy_from_host(const Circuit &host);
   void optimize();
   void copy_to_host(Circuit &host) const;
 
   void run_sequence_stage(int round, int stage, Circuit &host,
                           LightPassReport &report);
-  void run_not_propagation(int round, LightPassReport &report);
+  void run_not_propagation(int round, Circuit &host, LightPassReport &report);
 
   unsigned char *device_storage_ = nullptr;
   // The view itself lives on the GPU so kernels can receive it by reference.
@@ -62,7 +70,6 @@ private:
   int *device_num_gates_ = nullptr;
   int *device_changed_ = nullptr;
   bool ready_ = false;
-
   int _num_threads = 256;
 
   /* which gate thread's pattern writes to this gate */

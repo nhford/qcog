@@ -3,6 +3,7 @@
 #include <climits>
 #include <new>
 #include <stdexcept>
+#include <utility>
 
 static int calculate_gate_capacity(int gate_count, int qubit_count) {
   if (gate_count < 0 || qubit_count < 0)
@@ -40,6 +41,47 @@ Circuit::Circuit(int gate_count, int qubit_count)
     std::fill_n(gates.qtail_indices, num_qubits, -1);
     std::fill_n(gates.xz_carry, num_qubits, NO);
   }
+}
+
+void Circuit::reserve_gate_capacity(int new_capacity) {
+  if (new_capacity <= gate_capacity)
+    return;
+  if (new_capacity < num_gates)
+    throw std::invalid_argument("New gate capacity is smaller than gate count");
+  std::unique_ptr<unsigned char[]> new_storage(
+      new unsigned char[static_cast<std::size_t>(new_capacity) *
+                            (sizeof(GATE) + 2 * sizeof(float) + 6 * sizeof(int)) +
+                        static_cast<std::size_t>(num_qubits) *
+                            (2 * sizeof(int) + sizeof(CARRY))]);
+  CircuitView new_gates = circuit_view(new_storage.get(), new_capacity, num_qubits);
+  std::fill_n(new_gates.gate_type, new_capacity, GATE::TOMBSTONE);
+  std::fill_n(new_gates.angle_pi[0], new_capacity, 0.0f);
+  std::fill_n(new_gates.angle_pi[1], new_capacity, 0.0f);
+  std::fill_n(new_gates.qubit_0, new_capacity, -1);
+  std::fill_n(new_gates.qubit_1, new_capacity, -1);
+  for (int operand = 0; operand < 2; ++operand) {
+    std::fill_n(new_gates.next_idx[operand], new_capacity, -1);
+    std::fill_n(new_gates.prev_idx[operand], new_capacity, -1);
+  }
+  for (int q = 0; q < num_qubits; ++q) {
+    new_gates.qstart_indices[q] = gates.qstart_indices[q];
+    new_gates.qtail_indices[q] = gates.qtail_indices[q];
+    new_gates.xz_carry[q] = gates.xz_carry[q];
+  }
+  for (int i = 0; i < gate_capacity; ++i) {
+    new_gates.gate_type[i] = gates.gate_type[i];
+    new_gates.angle_pi[0][i] = gates.angle_pi[0][i];
+    new_gates.angle_pi[1][i] = gates.angle_pi[1][i];
+    new_gates.qubit_0[i] = gates.qubit_0[i];
+    new_gates.qubit_1[i] = gates.qubit_1[i];
+    for (int operand = 0; operand < 2; ++operand) {
+      new_gates.next_idx[operand][i] = gates.next_idx[operand][i];
+      new_gates.prev_idx[operand][i] = gates.prev_idx[operand][i];
+    }
+  }
+  storage = std::move(new_storage);
+  gate_capacity = new_capacity;
+  gates = circuit_view(storage.get(), gate_capacity, num_qubits);
 }
 
 CircuitView circuit_view(unsigned char *storage, int gate_capacity,

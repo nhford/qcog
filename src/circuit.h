@@ -33,6 +33,7 @@ struct Circuit {
   CircuitView gates;
 
   Circuit(int gate_count, int qubit_count);
+  void reserve_gate_capacity(int new_capacity);
   std::size_t bytes() const;
 };
 
