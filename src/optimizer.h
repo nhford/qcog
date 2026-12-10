@@ -14,7 +14,7 @@ enum Pattern {
   RZ_MERGE
 };
 
-enum class LinkMode { FullRelink, InlineStages123 };
+enum class LinkMode { FullRelink, InlineStages123, PerGateStages1234 };
 
 struct LightPassStageStats {
   int round = 0;
@@ -77,7 +77,7 @@ private:
   int *device_num_gates_ = nullptr;
   int *device_changed_ = nullptr;
   bool ready_ = false;
-  LinkMode link_mode_ = LinkMode::FullRelink;
+  LinkMode link_mode_ = LinkMode::InlineStages123;
   int _num_threads = 256;
 
   /* which gate thread's pattern writes to this gate */

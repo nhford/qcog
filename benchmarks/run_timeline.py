@@ -16,8 +16,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default="./qcog")
     parser.add_argument("--circuit", required=True)
-    parser.add_argument("-r", "--inline-relink", action="store_true",
-                        help="use inline unlinking during apply for rewrite stages 1–3")
+    parser.add_argument("-r", "--full-relink", action="store_true",
+                        help="use the full-relink baseline after stages 1–3")
     parser.add_argument("-l", "--log-scale", type=int, choices=(0, 1), default=0,
                         metavar="0|1", help="use logarithmic y-axis when set to 1")
     parser.add_argument("--timeline-csv", default="results/thread_timeline.csv")
@@ -35,7 +35,7 @@ def main() -> int:
         "--output", "/tmp/qcog_timeline_results.csv",
         "--timeline", str(timeline_csv),
     ]
-    if args.inline_relink:
+    if args.full_relink:
         run_command.append("-r")
     subprocess.run(run_command, cwd=ROOT, check=True)
 
