@@ -40,7 +40,7 @@ serve-site:
 	cd docs && bundle exec jekyll serve --destination ../_site
 
 CXX ?= c++
-.PHONY: test test-gpu test-all test-commutation test-phase-merge
+.PHONY: test test-gpu test-all test-commutation test-phase-merge test-fused-rewrite
 test: tests/qasm_test
 	./tests/qasm_test benchmarks/small/tof_*.qasm benchmarks/small/vqe_4.qasm
 
@@ -58,6 +58,9 @@ test-commutation: tests/commutation_test
 test-phase-merge: tests/phase_merge_test
 	./tests/phase_merge_test
 
+test-fused-rewrite: tests/fused_rewrite_test
+	./tests/fused_rewrite_test
+
 test-all: test test-gpu
 
 tests/gpu_test: tests/gpu_test.cu src/circuit.cpp src/qasm.cpp src/optimizer.cu src/circuit.h src/qasm.h src/optimizer.h
@@ -68,3 +71,6 @@ tests/commutation_test: tests/commutation_test.cu src/circuit.cpp src/qasm.cpp s
 
 tests/phase_merge_test: tests/phase_merge_test.cu src/circuit.cpp src/qasm.cpp src/optimizer.cu src/circuit.h src/qasm.h src/optimizer.h
 	$(NVCC) -ccbin $(NVCC_HOST_COMPILER) $(NVCCFLAGS) -Isrc src/circuit.cpp src/qasm.cpp tests/phase_merge_test.cu -o $@
+
+tests/fused_rewrite_test: tests/fused_rewrite_test.cu src/circuit.cpp src/qasm.cpp src/optimizer.cu src/circuit.h src/qasm.h src/optimizer.h
+	$(NVCC) -ccbin $(NVCC_HOST_COMPILER) $(NVCCFLAGS) -Isrc src/circuit.cpp src/qasm.cpp tests/fused_rewrite_test.cu -o $@

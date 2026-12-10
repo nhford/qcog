@@ -163,8 +163,8 @@ float CudaOptimizer::ensure_capacity(Circuit &host, int min_capacity) {
 }
 
 /** @brief Asserts rz gate angle is pi/2 || -pi/2 */
-static __device__ inline bool is_phase_gate(const float *angle) {
-  return (angle[0] == 0.5f || angle[0] == -0.5f) && angle[1] == 0.0f;
+static __device__ inline bool is_phase_gate(const double *angle) {
+  return (angle[0] == 0.5 || angle[0] == -0.5) && angle[1] == 0.0;
 }
 
 //
@@ -256,7 +256,7 @@ static __device__ inline bool match_hp(int idx, int next_1_idx, int next_2_idx,
       circuit.gate_type[next_2_idx] != GATE::HADAMARD)
     return false;
 
-  float angle[] = {circuit.angle_pi[0][next_1_idx],
+  double angle[] = {circuit.angle_pi[0][next_1_idx],
                    circuit.angle_pi[1][next_1_idx]};
   if (!is_phase_gate(angle))
     return false;
@@ -277,7 +277,7 @@ static __device__ inline bool match_hpc(int idx, int next_1_idx, int next_2_idx,
       circuit.gate_type[next_2_idx] != GATE::CNOT)
     return false;
 
-  float next_1_angle[] = {circuit.angle_pi[0][next_1_idx],
+  double next_1_angle[] = {circuit.angle_pi[0][next_1_idx],
                           circuit.angle_pi[1][next_1_idx]};
   if (!is_phase_gate(next_1_angle))
     return false;
@@ -777,7 +777,7 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
       int p = circuit.next_idx[0][h1];
       int h2 = circuit.next_idx[0][p];
 
-      float p_angle = circuit.angle_pi[0][p];
+      double p_angle = circuit.angle_pi[0][p];
 
       // change h1 and h2 to p_conj types
       circuit.gate_type[h1] = GATE::RZ;
@@ -809,7 +809,7 @@ __global__ void apply(int N, CircuitView &circuit, int *device_is_selected,
       circuit.gate_type[h2] = GATE::TOMBSTONE;
 
       // flip both p and pconj
-      float p_angle = circuit.angle_pi[0][p];
+      double p_angle = circuit.angle_pi[0][p];
       circuit.angle_pi[0][p] = -1 * p_angle;
       circuit.angle_pi[0][pconj] = p_angle;
       break;
@@ -1067,8 +1067,8 @@ static void host_append_wire_gate(int qubit, GATE gate, int &next_gate,
     return;
   const int idx = next_gate++;
   circuit.gate_type[idx] = gate;
-  circuit.angle_pi[0][idx] = gate == GATE::RZ ? 1.0f : 0.0f;
-  circuit.angle_pi[1][idx] = 0.0f;
+  circuit.angle_pi[0][idx] = gate == GATE::RZ ? 1.0 : 0.0;
+  circuit.angle_pi[1][idx] = 0.0;
   circuit.qubit_0[idx] = qubit;
   circuit.qubit_1[idx] = -1;
   const int tail = circuit.qtail_indices[qubit];
@@ -1109,8 +1109,8 @@ static bool host_not_propagation(int N, int capacity, int num_qubits,
         circuit.xz_carry[q0] = X;
     } else if (gate == GATE::RZ) {
       CARRY carry = circuit.xz_carry[q0];
-      float angle_pi = circuit.angle_pi[0][idx];
-      float remainder = circuit.angle_pi[1][idx];
+      double angle_pi = circuit.angle_pi[0][idx];
+      double remainder = circuit.angle_pi[1][idx];
       const bool has_x = host_carry_has_x(carry);
       const bool has_z = host_carry_has_z(carry);
       if (has_x) {
@@ -1118,10 +1118,10 @@ static bool host_not_propagation(int N, int capacity, int num_qubits,
         remainder = -remainder;
       }
       if (has_z) {
-        angle_pi += 1.0f;
+        angle_pi += 1.0;
         circuit.xz_carry[q0] = host_make_carry(has_x, false);
       }
-      if (angle_pi == 0.0f && remainder == 0.0f)
+      if (angle_pi == 0.0 && remainder == 0.0)
         circuit.gate_type[idx] = GATE::TOMBSTONE;
       else {
         circuit.angle_pi[0][idx] = angle_pi;
@@ -1208,8 +1208,8 @@ __global__ void rz_merge(int num_groups, CircuitView *device_gates,
     return;
 
   const int first_gate = gate_indices[begin];
-  float angle_pi = device_gates->angle_pi[0][first_gate];
-  float angle_remainder = device_gates->angle_pi[1][first_gate];
+  double angle_pi = device_gates->angle_pi[0][first_gate];
+  double angle_remainder = device_gates->angle_pi[1][first_gate];
   for (int pos = begin + 1; pos < end; ++pos) {
     const int gate = gate_indices[pos];
     angle_pi += device_gates->angle_pi[0][gate];

@@ -56,7 +56,7 @@ static std::vector<Complex> simulate(const Circuit &c, int basis) {
   return state;
 }
 
-static void equivalent(const Circuit &a, const Circuit &b) {
+static void equivalent(const Circuit &a, const Circuit &b, double tolerance = 2e-6) {
   require(a.num_qubits == b.num_qubits, "qubit count changed");
   Complex phase = 1;
   bool found = false;
@@ -67,11 +67,11 @@ static void equivalent(const Circuit &a, const Circuit &b) {
         phase = av[i] / bv[i];
         found = true;
       }
-      require(std::abs(av[i] - phase * bv[i]) < 2e-6,
+      require(std::abs(av[i] - phase * bv[i]) < tolerance,
               "operator differs on basis " + std::to_string(basis));
     }
   }
-  require(found && std::abs(std::abs(phase) - 1) < 2e-6, "invalid global phase");
+  require(found && std::abs(std::abs(phase) - 1) < tolerance, "invalid global phase");
 }
 
 static void links(const Circuit &c) {
@@ -203,6 +203,32 @@ int main() {
     int count = 0;
     check(cudaGetDeviceCount(&count));
     require(count > 0, "CUDA GPU required");
+    for (auto mode : {LocalRewriteMode::Separate, LocalRewriteMode::Fused}) {
+      const std::string name = mode == LocalRewriteMode::Fused ? "fused" : "separate";
+      run("double accumulation / " + name, [&] {
+        auto input = parse(1, "rz(1) q[0];\nrz(1e-9) q[0];\nrz(-1) q[0];\n");
+        auto result = clone(input);
+        CudaOptimizer optimizer;
+        optimizer.light_pass(result, false, mode);
+        require(result.num_gates == 1 && result.gates.gate_type[0] == RZ,
+                "small surviving rotation was lost");
+        require(std::abs(result.gates.angle_pi[1][0] - 1e-9) < 1e-15,
+                "rotation accumulation lost double precision");
+        equivalent(input, result, 1e-12);
+        links(result);
+      });
+      run("near phase angle / " + name, [&] {
+        auto input = parse(1, "h q[0];\nrz(0.50000001*pi) q[0];\nh q[0];\n");
+        auto result = clone(input);
+        CudaOptimizer optimizer;
+        optimizer.light_pass(result, false, mode);
+        require(result.num_gates == 3 && result.gates.gate_type[0] == HADAMARD &&
+                    result.gates.gate_type[1] == RZ &&
+                    result.gates.angle_pi[0][1] == 0.50000001,
+                "near phase gate was rounded to exactly pi/2");
+        equivalent(input, result, 1e-12);
+      });
+    }
     for (int threads : {1, 4, 32, 256})
       run("single fused launch / " + std::to_string(threads), [&] { single_round(threads); });
     run("all rewrite classes in a full schedule", [&] {

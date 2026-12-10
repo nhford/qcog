@@ -215,10 +215,10 @@ __global__ void probe(CircuitView circuit, int start, int next, Operation op,
   }
   else if (op == TERMINATE)
     result->value = match_pair(start, next, circuit, owners, selected,
-                               &result->next, 0, stage);
+                               &result->next, 0, stage, nullptr, 0, false);
   else {
     result->value = match_pair(start, next, circuit, owners, selected,
-                               &result->next, 0, stage);
+                               &result->next, 0, stage, nullptr, 0, false);
     result->pattern = selected[start];
     result->owner_a = owners[start];
     result->owner_b = result->value ? owners[result->next] : INT_MAX;

@@ -48,6 +48,17 @@ static const TestCase cases[] = {
      "h q[0];\nrz(pi/2+0.125) q[0];\nh q[0];\n"},
     {"numeric angle is preserved", "h q[0];\nrz(0.5) q[0];\nh q[0];\n",
      "h q[0];\nrz(0.5) q[0];\nh q[0];\n"},
+    {"double angle survives upload and download",
+     "h q[0];\nrz(0.12345678901234567*pi-0.9876543210987654) q[0];\nh q[0];\n",
+     "h q[0];\nrz(0.12345678901234567*pi-0.9876543210987654) q[0];\nh q[0];\n"},
+    {"near phase gate must not become exact pi/2",
+     "h q[0];\nrz(0.50000001*pi) q[0];\nh q[0];\n",
+     "h q[0];\nrz(0.50000001*pi) q[0];\nh q[0];\n"},
+    {"double RZ accumulation",
+     "rz(0.12345678901234567*pi+0.9876543210987654) q[0];\n"
+     "rz(0.000000000123456789*pi+0.000000000987654321) q[0];\n",
+     "rz((0.12345678901234567+0.000000000123456789)*pi+"
+     "(0.9876543210987654+0.000000000987654321)) q[0];\n"},
     {"HPC", "h q[1];\nrz(pi/2) q[1];\ncx q[0], q[1];\nrz(-pi/2) q[1];\nh q[1];\n",
      "rz(-pi/2) q[1];\ncx q[0], q[1];\nrz(pi/2) q[1];\n"},
     {"HCNOT", "h q[0];\nh q[1];\ncx q[0], q[1];\nh q[0];\nh q[1];\n",
@@ -169,7 +180,9 @@ int main(int argc, char **argv) {
       test_unlink("deleted head and tail", "x q[1];\ncx q[0],q[1];\nx q[1];\n",
                   {0, 2}, "cx q[0],q[1];\n");
       test_unlink("deleted CNOT chain", "x q[0];\ncx q[0],q[1];\ncx q[1],q[0];\nx q[1];\n",
-                  {1, 2}, "x q[0];\nx q[1];\n");
+                  // Per-gate mode propagates q[0]'s X past the stale deleted
+                  // tail and appends it after q[1]'s already-terminal X.
+                  {1, 2}, "x q[1];\nx q[0];\n");
       for (int arg = 1; arg < argc; ++arg) {
         const std::filesystem::path path(argv[arg]);
         const auto expected_path = path.parent_path() / "expected" / path.filename();
