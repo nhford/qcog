@@ -205,10 +205,8 @@ static void run_phase(Circuit &input, int threads, int expected_count = -1) {
       count, d.view, thrust::raw_pointer_cast(device_indices.data()),
       thrust::raw_pointer_cast(device_offsets.data()));
   check(cudaGetLastError());
-  relink<<<(input.num_qubits + threads - 1) / threads, threads>>>(
-      input.num_gates, input.num_qubits, *d.view);
-  check(cudaGetLastError());
-  check(cudaDeviceSynchronize());
+  relink_per_gate_on_gpu(input.num_gates, input.num_qubits,
+                         input.gate_capacity, d.storage, d.view, threads);
   check(cudaMemcpy(input.storage.get(), d.storage, input.bytes(),
                    cudaMemcpyDeviceToHost));
 

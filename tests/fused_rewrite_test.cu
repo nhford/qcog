@@ -122,8 +122,7 @@ static void single_round(int threads) {
   match<<<(c.num_gates + threads - 1) / threads, threads>>>(
       c.num_gates, *d.view, thrust::raw_pointer_cast(owners.data()),
       thrust::raw_pointer_cast(selected.data()),
-      thrust::raw_pointer_cast(partners.data()), fused_local_stage,
-      nullptr, c.gate_capacity, false);
+      thrust::raw_pointer_cast(partners.data()), fused_local_stage);
   check(cudaGetLastError());
   std::vector<int> chosen(c.num_gates);
   check(cudaMemcpy(chosen.data(), thrust::raw_pointer_cast(selected.data()),
@@ -133,12 +132,11 @@ static void single_round(int threads) {
             "one fused launch did not select pattern " + std::to_string(pattern));
   apply<<<(c.num_gates + threads - 1) / threads, threads>>>(
       c.num_gates, *d.view, thrust::raw_pointer_cast(selected.data()),
-      thrust::raw_pointer_cast(partners.data()), thrust::raw_pointer_cast(changed.data()), false);
+      thrust::raw_pointer_cast(partners.data()),
+      thrust::raw_pointer_cast(changed.data()));
   check(cudaGetLastError());
-  relink<<<(c.num_qubits + threads - 1) / threads, threads>>>(
-      c.num_gates, c.num_qubits, *d.view);
-  check(cudaGetLastError());
-  check(cudaDeviceSynchronize());
+  relink_per_gate_on_gpu(c.num_gates, c.num_qubits, c.gate_capacity,
+                         d.storage, d.view, threads);
   check(cudaMemcpy(c.storage.get(), d.storage, c.bytes(), cudaMemcpyDeviceToHost));
   int live = 0;
   for (int g = 0; g < c.num_gates; ++g) live += c.gates.gate_type[g] != TOMBSTONE;
