@@ -126,6 +126,9 @@ Run `make popqc-benchmark` to process every QASM circuit in
 `benchmarks/popqc/` without the 50-circuit cohort limit. The results go to
 `results/popqc/optimizer_results.csv`.
 
+Run `make popqc-optimize` to benchmark the same circuits and write each
+optimized QASM under `results/popqc/optimized/`.
+
 ## Repository layout
 
 - `docs/` — Jekyll website source and page layout.
