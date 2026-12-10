@@ -209,17 +209,15 @@ int main() {
       auto c = parse(10, mixed);
       compare("all rewrite classes", c, 256, 8);
     });
-    run("fused inline links with final host compaction", [&] {
+    run("fused per-gate repair with final host compaction", [&] {
       auto input = parse(10, mixed), result = clone(input);
-      CudaOptimizer optimizer(LinkMode::InlineStages123);
+      CudaOptimizer optimizer;
       auto report = optimizer.light_pass(result, false, LocalRewriteMode::Fused);
       equivalent(input, result);
       links(result);
-      require(report.compaction_calls == 1, "inline fused must compact once");
+      require(report.compaction_calls == 1, "fused must compact once");
       require(report.stages.size() == static_cast<std::size_t>(5 * report.rounds),
-              "inline fused must run three local passes per round");
-      require(report.first_round_candidates > 0,
-              "inline fused must count candidates by original routine class");
+              "fused must run three local passes per round");
     });
     for (int threads : {1, 32, 256})
       for (const auto &f : fixtures)

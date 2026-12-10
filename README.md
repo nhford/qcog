@@ -24,33 +24,17 @@ NOT-induced affine offsets in its parity labels, so it remains safe before
 that propagation pass.
 
 Pauli propagation and the single final stable compaction run on the CPU.
-Per-gate repair is the default: after stages 1–4 and Pauli
-propagation, one thread per live gate repairs links that pass through
-tombstones. It skips the pre-Pauli relink because the preceding rewrite stages
-leave valid links. Compaction runs once, after the optimizer converges.
-
-Run `make relink-ablation` on a CUDA machine to compare per-gate repair with the
-two retained reference modes: inline unlinking during stages 1–3 and full
-per-qubit relinking (`make link-benchmark` is an alias). Those reference paths
-remain only to make the ablation reproducible; ordinary optimizer runs default
-to per-gate repair. The benchmark runs the same 50-circuit suite four times per
-mode by default, rotating mode order. It writes per-run and per-circuit CSVs
-plus a PNG with total wall time, extra convergence rounds,
-realized gate reduction at convergence, and inline-mode first-round rejected
-match counts by stage to `results/link-benchmark/`. The gate-reduction panel
-reports input gates minus final output gates for each mode. Override the
-defaults with
-`CIRCUIT_LIMIT=...` and `LINK_TRIALS=...`. PNG conversion requires
-`rsvg-convert` or ImageMagick.
+Per-gate repair is the only link-repair implementation: after each rewrite
+stage and the Pauli propagation pass, one thread per live gate repairs links
+that pass through tombstones. The optimizer skips a pre-propagation relink
+because the preceding rewrite stages leave valid links. Compaction runs once,
+after the optimizer converges.
 
 To make a timeline for one circuit, run `make timeline CIRCUIT=...`. Routine 4
-always uses one GPU worker per Rz gate; there are no switches for the retired
-CPU and per-qubit ablation modes. Add `TIMELINE_FLAGS="-l 1"` for a logarithmic
+always uses one GPU worker per Rz gate. Add `TIMELINE_FLAGS="-l 1"` for a logarithmic
 y-axis. Routine 4 is split into candidate selection, per-Rz causal walks,
 sort/group, GPU merge, and relink bars; unaccounted stage time appears as Rz
-overhead. Add `-i` for inline unlinking or `-r` for full per-qubit relinking.
-The flags are passed through `TIMELINE_FLAGS` because Make reserves `-r` and
-`-l` for its own options.
+overhead.
 
 Internally, the lifecycle is:
 

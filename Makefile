@@ -4,10 +4,9 @@ NVCC_HOST_COMPILER ?= g++-11
 PYTHON ?= python3
 INPUT ?= benchmarks/small/tof_3.qasm
 CIRCUIT_LIMIT ?= 50
-LINK_TRIALS ?= 4
 TIMELINE_FLAGS ?=
 
-.PHONY: all run draw benchmark optimize relink-ablation link-benchmark timeline serve-site
+.PHONY: all run draw benchmark optimize timeline serve-site
 .DELETE_ON_ERROR:
 
 all: qcog
@@ -26,11 +25,6 @@ benchmark: qcog
 
 optimize: qcog
 	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --limit "$(CIRCUIT_LIMIT)" --save-qasm-dir results/optimized
-
-relink-ablation: qcog
-	$(PYTHON) benchmarks/run_link_benchmark.py --binary ./qcog --input-dir benchmarks --limit "$(CIRCUIT_LIMIT)" --trials "$(LINK_TRIALS)" --output-dir results/link-benchmark
-
-link-benchmark: relink-ablation
 
 timeline: qcog
 	@test -n "$(CIRCUIT)" || (echo "Usage: make timeline CIRCUIT=benchmarks/small/circuit.qasm" && exit 1)
