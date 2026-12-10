@@ -60,7 +60,7 @@ def write_timeline(
     stderr: str,
     output: Path,
     qubits: int,
-    inline_relink: bool = False,
+    inline_relink: bool = True,
 ) -> None:
     """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
@@ -389,10 +389,12 @@ def main() -> int:
     )
     parser.add_argument(
         "-r",
-        "--inline-relink",
-        action="store_true",
-        help="use the link ablation: inline unlinking during apply for stages 1–3",
+        "--full-relink",
+        dest="inline_relink",
+        action="store_false",
+        help="use the full-relink baseline after stages 1–3 (default is inline unlinking)",
     )
+    parser.set_defaults(inline_relink=True)
     args = parser.parse_args()
 
     circuit_arg = Path(args.circuit).resolve() if args.circuit else None

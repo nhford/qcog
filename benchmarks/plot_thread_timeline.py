@@ -44,11 +44,12 @@ def main() -> int:
     y_transform = (lambda value: math.log10(value + 1)) if log_scale else (lambda value: value)
     y_max = y_transform(ymax) or 1
     esc = html.escape
+    # Older timeline CSVs predate the mode column and were generated with full relinking.
     link_mode = rows[0].get("link_mode", "relink")
     title = (
-        "qcog timeline · inline relink, stages 1–3"
+        "qcog timeline · inline link updates, stages 1–3"
         if link_mode == "inline-123"
-        else "qcog rewrite phases over elapsed time"
+        else "qcog timeline · full relink after stages 1–3"
     )
     mode_note = (
         "Link mode = inline unlinking during apply for stages 1–3"
@@ -108,13 +109,18 @@ def main() -> int:
         parts += [f'<rect x="{legend_x}" y="{legend_y}" width="13" height="13" fill="{color}"/>',
                   f'<text class="small" x="{legend_x+19}" y="{legend_y+11}">{esc(kind)}</text>']
         legend_x += 35 + len(kind) * 7
+    rewrite_link_note = (
+        "H/S/C bars include inline link updates during apply; routine 4 still relinks after merging."
+        if link_mode == "inline-123"
+        else "H/S/C bars show gate-parallel rewrites; full relinking is a separate qubit-parallel bar."
+    )
     notes = [
         "Phase key: P = X/Z Pauli propagation; H = Hadamard identities (H-P-H, H-P-CNOT-P†-H, H-CNOT-H).",
         "S = H/X cancellation plus Rz commuting merge; C = CNOT commutation search/cancellation; Z = Rz parity-group merge.",
         "Complexity per pass: H matching is O(G) total work. The Rz/CNOT forward-commutation searches are O(G²) worst case if unbounded;",
         "this code caps each start at 64 candidates, making the implemented scan O(64G) = O(G) for a fixed cap, but may miss farther matches. G = gates.",
         "P is host serial Pauli propagation; its before/after relinks are separate qubit-parallel bars. Final compaction is also shown separately.",
-        "H/S/C bars show gate-parallel rewrites; relinking and compaction are separate. Z uses host parity grouping and GPU merge, with relinking split out.",
+        rewrite_link_note + " Z uses host parity grouping and GPU merge, with relinking split out.",
     ]
     for index, note in enumerate(notes):
         parts.append(f'<text x="{left}" y="{height-bottom+119+index*19}" font-size="12">{esc(note)}</text>')

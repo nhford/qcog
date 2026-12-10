@@ -26,10 +26,11 @@ ROUNDS = re.compile(r"Light pass converged after\s+(\d+)\s+rounds\.")
 LINK_COUNTS = re.compile(
     r"First-round stage ([123]) link matches: candidates=(\d+), rejected=(\d+)"
 )
-MODES = ("relink", "inline-123")
+MODES = ("relink", "inline-123", "per-gate-1234")
 MODE_LABELS = {
-    "relink": "Full relink after stages 1–3",
+    "relink": "Per-qubit full relink",
     "inline-123": "Inline unlink in stages 1–3",
+    "per-gate-1234": "Per-gate repair after stages 1–4",
 }
 
 
@@ -113,29 +114,40 @@ def summarize(rows: list[dict[str, object]], trials: int) -> list[dict[str, obje
     summary: list[dict[str, object]] = []
     circuits = sorted({circuit for circuit, _mode in grouped})
     for circuit in circuits:
-        relink = grouped.get((circuit, "relink"), [])
-        inline = grouped.get((circuit, "inline-123"), [])
-        if len(relink) != trials or len(inline) != trials:
+        by_mode = {mode: grouped.get((circuit, mode), []) for mode in MODES}
+        if any(len(by_mode[mode]) != trials for mode in MODES):
             continue
+        relink = by_mode["relink"]
+        inline = by_mode["inline-123"]
+        per_gate = by_mode["per-gate-1234"]
         relink_time = median([float(row["wall_seconds"]) for row in relink])
         inline_time = median([float(row["wall_seconds"]) for row in inline])
+        per_gate_time = median([float(row["wall_seconds"]) for row in per_gate])
         relink_rounds = median([float(row["rounds"]) for row in relink])
         inline_rounds = median([float(row["rounds"]) for row in inline])
+        per_gate_rounds = median([float(row["rounds"]) for row in per_gate])
         relink_gates = median([float(row["output_gates"]) for row in relink])
         inline_gates = median([float(row["output_gates"]) for row in inline])
+        per_gate_gates = median([float(row["output_gates"]) for row in per_gate])
         input_gates = median([float(row["input_gates"]) for row in relink])
         out: dict[str, object] = {
             "circuit": circuit,
             "relink_median_seconds": relink_time,
             "inline_median_seconds": inline_time,
+            "per_gate_median_seconds": per_gate_time,
             "inline_over_relink": inline_time / relink_time if relink_time else "",
-            "extra_rounds": inline_rounds - relink_rounds,
+            "per_gate_over_relink": per_gate_time / relink_time if relink_time else "",
+            "inline_extra_rounds": inline_rounds - relink_rounds,
+            "per_gate_extra_rounds": per_gate_rounds - relink_rounds,
             "input_gates": input_gates,
             "relink_output_gates": relink_gates,
             "inline_output_gates": inline_gates,
+            "per_gate_output_gates": per_gate_gates,
             "relink_gates_removed": input_gates - relink_gates,
             "inline_gates_removed": input_gates - inline_gates,
+            "per_gate_gates_removed": input_gates - per_gate_gates,
             "inline_output_gate_delta": inline_gates - relink_gates,
+            "per_gate_output_gate_delta": per_gate_gates - relink_gates,
         }
         for stage in (1, 2, 3):
             out[f"first_round_candidates_s{stage}"] = median(
@@ -154,85 +166,97 @@ def chart_svg(summary: list[dict[str, object]], trials: int) -> str:
 
     width, height = 1500, 1230
     panel_x, panel_w = 70, 1360
-    total_relink = sum(float(row["relink_median_seconds"]) for row in summary)
-    total_inline = sum(float(row["inline_median_seconds"]) for row in summary)
-    ratios = [float(row["inline_over_relink"]) for row in summary]
-    geomean_ratio = math.exp(sum(math.log(value) for value in ratios) / len(ratios))
+    mode_keys = {"relink": "relink", "inline-123": "inline", "per-gate-1234": "per_gate"}
+    total_times = {
+        mode: sum(float(row[f"{key}_median_seconds"]) for row in summary)
+        for mode, key in mode_keys.items()
+    }
+    inline_ratio = math.exp(sum(math.log(float(row["inline_over_relink"]))
+                                for row in summary) / len(summary))
+    per_gate_ratio = math.exp(sum(math.log(float(row["per_gate_over_relink"]))
+                                  for row in summary) / len(summary))
+    mode_colors = {"relink": "#3568a8", "inline-123": "#d97706",
+                   "per-gate-1234": "#238636"}
 
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="#ffffff"/>',
         '<style>text{font-family:Arial,sans-serif;fill:#18212b}.muted{fill:#64748b}.axis{stroke:#94a3b8;stroke-width:1}.grid{stroke:#e2e8f0;stroke-width:1}</style>',
-        f'<text x="{width/2}" y="38" text-anchor="middle" font-size="26" font-weight="700">Stage 1–3 Link Update Ablation</text>',
-        f'<text x="{width/2}" y="65" text-anchor="middle" font-size="15" class="muted">{len(summary)} circuits · {trials} trials per mode · median per circuit · paired geometric mean inline/relink = {geomean_ratio:.3f}×</text>',
+        f'<text x="{width/2}" y="38" text-anchor="middle" font-size="26" font-weight="700">GPU Relink Strategy Ablation</text>',
+        f'<text x="{width/2}" y="65" text-anchor="middle" font-size="15" class="muted">{len(summary)} circuits · {trials} trials per mode · paired geomean vs per-qubit relink: inline {inline_ratio:.3f}×, per-gate {per_gate_ratio:.3f}×</text>',
     ]
 
     # Panel 1: total runtime over the paired benchmark suite.
-    x0, y0, plot_w = panel_x + 300, 110, 960
+    x0, plot_w = panel_x + 300, 960
     parts += [
         '<text x="70" y="108" font-size="20" font-weight="700">1. End-to-end runtime</text>',
         f'<text x="70" y="132" font-size="13" class="muted">Sum of per-circuit medians (seconds)</text>',
     ]
-    max_time = max(total_relink, total_inline) * 1.12 or 1.0
+    max_time = max(total_times.values()) * 1.12 or 1.0
     for tick in range(6):
         x = x0 + plot_w * tick / 5
         value = max_time * tick / 5
         parts.append(f'<line class="grid" x1="{x:.1f}" y1="145" x2="{x:.1f}" y2="285"/>')
         parts.append(f'<text x="{x:.1f}" y="306" text-anchor="middle" font-size="12" class="muted">{value:.2f}</text>')
-    for i, (mode, value, color) in enumerate((
-        ("relink", total_relink, "#3568a8"),
-        ("inline-123", total_inline, "#d97706"),
-    )):
-        y = 174 + i * 62
+    for i, mode in enumerate(MODES):
+        value = total_times[mode]
+        y = 164 + i * 46
         bar = value / max_time * plot_w
         parts.append(f'<text x="{x0-18}" y="{y+5}" text-anchor="end" font-size="14">{escape(MODE_LABELS[mode])}</text>')
-        parts.append(f'<rect x="{x0}" y="{y-14}" width="{bar:.1f}" height="28" rx="4" fill="{color}"/>')
+        parts.append(f'<rect x="{x0}" y="{y-14}" width="{bar:.1f}" height="28" rx="4" fill="{mode_colors[mode]}"/>')
         parts.append(f'<text x="{x0+bar+10:.1f}" y="{y+5}" font-size="14">{value:.2f}s</text>')
-    parts.append(f'<text x="{x0+plot_w/2}" y="332" text-anchor="middle" font-size="13" class="muted">Lower is faster · {geomean_ratio:.3f}× paired geometric-mean time</text>')
+    parts.append(f'<text x="{x0+plot_w/2}" y="332" text-anchor="middle" font-size="13" class="muted">Lower is faster · green is the per-gate repair candidate</text>')
 
     # Panel 2: number of circuits at each change in convergence rounds.
     parts.append('<text x="70" y="386" font-size="20" font-weight="700">2. Extra convergence rounds</text>')
-    parts.append('<text x="70" y="410" font-size="13" class="muted">Inline minus full relink; positive means inline needed more rounds</text>')
-    delta_counts = Counter(int(round(float(row["extra_rounds"]))) for row in summary)
-    deltas = list(range(min(delta_counts, default=0), max(delta_counts, default=0) + 1))
+    parts.append('<text x="70" y="410" font-size="13" class="muted">Candidate mode minus per-qubit relink; positive means more rounds</text>')
+    delta_counts = {
+        "inline-123": Counter(int(round(float(row["inline_extra_rounds"]))) for row in summary),
+        "per-gate-1234": Counter(int(round(float(row["per_gate_extra_rounds"]))) for row in summary),
+    }
+    all_deltas = [delta for counts in delta_counts.values() for delta in counts]
+    deltas = list(range(min(all_deltas, default=0), max(all_deltas, default=0) + 1))
     hist_x, hist_y, hist_w, hist_h = panel_x + 90, 445, 1180, 120
-    max_count = max(delta_counts.values(), default=1)
+    max_count = max((max(counts.values(), default=0) for counts in delta_counts.values()), default=1)
     slot = hist_w / max(len(deltas), 1)
     for i, delta in enumerate(deltas):
-        count = delta_counts[delta]
-        bar_h = count / max_count * hist_h
-        x = hist_x + i * slot + slot * 0.2
-        bar_w = slot * 0.6
-        parts.append(f'<rect x="{x:.1f}" y="{hist_y+hist_h-bar_h:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" rx="3" fill="#64748b"/>')
-        parts.append(f'<text x="{x+bar_w/2:.1f}" y="{hist_y+hist_h-bar_h-6:.1f}" text-anchor="middle" font-size="12">{count}</text>')
         label = f"+{delta}" if delta > 0 else str(delta)
-        parts.append(f'<text x="{x+bar_w/2:.1f}" y="{hist_y+hist_h+20}" text-anchor="middle" font-size="12" class="muted">{label}</text>')
-    parts.append(f'<text x="{hist_x+hist_w/2}" y="{hist_y+hist_h+48}" text-anchor="middle" font-size="13" class="muted">Round difference (number of circuits above each bar)</text>')
+        for j, mode in enumerate(("inline-123", "per-gate-1234")):
+            count = delta_counts[mode][delta]
+            bar_h = count / max_count * hist_h
+            x = hist_x + i * slot + slot * (0.12 + 0.4 * j)
+            bar_w = slot * 0.32
+            parts.append(f'<rect x="{x:.1f}" y="{hist_y+hist_h-bar_h:.1f}" width="{bar_w:.1f}" height="{bar_h:.1f}" rx="3" fill="{mode_colors[mode]}"/>')
+            if count:
+                parts.append(f'<text x="{x+bar_w/2:.1f}" y="{hist_y+hist_h-bar_h-6:.1f}" text-anchor="middle" font-size="11">{count}</text>')
+        parts.append(f'<text x="{hist_x+i*slot+slot/2:.1f}" y="{hist_y+hist_h+20}" text-anchor="middle" font-size="12" class="muted">{label}</text>')
+    parts.append(f'<rect x="{hist_x+hist_w/2-145}" y="{hist_y+hist_h+40}" width="12" height="12" fill="{mode_colors["inline-123"]}"/><text x="{hist_x+hist_w/2-128}" y="{hist_y+hist_h+51}" font-size="12" class="muted">inline</text><rect x="{hist_x+hist_w/2-40}" y="{hist_y+hist_h+40}" width="12" height="12" fill="{mode_colors["per-gate-1234"]}"/><text x="{hist_x+hist_w/2-23}" y="{hist_y+hist_h+51}" font-size="12" class="muted">per-gate</text>')
 
     # Panel 3: realized reduction after the optimizer reaches convergence.
     input_gate_total = sum(float(row["input_gates"]) for row in summary)
-    relink_removed = sum(float(row["relink_gates_removed"]) for row in summary)
-    inline_removed = sum(float(row["inline_gates_removed"]) for row in summary)
+    removed_by_mode = {
+        "relink": sum(float(row["relink_gates_removed"]) for row in summary),
+        "inline-123": sum(float(row["inline_gates_removed"]) for row in summary),
+        "per-gate-1234": sum(float(row["per_gate_gates_removed"]) for row in summary),
+    }
     parts.append('<text x="70" y="662" font-size="20" font-weight="700">3. Realized gate reduction</text>')
     parts.append('<text x="70" y="686" font-size="13" class="muted">Input gates minus final output gates, summed across per-circuit medians</text>')
     reduction_x, reduction_w = panel_x + 300, 960
-    reduction_max = max(relink_removed, inline_removed, 1) * 1.12
+    reduction_max = max(*removed_by_mode.values(), 1) * 1.12
     for tick in range(6):
         x = reduction_x + reduction_w * tick / 5
         value = reduction_max * tick / 5
         parts.append(f'<line class="grid" x1="{x:.1f}" y1="700" x2="{x:.1f}" y2="842"/>')
         parts.append(f'<text x="{x:.1f}" y="863" text-anchor="middle" font-size="12" class="muted">{value:.0f}</text>')
-    for i, (mode, value, color) in enumerate((
-        ("relink", relink_removed, "#3568a8"),
-        ("inline-123", inline_removed, "#d97706"),
-    )):
-        y = 738 + i * 60
+    for i, mode in enumerate(MODES):
+        value = removed_by_mode[mode]
+        y = 724 + i * 43
         bar = value / reduction_max * reduction_w
         pct = value / input_gate_total * 100 if input_gate_total else 0.0
         parts.append(f'<text x="{reduction_x-18}" y="{y+5}" text-anchor="end" font-size="14">{escape(MODE_LABELS[mode])}</text>')
-        parts.append(f'<rect x="{reduction_x}" y="{y-14}" width="{bar:.1f}" height="28" rx="4" fill="{color}"/>')
+        parts.append(f'<rect x="{reduction_x}" y="{y-14}" width="{bar:.1f}" height="28" rx="4" fill="{mode_colors[mode]}"/>')
         parts.append(f'<text x="{reduction_x+bar+10:.1f}" y="{y+5}" font-size="14">{value:.0f} gates ({pct:.1f}%)</text>')
-    parts.append(f'<text x="{reduction_x+reduction_w/2}" y="890" text-anchor="middle" font-size="13" class="muted">Total input: {input_gate_total:.0f} gates · higher means more gates removed at convergence</text>')
+    parts.append(f'<text x="{reduction_x+reduction_w/2}" y="875" text-anchor="middle" font-size="13" class="muted">Total input: {input_gate_total:.0f} gates · higher means more gates removed at convergence</text>')
 
     # Panel 4: rejected match proposals from the first round, separated by stage.
     parts.append('<text x="70" y="950" font-size="20" font-weight="700">4. First-round pattern conflicts</text>')
@@ -309,8 +333,9 @@ def main() -> int:
     run_index = 0
     for circuit_index, circuit in enumerate(circuits):
         for trial in range(1, args.trials + 1):
-            # Alternate which mode runs first to reduce order and thermal bias.
-            modes = MODES if (circuit_index + trial) % 2 == 0 else tuple(reversed(MODES))
+            # Rotate mode order to reduce order and thermal bias.
+            offset = (circuit_index + trial) % len(MODES)
+            modes = MODES[offset:] + MODES[:offset]
             for mode in modes:
                 run_index += 1
                 row = run_one(binary, circuit, mode, args.timeout)
@@ -348,9 +373,12 @@ def main() -> int:
     summary_path = output_dir / "link_benchmark_summary.csv"
     summary_columns = [
         "circuit", "relink_median_seconds", "inline_median_seconds",
-        "inline_over_relink", "extra_rounds", "input_gates",
-        "relink_output_gates", "inline_output_gates", "relink_gates_removed",
-        "inline_gates_removed", "inline_output_gate_delta",
+        "per_gate_median_seconds", "inline_over_relink",
+        "per_gate_over_relink", "inline_extra_rounds", "per_gate_extra_rounds",
+        "input_gates", "relink_output_gates", "inline_output_gates",
+        "per_gate_output_gates", "relink_gates_removed", "inline_gates_removed",
+        "per_gate_gates_removed", "inline_output_gate_delta",
+        "per_gate_output_gate_delta",
         *(f"first_round_{kind}_s{stage}" for stage in (1, 2, 3)
           for kind in ("candidates", "rejected")),
     ]
