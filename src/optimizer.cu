@@ -697,16 +697,20 @@ __global__ void resolve_inline_matches(int N, const CircuitView &circuit,
                                       int *is_selected,
                                       const int *link_owner,
                                       int gate_capacity,
+                                      int stage, bool count_conflicts,
                                       int *match_counts) {
   const int idx = blockDim.x * blockIdx.x + threadIdx.x;
   if (idx >= N || is_selected[idx] == Pattern::NONE)
     return;
-  atomicAdd(&match_counts[0], 1);
+  const int count_offset = 2 * (stage - 1);
+  if (count_conflicts)
+    atomicAdd(&match_counts[count_offset], 1);
   const Pattern pattern = static_cast<Pattern>(is_selected[idx]);
   if (!candidate_owns_links(idx, pattern, circuit, next_index, link_owner,
                             gate_capacity)) {
     is_selected[idx] = Pattern::NONE;
-    atomicAdd(&match_counts[1], 1);
+    if (count_conflicts)
+      atomicAdd(&match_counts[count_offset + 1], 1);
   }
 }
 
@@ -1235,7 +1239,6 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
       auto link_owners = thrust::device_pointer_cast(device_link_owner_);
       thrust::fill(link_owners, link_owners + link_resource_count, INT_MAX);
     }
-    check(cudaMemset(device_match_counts_, 0, 2 * sizeof(int)));
   }
 
   const auto wall_started = std::chrono::steady_clock::now();
@@ -1255,7 +1258,8 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     if (inline_unlink) {
       resolve_inline_matches<<<num_blocks, _num_threads>>>(
           num_gates_, *device_gates_, next_idx, device_is_selected_,
-          device_link_owner_, gate_capacity_, device_match_counts_);
+          device_link_owner_, gate_capacity_, stage, round == 1,
+          device_match_counts_);
       check(cudaGetLastError());
     }
     apply<<<num_blocks, _num_threads>>>(num_gates_, *device_gates_,
@@ -1281,17 +1285,6 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
                    cudaMemcpyDeviceToHost));
   stats.gates_after = num_gates_;
   stats.changed = changed != 0;
-  if (inline_unlink) {
-    int match_counts[2] = {0, 0};
-    check(cudaMemcpy(match_counts, device_match_counts_, sizeof(match_counts),
-                     cudaMemcpyDeviceToHost));
-    stats.candidate_patterns = match_counts[0];
-    stats.rejected_patterns = match_counts[1];
-    if (round == 1) {
-      report.first_round_candidates += stats.candidate_patterns;
-      report.first_round_rejected += stats.rejected_patterns;
-    }
-  }
   report.stages.push_back(stats);
 }
 
@@ -1340,6 +1333,8 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
   setup(circuit);
   LightPassReport report;
   const int sequence[] = {1, 3, 2, 3, 1, 2, 4, 3, 2};
+  if (link_mode_ == LinkMode::InlineStages123)
+    check(cudaMemset(device_match_counts_, 0, 6 * sizeof(int)));
   bool round_changed;
   do {
     ++report.rounds;
@@ -1347,6 +1342,17 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
     run_not_propagation(report.rounds, circuit, report);
     for (int stage : sequence)
       run_sequence_stage(report.rounds, stage, circuit, report);
+    if (report.rounds == 1 && link_mode_ == LinkMode::InlineStages123) {
+      int counts[6] = {};
+      check(cudaMemcpy(counts, device_match_counts_, sizeof(counts),
+                       cudaMemcpyDeviceToHost));
+      for (int stage = 0; stage < 3; ++stage) {
+        report.first_round_candidates_by_stage[stage] = counts[2 * stage];
+        report.first_round_rejected_by_stage[stage] = counts[2 * stage + 1];
+        report.first_round_candidates += counts[2 * stage];
+        report.first_round_rejected += counts[2 * stage + 1];
+      }
+    }
     round_changed = false;
     for (std::size_t i = first_stage; i < report.stages.size(); ++i)
       round_changed = round_changed || report.stages[i].changed;
@@ -1381,15 +1387,17 @@ LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats) {
                 << stage.elapsed_ms
                 << " ms, relink_before=" << stage.relink_before_ms
                 << " ms, relink_after=" << stage.relink_after_ms << " ms\n";
-      if (link_mode_ == LinkMode::InlineStages123 && stage.round == 1 &&
-          stage.stage >= 1 && stage.stage <= 3) {
-        std::cerr << "    link candidates=" << stage.candidate_patterns
-                  << ", rejected=" << stage.rejected_patterns << "\n";
-      }
     }
     std::cerr << "Compaction total: " << report.compaction_calls << " calls, "
               << report.compact_elapsed_ms << " ms\n";
     if (link_mode_ == LinkMode::InlineStages123) {
+      for (int stage = 0; stage < 3; ++stage) {
+        std::cerr << "First-round stage " << (stage + 1)
+                  << " link matches: candidates="
+                  << report.first_round_candidates_by_stage[stage]
+                  << ", rejected="
+                  << report.first_round_rejected_by_stage[stage] << "\n";
+      }
       std::cerr << "Stage 1-3 conflicts in first round: "
                 << report.first_round_rejected << " rejected of "
                 << report.first_round_candidates << " candidate patterns\n";

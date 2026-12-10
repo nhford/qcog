@@ -430,7 +430,7 @@ def main() -> int:
     ]
 
     with output_path.open("w", newline="", encoding="utf-8") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=columns)
+        writer = csv.DictWriter(csv_file, fieldnames=columns, lineterminator="\n")
         writer.writeheader()
         for index, circuit in enumerate(circuits, start=1):
             row = run_one(

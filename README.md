@@ -15,8 +15,9 @@ gates by randomized affine-parity labels on the host, then merges repeated
 groups on the GPU. The optimizer prints per-round, per-stage gate counts,
 whether the stage changed the circuit, and elapsed time to stderr; pass `false`
 as the second argument to suppress printing while still receiving a
-`LightPassReport`. The project-specific NOT propagation pass is reported
-separately before each sequence.
+`LightPassReport`. The project-specific Pauli-propagation pass (currently
+printed as “NOT propagation” in stage output) runs before each sequence and is
+reported separately.
 
 Pauli propagation, Rz parity labeling, and the single final stable compaction
 run on the CPU. Gate-parallel rewrites, Rz merging, and qubit-parallel relinking
@@ -24,6 +25,9 @@ remain on the GPU. Compaction runs once, after the optimizer converges.
 
 Run `make link-benchmark` on a CUDA machine to compare full relinking after
 rewrite stages 1–3 with inline unlinking during apply for those stages. The
+inline mode reserves changed gates, neighboring link slots, and wire boundaries
+before applying a rewrite; conflicting candidates are deferred to later
+fixed-point rounds. The
 benchmark runs the same 50-circuit suite four times per mode by default,
 alternating mode order. It writes per-run and per-circuit CSVs plus a PNG with
 total wall time, extra convergence rounds, and first-round rejected match

@@ -24,8 +24,7 @@ from run_optimizer_benchmarks import (
 
 ROUNDS = re.compile(r"Light pass converged after\s+(\d+)\s+rounds\.")
 LINK_COUNTS = re.compile(
-    r"^\s*round 1 routine ([123]):.*\n\s+link candidates=(\d+), rejected=(\d+)$",
-    re.MULTILINE,
+    r"First-round stage ([123]) link matches: candidates=(\d+), rejected=(\d+)"
 )
 MODES = ("relink", "inline-123")
 MODE_LABELS = {
