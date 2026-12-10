@@ -1029,8 +1029,6 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
     ++report.capacity_growths;
     report.capacity_growth_ms += growth_ms;
   }
-  check(cudaMemset(device_changed_, 0, sizeof(int)));
-
   const auto wall_started = std::chrono::steady_clock::now();
   cudaEvent_t start, stop;
   check(cudaEventCreate(&start));
@@ -1042,11 +1040,6 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
   copy_to_host(host);
   const bool changed = host_not_propagation(
       num_gates_, gate_capacity_, num_qubits_, host.gates, &num_gates_);
-  const int host_changed = changed ? 1 : 0;
-  check(cudaMemcpy(device_changed_, &host_changed, sizeof(int),
-                   cudaMemcpyHostToDevice));
-  check(cudaMemcpy(device_num_gates_, &num_gates_, sizeof(int),
-                   cudaMemcpyHostToDevice));
   host.num_gates = num_gates_;
   copy_from_host(host);
   stats.relink_after_ms =
@@ -1058,13 +1051,8 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
                          .count();
   check(cudaEventDestroy(start));
   check(cudaEventDestroy(stop));
-  check(cudaMemcpy(&num_gates_, device_num_gates_, sizeof(int),
-                   cudaMemcpyDeviceToHost));
-  int changed = 0;
-  check(cudaMemcpy(&changed, device_changed_, sizeof(int),
-                   cudaMemcpyDeviceToHost));
   stats.gates_after = num_gates_;
-  stats.changed = changed != 0;
+  stats.changed = changed;
   report.stages.push_back(stats);
 }
 
