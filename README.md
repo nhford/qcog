@@ -122,6 +122,10 @@ QASM is kept in temporary files. Use `python3
 benchmarks/run_optimizer_benchmarks.py --help` to change the input directory,
 timeout, or CSV path.
 
+Run `make popqc-benchmark` to process every QASM circuit in
+`benchmarks/popqc/` without the 50-circuit cohort limit. The results go to
+`results/popqc/optimizer_results.csv`.
+
 ## Repository layout
 
 - `docs/` — Jekyll website source and page layout.

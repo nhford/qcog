@@ -58,7 +58,7 @@
 <circle cx="528.50" cy="434.78" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/hwb6.qasm: POPQC 52.34%, QCOG 52.34%</title></circle>
 <circle cx="202.78" cy="702.78" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/mod5_4.qasm: POPQC 11.11%, QCOG 11.11%</title></circle>
 <circle cx="688.52" cy="319.31" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/muliply_5.qasm: POPQC 72.60%, QCOG 70.11%</title></circle>
-<circle cx="655.53" cy="353.07" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_5.qasm: POPQC 68.42%, QCOG 64.91%</title></circle>
+<circle cx="655.53" cy="355.35" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_5.qasm: POPQC 68.42%, QCOG 64.56%</title></circle>
 <circle cx="635.88" cy="375.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_n10_p4.qasm: POPQC 65.93%, QCOG 61.54%</title></circle>
 <circle cx="635.88" cy="375.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_n14_p4.qasm: POPQC 65.93%, QCOG 61.54%</title></circle>
 <circle cx="635.88" cy="375.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_n4_p4.qasm: POPQC 65.93%, QCOG 61.54%</title></circle>
@@ -84,7 +84,7 @@
 <text x="965.00" y="197.00" text-anchor="start" font-family="Arial, sans-serif" font-size="15px" font-weight="bold" fill="#17283b">Across matched circuits</text>
 <text x="965.00" y="238.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Mean:   58.3% / 53.7%</text>
 <text x="965.00" y="261.00" text-anchor="start" font-family="Arial, sans-serif" font-size="11px" font-weight="normal" fill="#687789">             POPQC / QCOG</text>
-<text x="965.00" y="304.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Median: 67.9% / 64.9%</text>
+<text x="965.00" y="304.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Median: 67.9% / 64.6%</text>
 <text x="965.00" y="347.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">POPQC higher: 32</text>
 <text x="965.00" y="372.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">QCOG higher: 8</text>
 <text x="965.00" y="397.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Equal: 10</text>

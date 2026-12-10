@@ -6,7 +6,7 @@ INPUT ?= benchmarks/small/tof_3.qasm
 CIRCUIT_LIMIT ?= 50
 TIMELINE_FLAGS ?=
 
-.PHONY: all run draw benchmark optimize timeline serve-site
+.PHONY: all run draw benchmark popqc-benchmark optimize timeline serve-site
 .DELETE_ON_ERROR:
 
 all: qcog
@@ -22,6 +22,9 @@ draw: run
 
 benchmark: qcog
 	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --limit "$(CIRCUIT_LIMIT)"
+
+popqc-benchmark: qcog
+	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks/popqc --output results/popqc/optimizer_results.csv
 
 optimize: qcog
 	$(PYTHON) benchmarks/run_optimizer_benchmarks.py --binary ./qcog --input-dir benchmarks --output optimizer_results.csv --limit "$(CIRCUIT_LIMIT)" --save-qasm-dir results/optimized
