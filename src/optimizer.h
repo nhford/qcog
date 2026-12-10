@@ -17,6 +17,7 @@ enum Pattern {
 // FullRelink and InlineStages123 are retained as reproducible ablation arms.
 enum class LinkMode { FullRelink, InlineStages123, PerGateStages1234 };
 enum class LocalRewriteMode { Separate, Fused };
+enum class RzLabelMode { HostSequential, GpuQubitLayer, GpuPerRz };
 
 struct LightPassStageStats {
   int round = 0;
@@ -49,7 +50,10 @@ class CudaOptimizer {
 public:
   CudaOptimizer() = default;
   CudaOptimizer(const int num_threads);
-  explicit CudaOptimizer(LinkMode link_mode) : link_mode_(link_mode) {}
+  explicit CudaOptimizer(
+      LinkMode link_mode,
+      RzLabelMode rz_label_mode = RzLabelMode::HostSequential)
+      : link_mode_(link_mode), rz_label_mode_(rz_label_mode) {}
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
@@ -82,6 +86,7 @@ private:
   int *device_changed_ = nullptr;
   bool ready_ = false;
   LinkMode link_mode_ = LinkMode::PerGateStages1234;
+  RzLabelMode rz_label_mode_ = RzLabelMode::HostSequential;
   int _num_threads = 256;
 
   /* which gate thread's pattern writes to this gate */

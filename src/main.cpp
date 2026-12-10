@@ -10,10 +10,23 @@ int main(int argc, char *argv[]) {
   std::string input_path;
   LinkMode link_mode = LinkMode::PerGateStages1234;
   LocalRewriteMode mode = LocalRewriteMode::Separate;
+  RzLabelMode rz_label_mode = RzLabelMode::HostSequential;
   for (int i = 1; i < argc; ++i) {
     const std::string arg(argv[i]);
     if (arg == "-f" && i + 1 < argc) input_path = argv[++i];
     else if (arg == "--fused") mode = LocalRewriteMode::Fused;
+    else if (arg == "--rz-label-mode" && i + 1 < argc) {
+      const std::string value(argv[++i]);
+      if (value == "cpu") rz_label_mode = RzLabelMode::HostSequential;
+      else if (value == "gpu-qubit")
+        rz_label_mode = RzLabelMode::GpuQubitLayer;
+      else if (value == "gpu-per-rz")
+        rz_label_mode = RzLabelMode::GpuPerRz;
+      else {
+        std::cerr << "Unknown RZ label mode: " << value << '\n';
+        return 1;
+      }
+    }
     else if (arg == "--link-mode" && i + 1 < argc) {
       const std::string value(argv[++i]);
       if (value == "relink") link_mode = LinkMode::FullRelink;
@@ -27,7 +40,8 @@ int main(int argc, char *argv[]) {
     }
     else {
       std::cerr << "Usage: " << argv[0]
-                << " [--fused] [--link-mode relink|inline-123|per-gate-1234]"
+                << " [--fused] [--rz-label-mode cpu|gpu-qubit|gpu-per-rz]"
+                   " [--link-mode relink|inline-123|per-gate-1234]"
                    " (default: per-gate-1234)"
                    " -f input.qasm > output.qasm\n";
       return 1;
@@ -35,7 +49,8 @@ int main(int argc, char *argv[]) {
   }
   if (input_path.empty()) {
     std::cerr << "Usage: " << argv[0]
-              << " [--fused] [--link-mode relink|inline-123|per-gate-1234]"
+              << " [--fused] [--rz-label-mode cpu|gpu-qubit|gpu-per-rz]"
+                 " [--link-mode relink|inline-123|per-gate-1234]"
                  " (default: per-gate-1234)"
                  " -f input.qasm > output.qasm\n";
     return 1;
@@ -46,7 +61,7 @@ int main(int argc, char *argv[]) {
     if (!input)
       throw std::runtime_error(std::string("Unable to open ") + input_path);
     Circuit circuit = read_circuit(input);
-    CudaOptimizer optimizer(link_mode);
+    CudaOptimizer optimizer(link_mode, rz_label_mode);
     optimizer.light_pass(circuit, true, mode);
     write_circuit(std::cout, circuit);
   } catch (const std::exception &error) {

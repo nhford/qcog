@@ -9,18 +9,19 @@ different supported compiler.
 
 The optimizer exposes a single `CudaOptimizer::light_pass(circuit)` call. It
 runs the Light routine sequence `1, 3, 2, 3, 1, 2, 4, 3, 2` to a fixed point.
-GPU-parallel rewrite stages operate on the device copy; Pauli propagation,
-Rz parity labeling, and final compaction run on the host. Routine 4 groups Rz
-gates by randomized affine-parity labels on the host, then merges repeated
-groups on the GPU. The optimizer prints per-round, per-stage gate counts,
+GPU-parallel rewrite stages operate on the device copy; Pauli propagation and
+final compaction run on the host. Routine 4 groups Rz gates by 128-bit
+affine-parity fingerprints, then merges repeated groups on the GPU. The
+optimizer prints per-round, per-stage gate counts,
 whether the stage changed the circuit, and elapsed time to stderr; pass `false`
 as the second argument to suppress printing while still receiving a
 `LightPassReport`. The project-specific Pauli-propagation pass (currently
 printed as “NOT propagation” in stage output) runs before each sequence and is
 reported separately.
 
-Pauli propagation, Rz parity labeling, and the single final stable compaction
-run on the CPU. Per-gate repair is now the default: after stages 1–4 and Pauli
+Pauli propagation and the single final stable compaction run on the CPU. The
+default routine-4 labeler is serial on the CPU; `make rz-parity-ablation`
+compares it against two GPU labelers. Per-gate repair is the default: after stages 1–4 and Pauli
 propagation, one thread per live gate repairs links that pass through
 tombstones. It skips the pre-Pauli relink because the preceding rewrite stages
 leave valid links. Compaction runs once, after the optimizer converges.
@@ -38,6 +39,17 @@ reports input gates minus final output gates for each mode. Override the
 defaults with
 `CIRCUIT_LIMIT=...` and `LINK_TRIALS=...`. PNG conversion requires
 `rsvg-convert` or ImageMagick.
+
+Run `make rz-parity-ablation` on a CUDA machine to compare routine 4's current
+CPU sequential labeler with two GPU modes: synchronized qubit-wire frontiers
+(`gpu-qubit`) and one backward causal-dependency walk per Rz gate
+(`gpu-per-rz`). Both GPU modes sort 128-bit parity labels with Thrust before
+the existing merge kernel. The command defaults to the same selected 50-circuit
+suite and three trials per circuit and mode. It writes raw trials, paired
+summaries, and an SVG chart (plus PNG when `rsvg-convert` is installed) to
+`results/rz-parity-ablation/`. Use `RZ_TRIALS=...` and `CIRCUIT_LIMIT=...` to
+adjust the run. Circuit output gate counts are compared across modes in the
+summary so a faster but behaviorally different result is visible.
 
 To make a timeline for one circuit, run `make timeline CIRCUIT=...`. The
 default is per-gate repair; add `TIMELINE_FLAGS="-l 1"` for a logarithmic
