@@ -41,9 +41,11 @@ defaults with
 
 To make a timeline for one circuit, run `make timeline CIRCUIT=...`. Inline
 link updates are the default; add `TIMELINE_FLAGS="-l 1"` for a logarithmic
-y-axis. To view the full-relink baseline instead, add `-r`, for example
-`TIMELINE_FLAGS="-r -l 1"`. The flags are passed through `TIMELINE_FLAGS`
-because Make reserves `-r` and `-l` for its own options.
+y-axis. Use `TIMELINE_FLAGS="-r -l 1"` for full per-qubit relinking, or
+`TIMELINE_FLAGS="-g -l 1"` for per-gate repair after stages 1–4. The per-gate
+timeline is written to `results/thread_timeline_per_gate_log.svg`. The flags
+are passed through `TIMELINE_FLAGS` because Make reserves `-r` and `-l` for its
+own options.
 
 Internally, the lifecycle is:
 
