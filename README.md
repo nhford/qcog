@@ -20,28 +20,32 @@ printed as “NOT propagation” in stage output) runs before each sequence and 
 reported separately.
 
 Pauli propagation, Rz parity labeling, and the single final stable compaction
-run on the CPU. Gate-parallel rewrites, Rz merging, and qubit-parallel relinking
-remain on the GPU. Compaction runs once, after the optimizer converges.
+run on the CPU. Per-gate repair is now the default: after stages 1–4 and Pauli
+propagation, one thread per live gate repairs links that pass through
+tombstones. It skips the pre-Pauli relink because the preceding rewrite stages
+leave valid links. Compaction runs once, after the optimizer converges.
 
-Run `make link-benchmark` on a CUDA machine to compare full relinking after
-rewrite stages 1–3 with inline unlinking during apply for those stages. The
-inline mode reserves changed gates, neighboring link slots, and wire boundaries
-before applying a rewrite; conflicting candidates are deferred to later
-fixed-point rounds. The
-benchmark runs the same 50-circuit suite four times per mode by default,
-alternating mode order. It writes per-run and per-circuit CSVs plus a PNG with
-total wall time, extra convergence rounds, realized gate reduction at
-convergence, and first-round rejected match counts by stage to
-`results/link-benchmark/`. The gate-reduction panel reports input gates minus
-final output gates for each mode. Override the defaults with
+Run `make relink-ablation` on a CUDA machine to compare per-gate repair with the
+two retained reference modes: inline unlinking during stages 1–3 and full
+per-qubit relinking (`make link-benchmark` is an alias). Those reference paths
+remain only to make the ablation reproducible; ordinary optimizer runs default
+to per-gate repair. The benchmark runs the same 50-circuit suite four times per
+mode by default, rotating mode order. It writes per-run and per-circuit CSVs
+plus a PNG with total wall time, extra convergence rounds,
+realized gate reduction at convergence, and inline-mode first-round rejected
+match counts by stage to `results/link-benchmark/`. The gate-reduction panel
+reports input gates minus final output gates for each mode. Override the
+defaults with
 `CIRCUIT_LIMIT=...` and `LINK_TRIALS=...`. PNG conversion requires
 `rsvg-convert` or ImageMagick.
 
-To make a timeline for one circuit, run `make timeline CIRCUIT=...`. Add
-`TIMELINE_FLAGS="-r -l 1"` to view the inline stage 1–3 relink mode on a log
-y-axis. `-r` selects inline unlinking during apply; `-l 1` enables logarithmic
-thread-count scaling. The flags are passed through `TIMELINE_FLAGS` because
-Make reserves `-r` and `-l` for its own options.
+To make a timeline for one circuit, run `make timeline CIRCUIT=...`. The
+default is per-gate repair; add `TIMELINE_FLAGS="-l 1"` for a logarithmic
+y-axis. Use `TIMELINE_FLAGS="-i -l 1"` for inline unlinking or
+`TIMELINE_FLAGS="-r -l 1"` for full per-qubit relinking. The per-gate timeline
+is written to `results/thread_timeline_per_gate_log.svg`. The flags are passed
+through `TIMELINE_FLAGS` because Make reserves `-r` and `-l` for its own
+options.
 
 Internally, the lifecycle is:
 
@@ -49,12 +53,13 @@ Internally, the lifecycle is:
    sections and builds next/previous gate links on each wire.
 2. `CudaOptimizer::setup` allocates device storage, uploads the arrays, and
    constructs a `CircuitView` using device addresses.
-3. Each numbered stage matches and applies only its corresponding rules and
-   relinks the per-wire lists. Routine 4 labels repeated phase parities on the
-   host and merges their rotations on the GPU.
-4. The optimizer repeats the sequence while any numbered stage or NOT
-   propagation changes the circuit, then compacts once and retrieves the
-   arrays for `write_circuit`.
+3. Each numbered stage matches and applies only its corresponding rules, then
+   the default per-gate repair relinks live gates around tombstones. Routine 4
+   labels repeated phase parities on the host and merges their rotations on
+   the GPU.
+4. The optimizer repeats the sequence while any numbered stage or Pauli
+   propagation changes the circuit, then compacts once and retrieves the arrays
+   for `write_circuit`.
 
 The host parser is adapted from POPQC's Rust QASM parser (see
 `THIRD_PARTY_NOTICES`). It flattens multiple named quantum registers into

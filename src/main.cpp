@@ -8,7 +8,7 @@
 
 int main(int argc, char *argv[]) {
   std::string input_path;
-  LinkMode link_mode = LinkMode::FullRelink;
+  LinkMode link_mode = LinkMode::PerGateStages1234;
   LocalRewriteMode mode = LocalRewriteMode::Separate;
   for (int i = 1; i < argc; ++i) {
     const std::string arg(argv[i]);
@@ -18,6 +18,8 @@ int main(int argc, char *argv[]) {
       const std::string value(argv[++i]);
       if (value == "relink") link_mode = LinkMode::FullRelink;
       else if (value == "inline-123") link_mode = LinkMode::InlineStages123;
+      else if (value == "per-gate-1234")
+        link_mode = LinkMode::PerGateStages1234;
       else {
         std::cerr << "Unknown link mode: " << value << '\n';
         return 1;
@@ -25,14 +27,16 @@ int main(int argc, char *argv[]) {
     }
     else {
       std::cerr << "Usage: " << argv[0]
-                << " [--fused] [--link-mode relink|inline-123]"
+                << " [--fused] [--link-mode relink|inline-123|per-gate-1234]"
+                   " (default: per-gate-1234)"
                    " -f input.qasm > output.qasm\n";
       return 1;
     }
   }
   if (input_path.empty()) {
     std::cerr << "Usage: " << argv[0]
-              << " [--fused] [--link-mode relink|inline-123]"
+              << " [--fused] [--link-mode relink|inline-123|per-gate-1234]"
+                 " (default: per-gate-1234)"
                  " -f input.qasm > output.qasm\n";
     return 1;
   }

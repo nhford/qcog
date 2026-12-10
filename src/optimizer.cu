@@ -85,10 +85,13 @@ void CudaOptimizer::setup(const Circuit &host) {
     check(cudaMalloc(&next_idx, host.gate_capacity * sizeof(int)));
     check(cudaMemset(next_idx, 0xff, host.gate_capacity * sizeof(int)));
   }
-  const int link_resource_count = host.gate_capacity + 2 * host.num_qubits;
-  if (link_resource_count > 0)
-    check(cudaMalloc(&device_link_owner_, link_resource_count * sizeof(int)));
-  check(cudaMalloc(&device_match_counts_, 6 * sizeof(int)));
+  if (link_mode_ == LinkMode::InlineStages123) {
+    const int link_resource_count = host.gate_capacity + 2 * host.num_qubits;
+    if (link_resource_count > 0)
+      check(cudaMalloc(&device_link_owner_,
+                       link_resource_count * sizeof(int)));
+    check(cudaMalloc(&device_match_counts_, 6 * sizeof(int)));
+  }
   num_gates_ = host.num_gates;
   gate_capacity_ = host.gate_capacity;
   num_qubits_ = host.num_qubits;
@@ -138,9 +141,12 @@ float CudaOptimizer::ensure_capacity(Circuit &host, int min_capacity) {
   check(cudaMalloc(&device_owning_pattern_, gate_capacity_ * sizeof(int)));
   check(cudaMalloc(&device_is_selected_, gate_capacity_ * sizeof(int)));
   check(cudaMalloc(&next_idx, gate_capacity_ * sizeof(int)));
-  const int link_resource_count = gate_capacity_ + 2 * num_qubits_;
-  if (link_resource_count > 0)
-    check(cudaMalloc(&device_link_owner_, link_resource_count * sizeof(int)));
+  if (link_mode_ == LinkMode::InlineStages123) {
+    const int link_resource_count = gate_capacity_ + 2 * num_qubits_;
+    if (link_resource_count > 0)
+      check(cudaMalloc(&device_link_owner_,
+                       link_resource_count * sizeof(int)));
+  }
   auto owners = thrust::device_pointer_cast(device_owning_pattern_);
   thrust::fill(owners, owners + gate_capacity_, INT_MAX);
   auto selected = thrust::device_pointer_cast(device_is_selected_);
@@ -961,6 +967,86 @@ static float relink_on_gpu(int num_gates, int num_qubits,
   return elapsed_ms;
 }
 
+/** Find the nearest live gate through the immutable links left on tombstones. */
+static __device__ inline int find_live_link(int gate, int qubit, bool backward,
+                                            const CircuitView &circuit) {
+  while (gate >= 0 && circuit.gate_type[gate] == GATE::TOMBSTONE) {
+    const int operand = circuit.qubit_0[gate] == qubit ? 0 : 1;
+    gate = backward ? circuit.prev_idx[operand][gate]
+                    : circuit.next_idx[operand][gate];
+  }
+  return gate;
+}
+
+/**
+ * Repair only live gates whose immediate wire neighbors were tombstoned.
+ * Each worker writes only its gate's own prev/next slots. Tombstone links are
+ * read-only during this kernel and remain available as traversal breadcrumbs.
+ */
+__global__ void relink_per_gate(int num_gates, CircuitView &circuit) {
+  const int gate = blockDim.x * blockIdx.x + threadIdx.x;
+  if (gate >= num_gates || circuit.gate_type[gate] == GATE::TOMBSTONE)
+    return;
+
+  const int operands = circuit.qubit_1[gate] >= 0 ? 2 : 1;
+  for (int operand = 0; operand < operands; ++operand) {
+    const int qubit = operand == 0 ? circuit.qubit_0[gate]
+                                   : circuit.qubit_1[gate];
+    int prev = circuit.prev_idx[operand][gate];
+    int next = circuit.next_idx[operand][gate];
+    const bool prev_tombstone =
+        prev >= 0 && circuit.gate_type[prev] == GATE::TOMBSTONE;
+    const bool next_tombstone =
+        next >= 0 && circuit.gate_type[next] == GATE::TOMBSTONE;
+
+    if (prev_tombstone) {
+      prev = find_live_link(prev, qubit, true, circuit);
+      circuit.prev_idx[operand][gate] = prev;
+    }
+    if (next_tombstone) {
+      next = find_live_link(next, qubit, false, circuit);
+      circuit.next_idx[operand][gate] = next;
+    }
+
+    // Rebuild boundary metadata, including wires that are now empty (handled
+    // by the preceding memset and therefore have no live worker to update).
+    if (prev < 0)
+      circuit.qstart_indices[qubit] = gate;
+    if (next < 0)
+      circuit.qtail_indices[qubit] = gate;
+  }
+}
+
+static float relink_per_gate_on_gpu(int num_gates, int num_qubits,
+                                    int gate_capacity,
+                                    unsigned char *device_storage,
+                                    CircuitView *device_gates, int threads) {
+  if (num_qubits == 0)
+    return 0.0f;
+  const CircuitView storage_view =
+      circuit_view(device_storage, gate_capacity, num_qubits);
+  cudaEvent_t start, stop;
+  check(cudaEventCreate(&start));
+  check(cudaEventCreate(&stop));
+  check(cudaEventRecord(start));
+  check(cudaMemsetAsync(storage_view.qstart_indices, 0xff,
+                        num_qubits * sizeof(int)));
+  check(cudaMemsetAsync(storage_view.qtail_indices, 0xff,
+                        num_qubits * sizeof(int)));
+  if (num_gates > 0) {
+    const int blocks = (num_gates + threads - 1) / threads;
+    relink_per_gate<<<blocks, threads>>>(num_gates, *device_gates);
+    check(cudaGetLastError());
+  }
+  check(cudaEventRecord(stop));
+  check(cudaEventSynchronize(stop));
+  float elapsed_ms = 0.0f;
+  check(cudaEventElapsedTime(&elapsed_ms, start, stop));
+  check(cudaEventDestroy(start));
+  check(cudaEventDestroy(stop));
+  return elapsed_ms;
+}
+
 // Pauli propagation and final compaction run on the host. Gate rewrites and
 // per-wire relinking remain on the GPU.
 static bool host_carry_has_x(CARRY carry) { return carry == X || carry == XZ; }
@@ -1219,7 +1305,11 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
       check(cudaGetLastError());
 
       stats.relink_after_ms =
-          relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
+          link_mode_ == LinkMode::PerGateStages1234
+              ? relink_per_gate_on_gpu(num_gates_, num_qubits_, gate_capacity_,
+                                       device_storage_, device_gates_, _num_threads)
+              : relink_on_gpu(num_gates_, num_qubits_, device_gates_,
+                              _num_threads);
       stats.changed = true;
     }
 
@@ -1276,9 +1366,14 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     check(cudaGetLastError());
   }
 
-  if (!inline_unlink)
+  if (!inline_unlink) {
     stats.relink_after_ms =
-        relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
+        link_mode_ == LinkMode::PerGateStages1234
+            ? relink_per_gate_on_gpu(num_gates_, num_qubits_, gate_capacity_,
+                                     device_storage_, device_gates_, _num_threads)
+            : relink_on_gpu(num_gates_, num_qubits_, device_gates_,
+                            _num_threads);
+  }
   check(cudaEventRecord(stop));
   check(cudaEventSynchronize(stop));
   stats.elapsed_ms = std::chrono::duration<float, std::milli>(
@@ -1316,15 +1411,22 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
   check(cudaEventCreate(&stop));
   check(cudaEventRecord(start));
 
-  stats.relink_before_ms =
-      relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
+  // Every rewrite mode leaves valid links at the end of its stage sequence.
+  // In per-gate mode, avoid rebuilding those links before Pauli propagation;
+  // repair its tombstones and appended carry gates once the host pass finishes.
+  if (link_mode_ != LinkMode::PerGateStages1234)
+    stats.relink_before_ms =
+        relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
   copy_to_host(host);
   const bool changed = host_not_propagation(
       num_gates_, gate_capacity_, num_qubits_, host.gates, &num_gates_);
   host.num_gates = num_gates_;
   copy_from_host(host);
   stats.relink_after_ms =
-      relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
+      link_mode_ == LinkMode::PerGateStages1234
+          ? relink_per_gate_on_gpu(num_gates_, num_qubits_, gate_capacity_,
+                                   device_storage_, device_gates_, _num_threads)
+          : relink_on_gpu(num_gates_, num_qubits_, device_gates_, _num_threads);
   check(cudaEventRecord(stop));
   check(cudaEventSynchronize(stop));
   stats.elapsed_ms = std::chrono::duration<float, std::milli>(

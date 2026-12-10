@@ -60,7 +60,7 @@ def write_timeline(
     stderr: str,
     output: Path,
     qubits: int,
-    inline_relink: bool = False,
+    link_mode: str = "per-gate-1234",
 ) -> None:
     """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
@@ -78,7 +78,7 @@ def write_timeline(
         ) = match.groups()
         routine_num = int(routine) if routine else 0
         stage_name, short_name = STAGE_NAMES[routine_num]
-        if inline_relink and routine_num in (1, 2, 3):
+        if link_mode == "inline-123" and routine_num in (1, 2, 3):
             stage_name += " + inline relink"
             short_name += " + relink"
         if routine_num in (1, 2, 3):
@@ -115,18 +115,24 @@ def write_timeline(
                     "threads": row_threads,
                     "gates_before": gates_before,
                     "gates_after": gates_after,
-                    "link_mode": "inline-123" if inline_relink else "relink",
+                    "link_mode": link_mode,
                 }
             )
 
-        relink_kind = "qubit-parallel"
-        relink_threads = max(qubits, 1)
+        before_relink_kind = "qubit-parallel"
+        before_relink_threads = max(qubits, 1)
+        after_relink_kind = "qubit-parallel"
+        after_relink_threads = max(qubits, 1)
+        if link_mode == "per-gate-1234" and routine_num in (0, 1, 2, 3, 4):
+            after_relink_kind = "gate-parallel"
+            work_gates = gates_after if routine_num == 0 else gates_before
+            after_relink_threads = max(int(work_gates), 1)
         if relink_before_duration:
             add_row(
                 "Relink (before)",
                 "Relink before",
-                relink_kind,
-                relink_threads,
+                before_relink_kind,
+                before_relink_threads,
                 elapsed,
                 relink_before_duration,
             )
@@ -135,10 +141,10 @@ def write_timeline(
         cursor = phase_start + phase_duration
         if relink_after_duration:
             add_row(
-                "Relink",
-                "Relink",
-                relink_kind,
-                relink_threads,
+                "Relink (per-gate)" if after_relink_kind == "gate-parallel" else "Relink",
+                "Relink (G)" if after_relink_kind == "gate-parallel" else "Relink (Q)",
+                after_relink_kind,
+                after_relink_threads,
                 cursor,
                 relink_after_duration,
             )
@@ -157,6 +163,7 @@ def write_timeline(
                 "threads": 1,
                 "gates_before": "",
                 "gates_after": "",
+                "link_mode": link_mode,
             }
         )
     if not rows:
@@ -259,7 +266,7 @@ def run_one(
     timeout: float,
     save_qasm_dir: Path | None,
     timeline_path: Path | None = None,
-    inline_relink: bool = False,
+    link_mode: str = "per-gate-1234",
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
@@ -288,10 +295,13 @@ def run_one(
     try:
         with tempfile.TemporaryDirectory(prefix="qcog-bench-") as temp_dir:
             optimized = Path(temp_dir) / "optimized.qasm"
-            command = [binary]
-            if inline_relink:
-                command.extend(["--link-mode", "inline-123"])
-            command.extend(["-f", str(circuit.resolve())])
+            command = [
+                binary,
+                "--link-mode",
+                link_mode,
+                "-f",
+                str(circuit.resolve()),
+            ]
             with optimized.open("w", encoding="utf-8") as output:
                 result = subprocess.run(
                     command,
@@ -313,7 +323,7 @@ def run_one(
                     result.stderr,
                     timeline_path,
                     qasm_qubits(circuit),
-                    inline_relink=inline_relink,
+                    link_mode=link_mode,
                 )
 
             if save_qasm_dir is not None:
@@ -387,12 +397,32 @@ def main() -> int:
     parser.add_argument(
         "--timeline", help="write per-phase thread timeline CSV (single circuit only)"
     )
-    parser.add_argument(
+    link_group = parser.add_mutually_exclusive_group()
+    link_group.add_argument(
         "-r",
-        "--inline-relink",
-        action="store_true",
-        help="use the link ablation: inline unlinking during apply for stages 1–3",
+        "--full-relink",
+        dest="link_mode",
+        action="store_const",
+        const="relink",
+        help="use full per-qubit relinking (the baseline)",
     )
+    link_group.add_argument(
+        "-i",
+        "--inline-relink",
+        dest="link_mode",
+        action="store_const",
+        const="inline-123",
+        help="use inline unlinking during stages 1–3",
+    )
+    link_group.add_argument(
+        "-g",
+        "--per-gate-relink",
+        dest="link_mode",
+        action="store_const",
+        const="per-gate-1234",
+        help="use per-gate relinking after stages 1–4 and Pauli propagation",
+    )
+    parser.set_defaults(link_mode="per-gate-1234")
     args = parser.parse_args()
 
     circuit_arg = Path(args.circuit).resolve() if args.circuit else None
@@ -461,7 +491,7 @@ def main() -> int:
                 args.timeout,
                 save_qasm_dir,
                 Path(args.timeline).resolve() if args.timeline else None,
-                inline_relink=args.inline_relink,
+                link_mode=args.link_mode,
             )
             writer.writerow(row)
             print(

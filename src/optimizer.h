@@ -14,7 +14,8 @@ enum Pattern {
   RZ_MERGE
 };
 
-enum class LinkMode { FullRelink, InlineStages123 };
+// FullRelink and InlineStages123 are retained as reproducible ablation arms.
+enum class LinkMode { FullRelink, InlineStages123, PerGateStages1234 };
 enum class LocalRewriteMode { Separate, Fused };
 
 struct LightPassStageStats {
@@ -80,7 +81,7 @@ private:
   int *device_num_gates_ = nullptr;
   int *device_changed_ = nullptr;
   bool ready_ = false;
-  LinkMode link_mode_ = LinkMode::FullRelink;
+  LinkMode link_mode_ = LinkMode::PerGateStages1234;
   int _num_threads = 256;
 
   /* which gate thread's pattern writes to this gate */
@@ -88,8 +89,9 @@ private:
 
   /* which gate threads are disjoint and selected */
   int *device_is_selected_ = nullptr;
-  // Gate-link and wire-boundary reservation owners for inline unlinking.
+  // Only the inline ablation arm reserves neighbor links and wire boundaries.
   int *device_link_owner_ = nullptr;
+  // First-round conflict counters are also exclusive to the inline arm.
   int *device_match_counts_ = nullptr;
 
   // Partner gate for each starting index, shared by match and apply.
