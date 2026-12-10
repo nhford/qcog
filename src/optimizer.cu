@@ -7,10 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <stdexcept>
-#include <unordered_map>
 #include <vector>
-
-#include <boost/multiprecision/cpp_int.hpp>
 
 #include <cuda/std/utility>
 #include <cuda_runtime.h>
@@ -1223,14 +1220,15 @@ __global__ void rz_merge(int num_groups, CircuitView *device_gates,
   device_gates->angle_pi[1][first_gate] = angle_remainder;
 }
 
-// Routine 4 compares affine parity labels. Fixed fingerprints make the CPU
-// baseline and GPU ablations deterministic and directly comparable.
+// Routine 4 compares affine parity labels using deterministic fingerprints.
+// affine_offset tracks NOT gates before propagation has made them terminal.
 struct RzLabel128 {
   unsigned long long lo;
   unsigned long long hi;
+  unsigned int affine_offset;
 };
 
-__host__ __device__ static inline unsigned long long mix_label_bits(
+__device__ static inline unsigned long long mix_label_bits(
     unsigned long long value) {
   value += 0x9e3779b97f4a7c15ULL;
   value = (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9ULL;
@@ -1238,39 +1236,35 @@ __host__ __device__ static inline unsigned long long mix_label_bits(
   return value ^ (value >> 31);
 }
 
-__host__ __device__ static inline RzLabel128 initial_wire_label(int qubit) {
+__device__ static inline RzLabel128 initial_wire_label(int qubit) {
   const auto id = static_cast<unsigned long long>(qubit);
   return {mix_label_bits(id ^ 0x243f6a8885a308d3ULL),
-          mix_label_bits(id ^ 0x13198a2e03707344ULL)};
+          mix_label_bits(id ^ 0x13198a2e03707344ULL), 0};
 }
 
-__host__ __device__ static inline RzLabel128 hadamard_reset_label(int gate) {
+__device__ static inline RzLabel128 hadamard_reset_label(int gate) {
   const auto id = static_cast<unsigned long long>(gate);
   return {mix_label_bits(id ^ 0xa4093822299f31d0ULL),
-          mix_label_bits(id ^ 0x082efa98ec4e6c89ULL)};
+          mix_label_bits(id ^ 0x082efa98ec4e6c89ULL), 0};
 }
 
-__host__ __device__ static inline RzLabel128 operator^(RzLabel128 a,
-                                                        RzLabel128 b) {
-  return {a.lo ^ b.lo, a.hi ^ b.hi};
-}
-
-__host__ __device__ static inline RzLabel128 &operator^=(RzLabel128 &a,
-                                                          RzLabel128 b) {
-  a.lo ^= b.lo;
-  a.hi ^= b.hi;
-  return a;
+__device__ static inline RzLabel128 operator^(RzLabel128 a, RzLabel128 b) {
+  return {a.lo ^ b.lo, a.hi ^ b.hi, a.affine_offset ^ b.affine_offset};
 }
 
 __host__ __device__ static inline bool operator==(RzLabel128 a,
                                                    RzLabel128 b) {
-  return a.lo == b.lo && a.hi == b.hi;
+  return a.lo == b.lo && a.hi == b.hi &&
+         a.affine_offset == b.affine_offset;
 }
 
 struct RzLabelLess {
   __host__ __device__ bool operator()(const RzLabel128 &a,
                                       const RzLabel128 &b) const {
-    return a.hi < b.hi || (a.hi == b.hi && a.lo < b.lo);
+    return a.hi < b.hi ||
+           (a.hi == b.hi &&
+            (a.lo < b.lo ||
+             (a.lo == b.lo && a.affine_offset < b.affine_offset)));
   }
 };
 
@@ -1299,7 +1293,8 @@ struct HasEqualNextLabel {
 // Each worker owns one RZ gate and walks only its causal predecessors by
 // merging per-wire predecessor cursors. The active mask represents qubit
 // variables still contributing to its parity; crossing a target CNOT toggles
-// the control variable. H gates cut a dependency and add their fingerprint.
+// the control variable, and crossing a NOT toggles the affine offset. H gates
+// cut a dependency and add their fingerprint.
 __global__ void label_rz_one_worker_per_gate(
     CircuitView circuit, int num_rz, const int *rz_gate_indices,
     RzLabel128 *rz_labels, int num_qubits, int *worker_cursors) {
@@ -1316,7 +1311,7 @@ __global__ void label_rz_one_worker_per_gate(
   for (int qubit = 0; qubit < num_qubits; ++qubit)
     cursor[qubit] = -1;
   cursor[rz_qubit] = circuit.prev_idx[0][rz_gate];
-  RzLabel128 label{0, 0};
+  RzLabel128 label{0, 0, 0};
 
   while (active) {
     int gate = -1;
@@ -1339,6 +1334,9 @@ __global__ void label_rz_one_worker_per_gate(
       label = label ^ hadamard_reset_label(gate);
       active &= ~(1ULL << wire);
       cursor[wire] = -1;
+    } else if (type == GATE::NOT) {
+      label.affine_offset ^= 1U;
+      cursor[wire] = circuit.prev_idx[0][gate];
     } else if (type == GATE::CNOT) {
       const int control = circuit.qubit_0[gate];
       const int target = circuit.qubit_1[gate];
@@ -1359,148 +1357,16 @@ __global__ void label_rz_one_worker_per_gate(
   rz_labels[worker] = label;
 }
 
-// Recompute one RZ's parity label by walking its causal predecessors.
-// Each qubit worker reuses its private cursor array for every RZ on its wire.
-__device__ RzLabel128 recompute_rz_label(CircuitView circuit, int rz_gate,
-                                         int num_qubits, int *cursor) {
-  const int rz_qubit = circuit.qubit_0[rz_gate];
-  unsigned long long active = 1ULL << rz_qubit;
-  for (int qubit = 0; qubit < num_qubits; ++qubit)
-    cursor[qubit] = -1;
-  cursor[rz_qubit] = circuit.prev_idx[0][rz_gate];
-  RzLabel128 label{0, 0};
-
-  while (active) {
-    int gate = -1;
-    int wire = -1;
-    for (int qubit = 0; qubit < num_qubits; ++qubit) {
-      if ((active & (1ULL << qubit)) && cursor[qubit] > gate) {
-        gate = cursor[qubit];
-        wire = qubit;
-      }
-    }
-    if (gate < 0) {
-      for (int qubit = 0; qubit < num_qubits; ++qubit)
-        if (active & (1ULL << qubit))
-          label = label ^ initial_wire_label(qubit);
-      break;
-    }
-
-    const GATE type = circuit.gate_type[gate];
-    if (type == GATE::HADAMARD) {
-      label = label ^ hadamard_reset_label(gate);
-      active &= ~(1ULL << wire);
-      cursor[wire] = -1;
-    } else if (type == GATE::CNOT) {
-      const int control = circuit.qubit_0[gate];
-      const int target = circuit.qubit_1[gate];
-      if (wire == target) {
-        active ^= 1ULL << control;
-        cursor[target] = circuit.prev_idx[1][gate];
-        cursor[control] = (active & (1ULL << control))
-                              ? circuit.prev_idx[0][gate]
-                              : -1;
-      } else {
-        cursor[control] = circuit.prev_idx[0][gate];
-      }
-    } else {
-      const int operand = circuit.qubit_0[gate] == wire ? 0 : 1;
-      cursor[wire] = circuit.prev_idx[operand][gate];
-    }
-  }
-  return label;
-}
-
-// One independent worker owns each qubit wire, walks its RZ gates in order,
-// and recomputes each gate's full causal parity history. CNOT dependencies
-// are followed locally through predecessor cursors, so there are no barriers
-// or cross-worker data dependencies.
-__global__ void label_rz_one_worker_per_qubit(
-    CircuitView circuit, int num_qubits, int *worker_cursors,
-    RzLabel128 *labels_by_gate) {
-  const int qubit = blockDim.x * blockIdx.x + threadIdx.x;
-  if (qubit >= num_qubits || num_qubits > 64)
-    return;
-
-  int *cursor = worker_cursors + static_cast<std::size_t>(qubit) * num_qubits;
-  int gate = circuit.qstart_indices[qubit];
-  while (gate >= 0) {
-    const GATE type = circuit.gate_type[gate];
-    if (type == GATE::RZ)
-      labels_by_gate[gate] =
-          recompute_rz_label(circuit, gate, num_qubits, cursor);
-    const int operand = circuit.qubit_0[gate] == qubit ? 0 : 1;
-    gate = circuit.next_idx[operand][gate];
-  }
-}
-
-__global__ void gather_rz_labels(int num_rz, const int *rz_gate_indices,
-                                 const RzLabel128 *labels_by_gate,
-                                 RzLabel128 *rz_labels) {
-  const int i = blockDim.x * blockIdx.x + threadIdx.x;
-  if (i < num_rz)
-    rz_labels[i] = labels_by_gate[rz_gate_indices[i]];
-}
-
-std::pair<std::vector<int>, std::vector<int>>
-CudaOptimizer::label_rz(const Circuit &circuit) {
-  // Deterministic 128-bit fingerprints track affine parity through CNOTs.
-  std::unordered_map<boost::multiprecision::uint128_t, std::vector<int>> groups;
-  std::vector<RzLabel128> wire_labels(circuit.num_qubits);
-  for (int qubit = 0; qubit < circuit.num_qubits; ++qubit)
-    wire_labels[qubit] = initial_wire_label(qubit);
-
-  for (int gate = 0; gate < circuit.num_gates; ++gate) {
-    const GATE type = circuit.gates.gate_type[gate];
-    if (type == GATE::CNOT) {
-      const int control = circuit.gates.qubit_0[gate];
-      const int target = circuit.gates.qubit_1[gate];
-      wire_labels[target] ^= wire_labels[control];
-    } else if (type == GATE::HADAMARD) {
-      wire_labels[circuit.gates.qubit_0[gate]] = hadamard_reset_label(gate);
-    } else if (type == GATE::RZ) {
-      const int qubit = circuit.gates.qubit_0[gate];
-      const RzLabel128 label = wire_labels[qubit];
-      boost::multiprecision::uint128_t key = label.hi;
-      key <<= 64;
-      key |= label.lo;
-      groups[key].push_back(gate);
-    }
-    // Tombstones and NOTs do not change the parity labels at this stage.
-  }
-
-  std::vector<int> gate_indices;
-  std::vector<int> group_offsets{0};
-  std::size_t merged_gate_count = 0;
-  std::size_t merge_group_count = 0;
-  for (const auto &entry : groups) {
-    if (entry.second.size() > 1) {
-      merged_gate_count += entry.second.size();
-      ++merge_group_count;
-    }
-  }
-  gate_indices.reserve(merged_gate_count);
-  group_offsets.reserve(merge_group_count + 1);
-  for (const auto &entry : groups) {
-    if (entry.second.size() <= 1)
-      continue;
-    gate_indices.insert(gate_indices.end(), entry.second.begin(),
-                        entry.second.end());
-    group_offsets.push_back(static_cast<int>(gate_indices.size()));
-  }
-  return {std::move(gate_indices), std::move(group_offsets)};
-}
-
-void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
+void CudaOptimizer::run_sequence_stage(int round, int stage,
                                        LightPassReport &report) {
   LightPassStageStats stats;
   stats.round = round;
   stats.stage = stage;
   stats.gates_before = num_gates_;
 
-  // Routine 4 groups rotations by the parity function they act on, then
-  // merges each repeated group. X propagation runs before each sequence, so
-  // NOT gates are terminal and do not affect these linear parity labels.
+  // Routine 4 groups rotations by their affine parity function, then merges
+  // each repeated group. X propagation normally makes NOT gates terminal;
+  // affine offsets keep the first routine 4 safe in the one-time ablation.
   if (stage == 4) {
     const auto started = std::chrono::steady_clock::now();
     const auto record_subphase = [&](const char *name, const char *kind,
@@ -1516,121 +1382,69 @@ void CudaOptimizer::run_sequence_stage(int round, int stage, Circuit &host,
     int merge_work_items = 0;
     thrust::device_vector<int> device_gate_indices;
     thrust::device_vector<int> device_group_offsets;
-    if (rz_label_mode_ == RzLabelMode::HostSequential) {
-      auto phase_started = std::chrono::steady_clock::now();
-      copy_to_host(host);
-      record_subphase("RZ circuit D2H", "host / serial", 1, phase_started);
+    const int num_gates = num_gates_;
+    const CircuitView device_view =
+        circuit_view(device_storage_, gate_capacity_, num_qubits_);
+    auto phase_started = std::chrono::steady_clock::now();
+    thrust::device_vector<int> rz_gate_indices(num_gates);
+    const auto count_begin = thrust::counting_iterator<int>(0);
+    auto rz_end = thrust::copy_if(
+        thrust::device, count_begin, count_begin + num_gates,
+        rz_gate_indices.begin(), IsRzIndex{device_view.gate_type});
+    const int num_rz = static_cast<int>(rz_end - rz_gate_indices.begin());
+    rz_gate_indices.resize(num_rz);
+    record_subphase("RZ candidate selection", "gate-parallel", num_gates,
+                    phase_started);
+    if (num_rz > 0 && num_qubits_ > 64)
+      throw std::runtime_error(
+          "Per-RZ parity labeling supports at most 64 qubits");
 
+    phase_started = std::chrono::steady_clock::now();
+    thrust::device_vector<RzLabel128> rz_labels(num_rz);
+    record_subphase("RZ label buffer allocation", "host / serial", 1,
+                    phase_started);
+    if (num_rz > 0) {
+      const int blocks = (num_rz + _num_threads - 1) / _num_threads;
       phase_started = std::chrono::steady_clock::now();
-      auto [gate_indices, group_offsets] = label_rz(host);
-      record_subphase("RZ CPU parity labeling", "host / serial", 1,
-                      phase_started);
-      num_groups = static_cast<int>(group_offsets.size()) - 1;
-      if (num_groups > 0) {
-        phase_started = std::chrono::steady_clock::now();
-        device_gate_indices.assign(gate_indices.begin(), gate_indices.end());
-        device_group_offsets.assign(group_offsets.begin(),
-                                    group_offsets.end());
-        record_subphase("RZ group H2D", "host / serial",
-                        static_cast<int>(gate_indices.size()), phase_started);
-        merge_work_items = static_cast<int>(gate_indices.size());
-      }
-    } else {
-      if (num_qubits_ > 64)
-        throw std::runtime_error(
-            "GPU causal-recomputation parity modes support at most 64 qubits");
-
-      const int num_gates = num_gates_;
-      const CircuitView device_view =
-          circuit_view(device_storage_, gate_capacity_, num_qubits_);
-      auto phase_started = std::chrono::steady_clock::now();
-      thrust::device_vector<int> rz_gate_indices(num_gates);
-      const auto count_begin = thrust::counting_iterator<int>(0);
-      auto rz_end = thrust::copy_if(
-          thrust::device, count_begin, count_begin + num_gates,
-          rz_gate_indices.begin(), IsRzIndex{device_view.gate_type});
-      const int num_rz = static_cast<int>(rz_end - rz_gate_indices.begin());
-      rz_gate_indices.resize(num_rz);
-      record_subphase("RZ candidate selection", "gate-parallel", num_gates,
+      thrust::device_vector<int> worker_cursors(
+          static_cast<std::size_t>(num_rz) * num_qubits_);
+      label_rz_one_worker_per_gate<<<blocks, _num_threads>>>(
+          device_view, num_rz,
+          thrust::raw_pointer_cast(rz_gate_indices.data()),
+          thrust::raw_pointer_cast(rz_labels.data()), num_qubits_,
+          thrust::raw_pointer_cast(worker_cursors.data()));
+      check(cudaGetLastError());
+      check(cudaDeviceSynchronize());
+      record_subphase("RZ GPU causal walks", "gate-parallel", num_rz,
                       phase_started);
 
+      // Candidate selection preserves circuit order, and the stable sort
+      // keeps that order within each parity group for deterministic merging.
       phase_started = std::chrono::steady_clock::now();
-      thrust::device_vector<RzLabel128> rz_labels(num_rz);
-      record_subphase("RZ label buffer allocation", "host / serial", 1,
-                      phase_started);
-      if (num_rz > 0) {
-        if (rz_label_mode_ == RzLabelMode::GpuPerRz) {
-          const int blocks = (num_rz + _num_threads - 1) / _num_threads;
-          phase_started = std::chrono::steady_clock::now();
-          thrust::device_vector<int> worker_cursors(
-              static_cast<std::size_t>(num_rz) * num_qubits_);
-          label_rz_one_worker_per_gate<<<blocks, _num_threads>>>(
-              device_view, num_rz,
-              thrust::raw_pointer_cast(rz_gate_indices.data()),
-              thrust::raw_pointer_cast(rz_labels.data()), num_qubits_,
-              thrust::raw_pointer_cast(worker_cursors.data()));
-          check(cudaGetLastError());
-          check(cudaDeviceSynchronize());
-          record_subphase("RZ GPU causal walks", "gate-parallel", num_rz,
-                          phase_started);
-        } else {
-          phase_started = std::chrono::steady_clock::now();
-          thrust::device_vector<RzLabel128> labels_by_gate(num_gates);
-          thrust::device_vector<int> worker_cursors(
-              static_cast<std::size_t>(num_qubits_) * num_qubits_);
-          const int qubit_blocks =
-              (num_qubits_ + _num_threads - 1) / _num_threads;
-          label_rz_one_worker_per_qubit<<<qubit_blocks, _num_threads>>>(
-              device_view, num_qubits_,
-              thrust::raw_pointer_cast(worker_cursors.data()),
-              thrust::raw_pointer_cast(labels_by_gate.data()));
-          check(cudaGetLastError());
-          check(cudaDeviceSynchronize());
-          record_subphase("RZ GPU per-qubit causal recomputation",
-                          "qubit-parallel", num_qubits_, phase_started);
-
-          const int blocks = (num_rz + _num_threads - 1) / _num_threads;
-          phase_started = std::chrono::steady_clock::now();
-          gather_rz_labels<<<blocks, _num_threads>>>(
-              num_rz, thrust::raw_pointer_cast(rz_gate_indices.data()),
-              thrust::raw_pointer_cast(labels_by_gate.data()),
-              thrust::raw_pointer_cast(rz_labels.data()));
-          check(cudaGetLastError());
-          check(cudaDeviceSynchronize());
-          record_subphase("RZ gather labels", "gate-parallel", num_rz,
-                          phase_started);
-        }
-
-        // copy_if preserves gate order, so stable sorting preserves the CPU
-        // summation order within each parity group.
-        phase_started = std::chrono::steady_clock::now();
-        thrust::stable_sort_by_key(thrust::device, rz_labels.begin(),
-                                   rz_labels.end(), rz_gate_indices.begin(),
-                                   RzLabelLess{});
-        thrust::device_vector<int> group_starts(num_rz);
-        auto group_end = thrust::copy_if(
-            thrust::device, count_begin, count_begin + num_rz,
-            group_starts.begin(),
-            IsLabelGroupStart{
-                thrust::raw_pointer_cast(rz_labels.data())});
-        num_groups = static_cast<int>(group_end - group_starts.begin());
-        group_starts.resize(num_groups + 1);
-        group_starts[num_groups] = num_rz;
-        device_group_offsets.swap(group_starts);
-        device_gate_indices.swap(rz_gate_indices);
-        const int repeated = static_cast<int>(thrust::count_if(
-            thrust::device, count_begin, count_begin + num_rz,
-            HasEqualNextLabel{
-                thrust::raw_pointer_cast(rz_labels.data()), num_rz}));
-        stats.changed = repeated > 0;
-        merge_work_items = repeated;
-        record_subphase("RZ stable sort + group boundaries", "gate-parallel",
-                        num_rz, phase_started);
-      }
+      thrust::stable_sort_by_key(thrust::device, rz_labels.begin(),
+                                 rz_labels.end(), rz_gate_indices.begin(),
+                                 RzLabelLess{});
+      thrust::device_vector<int> group_starts(num_rz);
+      auto group_end = thrust::copy_if(
+          thrust::device, count_begin, count_begin + num_rz,
+          group_starts.begin(),
+          IsLabelGroupStart{thrust::raw_pointer_cast(rz_labels.data())});
+      num_groups = static_cast<int>(group_end - group_starts.begin());
+      group_starts.resize(num_groups + 1);
+      group_starts[num_groups] = num_rz;
+      device_group_offsets.swap(group_starts);
+      device_gate_indices.swap(rz_gate_indices);
+      const int repeated = static_cast<int>(thrust::count_if(
+          thrust::device, count_begin, count_begin + num_rz,
+          HasEqualNextLabel{thrust::raw_pointer_cast(rz_labels.data()),
+                            num_rz}));
+      stats.changed = repeated > 0;
+      merge_work_items = repeated;
+      record_subphase("RZ stable sort + group boundaries", "gate-parallel",
+                      num_rz, phase_started);
     }
 
-    if (num_groups > 0 &&
-        (rz_label_mode_ == RzLabelMode::HostSequential || stats.changed)) {
+    if (num_groups > 0 && stats.changed) {
       const auto merge_started = std::chrono::steady_clock::now();
       const int blocks = (num_groups + _num_threads - 1) / _num_threads;
       rz_merge<<<blocks, _num_threads>>>(
@@ -1779,24 +1593,36 @@ void CudaOptimizer::run_not_propagation(int round, Circuit &host,
 }
 
 LightPassReport CudaOptimizer::light_pass(Circuit &circuit, bool print_stats,
-                                        LocalRewriteMode mode) {
+                                        LocalRewriteMode mode,
+                                        NotPropagationMode not_propagation_mode) {
   setup(circuit);
   LightPassReport report;
   const int sequence[] = {1, 3, 2, 3, 1, 2, 4, 3, 2};
   if (link_mode_ == LinkMode::InlineStages123)
     check(cudaMemset(device_match_counts_, 0, 6 * sizeof(int)));
   bool round_changed;
+  bool not_propagation_done = false;
   do {
     ++report.rounds;
     const std::size_t first_stage = report.stages.size();
-    run_not_propagation(report.rounds, circuit, report);
+    if (not_propagation_mode == NotPropagationMode::EachRound)
+      run_not_propagation(report.rounds, circuit, report);
+    const auto run_stage = [&](int stage) {
+      run_sequence_stage(report.rounds, stage, report);
+      if (stage == 4 && !not_propagation_done &&
+          not_propagation_mode ==
+              NotPropagationMode::OnceAfterFirstRoutine4) {
+        run_not_propagation(report.rounds, circuit, report);
+        not_propagation_done = true;
+      }
+    };
     if (mode == LocalRewriteMode::Fused) {
       for (int pass = 0; pass < 3; ++pass)
-        run_sequence_stage(report.rounds, fused_local_stage, circuit, report);
-      run_sequence_stage(report.rounds, 4, circuit, report);
+        run_stage(fused_local_stage);
+      run_stage(4);
     } else {
       for (int stage : sequence)
-        run_sequence_stage(report.rounds, stage, circuit, report);
+        run_stage(stage);
     }
     if (report.rounds == 1 && link_mode_ == LinkMode::InlineStages123) {
       int counts[6] = {};

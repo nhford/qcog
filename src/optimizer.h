@@ -1,7 +1,6 @@
 #pragma once
 #include "circuit.h"
 #include <string>
-#include <utility>
 #include <vector>
 
 enum Pattern {
@@ -18,7 +17,7 @@ enum Pattern {
 // FullRelink and InlineStages123 are retained as reproducible ablation arms.
 enum class LinkMode { FullRelink, InlineStages123, PerGateStages1234 };
 enum class LocalRewriteMode { Separate, Fused };
-enum class RzLabelMode { HostSequential, GpuQubitRecompute, GpuPerRz };
+enum class NotPropagationMode { EachRound, OnceAfterFirstRoutine4 };
 
 struct LightPassStageStats {
   int round = 0;
@@ -58,21 +57,15 @@ class CudaOptimizer {
 public:
   CudaOptimizer() = default;
   CudaOptimizer(const int num_threads);
-  explicit CudaOptimizer(
-      LinkMode link_mode,
-      RzLabelMode rz_label_mode = RzLabelMode::HostSequential)
-      : link_mode_(link_mode), rz_label_mode_(rz_label_mode) {}
+  explicit CudaOptimizer(LinkMode link_mode) : link_mode_(link_mode) {}
   ~CudaOptimizer();
   CudaOptimizer(const CudaOptimizer &) = delete;
   CudaOptimizer &operator=(const CudaOptimizer &) = delete;
   // Fused runs three shared local passes before routine 4 each round.
   LightPassReport light_pass(Circuit &circuit, bool print_stats = true,
-                            LocalRewriteMode mode = LocalRewriteMode::Separate);
-  // Returns flattened gate indices and group offsets (including the end
-  // offset). Singleton RZ groups are omitted.
-  static std::pair<std::vector<int>, std::vector<int>>
-  label_rz(const Circuit &circuit);
-
+                            LocalRewriteMode mode = LocalRewriteMode::Separate,
+                            NotPropagationMode not_propagation_mode =
+                                NotPropagationMode::EachRound);
 private:
   void setup(const Circuit &host);
   float ensure_capacity(Circuit &host, int min_capacity);
@@ -80,8 +73,7 @@ private:
   void optimize();
   void copy_to_host(Circuit &host) const;
 
-  void run_sequence_stage(int round, int stage, Circuit &host,
-                          LightPassReport &report);
+  void run_sequence_stage(int round, int stage, LightPassReport &report);
   void run_not_propagation(int round, Circuit &host, LightPassReport &report);
 
   unsigned char *device_storage_ = nullptr;
@@ -94,7 +86,6 @@ private:
   int *device_changed_ = nullptr;
   bool ready_ = false;
   LinkMode link_mode_ = LinkMode::PerGateStages1234;
-  RzLabelMode rz_label_mode_ = RzLabelMode::HostSequential;
   int _num_threads = 256;
 
   /* which gate thread's pattern writes to this gate */

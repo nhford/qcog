@@ -9,19 +9,25 @@ different supported compiler.
 
 The optimizer exposes a single `CudaOptimizer::light_pass(circuit)` call. It
 runs the Light routine sequence `1, 3, 2, 3, 1, 2, 4, 3, 2` to a fixed point.
-GPU-parallel rewrite stages operate on the device copy; Pauli propagation and
-final compaction run on the host. Routine 4 groups Rz gates by 128-bit
-affine-parity fingerprints, then merges repeated groups on the GPU. The
-optimizer prints per-round, per-stage gate counts,
+GPU-parallel rewrite stages and routine 4 operate on the device copy;
+Pauli propagation and final compaction run on the host. Routine 4 assigns one
+GPU worker to each Rz gate, walks its causal predecessors to compute a
+128-bit affine-parity fingerprint, then sorts labels with Thrust and merges
+repeated groups on the GPU. Routine 4 no longer copies the circuit to the host.
+The optimizer prints per-round, per-stage gate counts,
 whether the stage changed the circuit, and elapsed time to stderr; pass `false`
 as the second argument to suppress printing while still receiving a
 `LightPassReport`. The project-specific Pauli-propagation pass (currently
 printed as “NOT propagation” in stage output) runs before each sequence and is
-reported separately.
+reported separately. The `--not-propagation once-after-first-routine-4` mode
+runs that pass only once, immediately after routine 4 in the first round; this
+lets you compare its effect on final circuit size against the default
+`each-round` behavior. Routine 4 includes NOT-induced affine offsets in its
+parity labels, so it remains safe when that first invocation precedes
+propagation.
 
-Pauli propagation and the single final stable compaction run on the CPU. The
-default routine-4 labeler is serial on the CPU; `make rz-parity-ablation`
-compares it against two GPU labelers. Per-gate repair is the default: after stages 1–4 and Pauli
+Pauli propagation and the single final stable compaction run on the CPU.
+Per-gate repair is the default: after stages 1–4 and Pauli
 propagation, one thread per live gate repairs links that pass through
 tombstones. It skips the pre-Pauli relink because the preceding rewrite stages
 leave valid links. Compaction runs once, after the optimizer converges.
@@ -40,36 +46,14 @@ defaults with
 `CIRCUIT_LIMIT=...` and `LINK_TRIALS=...`. PNG conversion requires
 `rsvg-convert` or ImageMagick.
 
-Run `make rz-parity-ablation` on a CUDA machine to compare routine 4's current
-CPU sequential labeler with two GPU modes: one GPU worker per qubit that
-recomputes the causal history for each Rz on that wire
-(`gpu-qubit-recompute`), and one backward causal-dependency walk per Rz gate
-(`gpu-per-rz`). Neither mode uses block-wide barriers. Both GPU modes sort
-128-bit parity labels with Thrust before
-the existing merge kernel. The command defaults to the same selected 50-circuit
-suite and three trials per circuit and mode. It writes raw trials, paired
-summaries, and an SVG chart (plus PNG when `rsvg-convert` is installed) to
-`results/rz-parity-ablation/`. Use `RZ_TRIALS=...` and `CIRCUIT_LIMIT=...` to
-adjust the run. The output includes a per-circuit A1/A2-versus-CPU wall-time
-savings chart (`wall_clock_savings_by_circuit.svg`), plus the suite-wide sum of
-paired per-circuit median times. Old `trials.csv` files from the synchronized
-qubit-layer implementation do not contain the new A1 mode and must be rerun.
-To regenerate the charts from a current `trials.csv` without
-rerunning the circuits, use
-`python3 benchmarks/run_rz_parity_ablation.py --from-trials results/rz-parity-ablation/trials.csv`.
-Circuit output gate counts are compared across modes in the summary so a faster
-but behaviorally different result is visible.
-
-To make a timeline for one circuit, run `make timeline CIRCUIT=...`. The
-default is per-gate repair with CPU Rz parity labeling; add
-`TIMELINE_FLAGS="-l 1"` for a logarithmic y-axis. Use `TIMELINE_FLAGS="-a1"`
-to visualize one GPU worker per qubit with causal recomputation or
-`TIMELINE_FLAGS="-a2"` for one GPU
-worker per Rz gate. The GPU ablation timelines get separate filenames. Routine
-4 is split into measured transfer, labeling, sort/group, merge, and relink
-bars; unaccounted stage time appears as Rz overhead. Add `-i` for inline
-unlinking or `-r` for full per-qubit relinking. The flags are passed through
-`TIMELINE_FLAGS` because Make reserves `-r` and `-l` for its own options.
+To make a timeline for one circuit, run `make timeline CIRCUIT=...`. Routine 4
+always uses one GPU worker per Rz gate; there are no switches for the retired
+CPU and per-qubit ablation modes. Add `TIMELINE_FLAGS="-l 1"` for a logarithmic
+y-axis. Routine 4 is split into candidate selection, per-Rz causal walks,
+sort/group, GPU merge, and relink bars; unaccounted stage time appears as Rz
+overhead. Add `-i` for inline unlinking or `-r` for full per-qubit relinking.
+The flags are passed through `TIMELINE_FLAGS` because Make reserves `-r` and
+`-l` for its own options.
 
 Internally, the lifecycle is:
 
@@ -79,8 +63,7 @@ Internally, the lifecycle is:
    constructs a `CircuitView` using device addresses.
 3. Each numbered stage matches and applies only its corresponding rules, then
    the default per-gate repair relinks live gates around tombstones. Routine 4
-   labels repeated phase parities on the host and merges their rotations on
-   the GPU.
+   labels repeated phase parities and merges their rotations on the GPU.
 4. The optimizer repeats the sequence while any numbered stage or Pauli
    propagation changes the circuit, then compacts once and retrieves the arrays
    for `write_circuit`.
@@ -157,6 +140,12 @@ stage time, wall-clock time, and a status/error for each circuit. Generated
 QASM is kept in temporary files. Use `python3
 benchmarks/run_optimizer_benchmarks.py --help` to change the input directory,
 timeout, or CSV path.
+
+Run `make not-propagation-ablation` to compare per-round propagation with the
+one-time-after-routine-4 mode on the same default 50-circuit suite. It writes
+the two raw result tables, paired per-circuit gate-count differences, and an
+aggregate summary to `results/not-propagation-ablation/`. Set
+`CIRCUIT_LIMIT=71` to include the full suite.
 
 ## Repository layout
 

@@ -65,7 +65,6 @@ def write_timeline(
     output: Path,
     qubits: int,
     link_mode: str = "per-gate-1234",
-    rz_label_mode: str = "cpu",
 ) -> None:
     """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
@@ -95,8 +94,8 @@ def write_timeline(
         if routine_num in (1, 2, 3):
             threads, kind = int(gates_before), "gate-parallel"
         elif routine_num == 4:
-            threads = 1
-            kind = "host / serial"
+            threads = max(int(gates_before), 1)
+            kind = "gate-parallel"
         else:
             threads = 1
             kind = "host / serial"
@@ -127,7 +126,7 @@ def write_timeline(
                     "gates_before": gates_before,
                     "gates_after": gates_after,
                     "link_mode": link_mode,
-                    "rz_label_mode": rz_label_mode,
+                    "rz_label_mode": "gpu-per-rz",
                 }
             )
 
@@ -197,7 +196,7 @@ def write_timeline(
                 "gates_before": "",
                 "gates_after": "",
                 "link_mode": link_mode,
-                "rz_label_mode": rz_label_mode,
+                "rz_label_mode": "gpu-per-rz",
             }
         )
     if not rows:
@@ -301,7 +300,7 @@ def run_one(
     save_qasm_dir: Path | None,
     timeline_path: Path | None = None,
     link_mode: str = "per-gate-1234",
-    rz_label_mode: str = "cpu",
+    not_propagation_mode: str = "each-round",
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
@@ -334,8 +333,8 @@ def run_one(
                 binary,
                 "--link-mode",
                 link_mode,
-                "--rz-label-mode",
-                rz_label_mode,
+                "--not-propagation",
+                not_propagation_mode,
                 "-f",
                 str(circuit.resolve()),
             ]
@@ -361,7 +360,6 @@ def run_one(
                     timeline_path,
                     qasm_qubits(circuit),
                     link_mode=link_mode,
-                    rz_label_mode=rz_label_mode,
                 )
 
             if save_qasm_dir is not None:
@@ -436,10 +434,10 @@ def main() -> int:
         "--timeline", help="write per-phase thread timeline CSV (single circuit only)"
     )
     parser.add_argument(
-        "--rz-label-mode",
-        choices=("cpu", "gpu-qubit-recompute", "gpu-per-rz"),
-        default="cpu",
-        help="routine-4 parity labeling implementation",
+        "--not-propagation",
+        choices=("each-round", "once-after-first-routine-4"),
+        default="each-round",
+        help="run NOT propagation every round or once after the first routine 4",
     )
     link_group = parser.add_mutually_exclusive_group()
     link_group.add_argument(
@@ -536,7 +534,7 @@ def main() -> int:
                 save_qasm_dir,
                 Path(args.timeline).resolve() if args.timeline else None,
                 link_mode=args.link_mode,
-                rz_label_mode=args.rz_label_mode,
+                not_propagation_mode=args.not_propagation,
             )
             writer.writerow(row)
             print(

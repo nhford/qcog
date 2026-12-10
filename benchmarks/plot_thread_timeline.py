@@ -46,7 +46,7 @@ def main() -> int:
     esc = html.escape
     # Older timeline CSVs predate the mode column and were generated with full relinking.
     link_mode = rows[0].get("link_mode", "relink")
-    rz_label_mode = rows[0].get("rz_label_mode", "cpu")
+    rz_label_mode = rows[0].get("rz_label_mode", "")
     titles = {
         "inline-123": "qcog timeline · inline link updates, stages 1–3",
         "relink": "qcog timeline · full per-qubit relink",
@@ -59,12 +59,11 @@ def main() -> int:
     }
     title = titles.get(link_mode, "qcog timeline · relink")
     mode_note = f"Link mode = {mode_notes.get(link_mode, link_mode)}"
-    rz_mode_notes = {
-        "cpu": "RZ labeling = CPU sequential baseline",
-        "gpu-qubit-recompute": "RZ labeling = one GPU worker per qubit with causal recomputation",
-        "gpu-per-rz": "RZ labeling = one GPU worker per RZ gate",
-    }
-    mode_note += f" · {rz_mode_notes.get(rz_label_mode, rz_label_mode)}"
+    if rz_label_mode != "gpu-per-rz":
+        parser.error(
+            "this timeline contains a retired RZ mode; regenerate it with make timeline"
+        )
+    mode_note += " · RZ labeling = one GPU worker per RZ gate"
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
@@ -124,11 +123,7 @@ def main() -> int:
         "per-gate-1234": "H/S/C/Z relinks and Pauli post-pass repair are separate gate-parallel bars.",
     }
     rewrite_link_note = rewrite_link_notes.get(link_mode, "Relinking is shown as separate phase bars.")
-    rz_notes = {
-        "cpu": "Z is split into circuit D2H, CPU parity labeling, group H2D, GPU merge, and a separate relink bar.",
-        "gpu-qubit-recompute": "Z is split into candidate selection, per-qubit causal recomputation, label gather, sort/group, GPU merge, and relink.",
-        "gpu-per-rz": "Z is split into candidate selection, per-RZ causal walks, sort/group, GPU merge, and relink.",
-    }
+    rz_note = "Z is split into candidate selection, per-RZ causal walks, sort/group, GPU merge, and relink."
     notes = [
         "Phase key: P = X/Z Pauli propagation; H = Hadamard identities (H-P-H, H-P-CNOT-P†-H, H-CNOT-H).",
         "S = H/X cancellation plus Rz commuting merge; C = CNOT commutation search/cancellation; Z = Rz parity-group merge.",
@@ -138,7 +133,7 @@ def main() -> int:
          if link_mode == "per-gate-1234"
          else "P is host serial Pauli propagation; its before/after relinks are separate qubit-parallel bars. Final compaction is also shown separately."),
         rewrite_link_note,
-        rz_notes.get(rz_label_mode, "RZ routine phases are detailed where timings are available."),
+        rz_note,
     ]
     for index, note in enumerate(notes):
         parts.append(f'<text x="{left}" y="{height-bottom+119+index*19}" font-size="12">{esc(note)}</text>')
