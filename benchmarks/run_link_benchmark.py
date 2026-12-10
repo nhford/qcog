@@ -30,7 +30,7 @@ MODES = ("relink", "inline-123", "per-gate-1234")
 MODE_LABELS = {
     "relink": "Per-qubit full relink",
     "inline-123": "Inline unlink in stages 1–3",
-    "per-gate-1234": "Per-gate repair after stages 1–4",
+    "per-gate-1234": "Per-gate relink (stages 1–4 + Pauli)",
 }
 
 
