@@ -140,7 +140,6 @@ def write_timeline(
         cursor = phase_start + phase_duration
         if relink_after_duration:
             add_row(
-                "Relink",
                 "Relink (per-gate)" if after_relink_kind == "gate-parallel" else "Relink",
                 "Relink (G)" if after_relink_kind == "gate-parallel" else "Relink (Q)",
                 after_relink_kind,
