@@ -1,0 +1,23 @@
+phase,short_phase,kind,start_seconds,duration_seconds,threads,gates_before,gates_after
+Round 1: RZ candidate selection,RZ candidate selection,gate-parallel,0.000000000,0.000079000,72646,72646,72646
+Round 1: RZ label buffer allocation,RZ label buffer allocation,host / serial,0.000079000,0.000021000,1,72646,72646
+Round 1: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,0.000100000,0.003799000,29534,72646,72646
+Round 1: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,0.003899000,0.000431000,29534,72646,72646
+Round 1: RZ GPU merge,RZ GPU merge,gate-parallel,0.004330000,0.000104000,9429,72646,72646
+Round 1: RZ stage overhead / allocations,RZ overhead,host / serial,0.004434000,0.000060000,1,72646,72646
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.004494000,0.000019000,72646,72646,72646
+Round 1: Pauli propagation,P: Pauli,host / serial,0.004513000,0.001373000,1,72646,72653
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.005886000,0.000012000,72653,72646,72653
+Round 2: RZ candidate selection,RZ candidate selection,gate-parallel,0.005898000,0.000043000,72653,72653,72653
+Round 2: RZ label buffer allocation,RZ label buffer allocation,host / serial,0.005941000,0.000013000,1,72653,72653
+Round 2: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,0.005954000,0.001730000,20112,72653,72653
+Round 2: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,0.007684000,0.000174000,20112,72653,72653
+Round 2: RZ GPU merge,RZ GPU merge,gate-parallel,0.007858000,0.000009000,71,72653,72653
+Round 2: RZ stage overhead / allocations,RZ overhead,host / serial,0.007867000,0.000058000,1,72653,72653
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.007925000,0.000012000,72653,72653,72653
+Round 3: RZ candidate selection,RZ candidate selection,gate-parallel,0.007937000,0.000040000,72653,72653,72653
+Round 3: RZ label buffer allocation,RZ label buffer allocation,host / serial,0.007977000,0.000012000,1,72653,72653
+Round 3: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,0.007989000,0.001752000,20041,72653,72653
+Round 3: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,0.009741000,0.000200000,20041,72653,72653
+Round 3: RZ stage overhead / allocations,RZ overhead,host / serial,0.009941000,0.000048000,1,72653,72653
+Final compaction,Final compact,host / serial,0.009989000,0.002410000,1,,
