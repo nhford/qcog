@@ -8,7 +8,7 @@
 
 int main(int argc, char *argv[]) {
   std::string input_path;
-  LinkMode link_mode = LinkMode::InlineStages123;
+  LinkMode link_mode = LinkMode::PerGateStages1234;
   for (int i = 1; i < argc; ++i) {
     const std::string arg(argv[i]);
     if (arg == "-f" && i + 1 < argc) input_path = argv[++i];
@@ -26,7 +26,7 @@ int main(int argc, char *argv[]) {
     else {
       std::cerr << "Usage: " << argv[0]
                 << " [--link-mode relink|inline-123|per-gate-1234]"
-                   " (default: inline-123)"
+                   " (default: per-gate-1234)"
                    " -f input.qasm > output.qasm\n";
       return 1;
     }
@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
   if (input_path.empty()) {
     std::cerr << "Usage: " << argv[0]
               << " [--link-mode relink|inline-123|per-gate-1234]"
-                 " (default: inline-123)"
+                 " (default: per-gate-1234)"
                  " -f input.qasm > output.qasm\n";
     return 1;
   }

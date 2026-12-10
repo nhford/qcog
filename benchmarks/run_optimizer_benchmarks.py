@@ -60,7 +60,7 @@ def write_timeline(
     stderr: str,
     output: Path,
     qubits: int,
-    link_mode: str = "inline-123",
+    link_mode: str = "per-gate-1234",
 ) -> None:
     """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
@@ -266,7 +266,7 @@ def run_one(
     timeout: float,
     save_qasm_dir: Path | None,
     timeline_path: Path | None = None,
-    link_mode: str = "inline-123",
+    link_mode: str = "per-gate-1234",
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
@@ -407,14 +407,22 @@ def main() -> int:
         help="use full per-qubit relinking (the baseline)",
     )
     link_group.add_argument(
+        "-i",
+        "--inline-relink",
+        dest="link_mode",
+        action="store_const",
+        const="inline-123",
+        help="use inline unlinking during stages 1–3",
+    )
+    link_group.add_argument(
         "-g",
         "--per-gate-relink",
         dest="link_mode",
         action="store_const",
         const="per-gate-1234",
-        help="use per-gate relinking after stages 1–4",
+        help="use per-gate relinking after stages 1–4 and Pauli propagation",
     )
-    parser.set_defaults(link_mode="inline-123")
+    parser.set_defaults(link_mode="per-gate-1234")
     args = parser.parse_args()
 
     circuit_arg = Path(args.circuit).resolve() if args.circuit else None

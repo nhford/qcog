@@ -20,14 +20,21 @@ def main() -> int:
     link_group.add_argument("-r", "--full-relink", action="store_true",
                             help="use the full per-qubit relink baseline")
     link_group.add_argument("-g", "--per-gate-relink", action="store_true",
-                            help="use per-gate relinking after stages 1–4")
+                            help="use per-gate relinking after stages 1–4 and Pauli propagation")
+    link_group.add_argument("-i", "--inline-relink", action="store_true",
+                            help="use inline unlinking during stages 1–3")
     parser.add_argument("-l", "--log-scale", type=int, choices=(0, 1), default=0,
                         metavar="0|1", help="use logarithmic y-axis when set to 1")
     parser.add_argument("--timeline-csv", default="results/thread_timeline.csv")
     args = parser.parse_args()
 
     timeline_csv = Path(args.timeline_csv).resolve()
-    output_stem = "thread_timeline_per_gate" if args.per_gate_relink else "thread_timeline"
+    if args.full_relink:
+        output_stem = "thread_timeline"
+    elif args.inline_relink:
+        output_stem = "thread_timeline_inline"
+    else:
+        output_stem = "thread_timeline_per_gate"
     output = ROOT / "results" / (
         f"{output_stem}_log.svg" if args.log_scale else f"{output_stem}.svg"
     )
@@ -43,6 +50,8 @@ def main() -> int:
         run_command.append("-r")
     elif args.per_gate_relink:
         run_command.append("-g")
+    elif args.inline_relink:
+        run_command.append("-i")
     subprocess.run(run_command, cwd=ROOT, check=True)
 
     plot_command = [

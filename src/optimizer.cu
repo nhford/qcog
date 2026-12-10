@@ -83,10 +83,13 @@ void CudaOptimizer::setup(const Circuit &host) {
     check(cudaMalloc(&next_idx, host.gate_capacity * sizeof(int)));
     check(cudaMemset(next_idx, 0xff, host.gate_capacity * sizeof(int)));
   }
-  const int link_resource_count = host.gate_capacity + 2 * host.num_qubits;
-  if (link_resource_count > 0)
-    check(cudaMalloc(&device_link_owner_, link_resource_count * sizeof(int)));
-  check(cudaMalloc(&device_match_counts_, 6 * sizeof(int)));
+  if (link_mode_ == LinkMode::InlineStages123) {
+    const int link_resource_count = host.gate_capacity + 2 * host.num_qubits;
+    if (link_resource_count > 0)
+      check(cudaMalloc(&device_link_owner_,
+                       link_resource_count * sizeof(int)));
+    check(cudaMalloc(&device_match_counts_, 6 * sizeof(int)));
+  }
   num_gates_ = host.num_gates;
   gate_capacity_ = host.gate_capacity;
   num_qubits_ = host.num_qubits;
@@ -136,9 +139,12 @@ float CudaOptimizer::ensure_capacity(Circuit &host, int min_capacity) {
   check(cudaMalloc(&device_owning_pattern_, gate_capacity_ * sizeof(int)));
   check(cudaMalloc(&device_is_selected_, gate_capacity_ * sizeof(int)));
   check(cudaMalloc(&next_idx, gate_capacity_ * sizeof(int)));
-  const int link_resource_count = gate_capacity_ + 2 * num_qubits_;
-  if (link_resource_count > 0)
-    check(cudaMalloc(&device_link_owner_, link_resource_count * sizeof(int)));
+  if (link_mode_ == LinkMode::InlineStages123) {
+    const int link_resource_count = gate_capacity_ + 2 * num_qubits_;
+    if (link_resource_count > 0)
+      check(cudaMalloc(&device_link_owner_,
+                       link_resource_count * sizeof(int)));
+  }
   auto owners = thrust::device_pointer_cast(device_owning_pattern_);
   thrust::fill(owners, owners + gate_capacity_, INT_MAX);
   auto selected = thrust::device_pointer_cast(device_is_selected_);
