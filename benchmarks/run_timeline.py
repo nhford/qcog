@@ -25,8 +25,8 @@ def main() -> int:
                             help="use inline unlinking during stages 1–3")
     rz_group = parser.add_mutually_exclusive_group()
     rz_group.add_argument("-a1", dest="rz_label_mode", action="store_const",
-                          const="gpu-qubit",
-                          help="use GPU qubit-layer RZ parity labeling")
+                          const="gpu-qubit-recompute",
+                          help="use one GPU worker per qubit with recomputation")
     rz_group.add_argument("-a2", dest="rz_label_mode", action="store_const",
                           const="gpu-per-rz",
                           help="use one GPU worker per RZ gate")
@@ -38,7 +38,7 @@ def main() -> int:
 
     rz_suffix = {
         "cpu": "rz_cpu",
-        "gpu-qubit": "rz_gpu_qubit",
+        "gpu-qubit-recompute": "rz_gpu_qubit_recompute",
         "gpu-per-rz": "rz_gpu_per_rz",
     }[args.rz_label_mode]
     if args.timeline_csv:

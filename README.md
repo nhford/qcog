@@ -41,17 +41,20 @@ defaults with
 `rsvg-convert` or ImageMagick.
 
 Run `make rz-parity-ablation` on a CUDA machine to compare routine 4's current
-CPU sequential labeler with two GPU modes: synchronized qubit-wire frontiers
-(`gpu-qubit`) and one backward causal-dependency walk per Rz gate
-(`gpu-per-rz`). Both GPU modes sort 128-bit parity labels with Thrust before
+CPU sequential labeler with two GPU modes: one GPU worker per qubit that
+recomputes the causal history for each Rz on that wire
+(`gpu-qubit-recompute`), and one backward causal-dependency walk per Rz gate
+(`gpu-per-rz`). Neither mode uses block-wide barriers. Both GPU modes sort
+128-bit parity labels with Thrust before
 the existing merge kernel. The command defaults to the same selected 50-circuit
 suite and three trials per circuit and mode. It writes raw trials, paired
 summaries, and an SVG chart (plus PNG when `rsvg-convert` is installed) to
 `results/rz-parity-ablation/`. Use `RZ_TRIALS=...` and `CIRCUIT_LIMIT=...` to
-adjust the run. The output includes a per-circuit A2-versus-CPU wall-time
-savings chart (`wall_clock_savings_by_circuit.svg`), sorted from greatest
-saving to greatest slowdown, plus the suite-wide sum of paired per-circuit
-median times. To regenerate the charts from an existing `trials.csv` without
+adjust the run. The output includes a per-circuit A1/A2-versus-CPU wall-time
+savings chart (`wall_clock_savings_by_circuit.svg`), plus the suite-wide sum of
+paired per-circuit median times. Old `trials.csv` files from the synchronized
+qubit-layer implementation do not contain the new A1 mode and must be rerun.
+To regenerate the charts from a current `trials.csv` without
 rerunning the circuits, use
 `python3 benchmarks/run_rz_parity_ablation.py --from-trials results/rz-parity-ablation/trials.csv`.
 Circuit output gate counts are compared across modes in the summary so a faster
@@ -60,7 +63,8 @@ but behaviorally different result is visible.
 To make a timeline for one circuit, run `make timeline CIRCUIT=...`. The
 default is per-gate repair with CPU Rz parity labeling; add
 `TIMELINE_FLAGS="-l 1"` for a logarithmic y-axis. Use `TIMELINE_FLAGS="-a1"`
-to visualize GPU qubit-layer labeling or `TIMELINE_FLAGS="-a2"` for one GPU
+to visualize one GPU worker per qubit with causal recomputation or
+`TIMELINE_FLAGS="-a2"` for one GPU
 worker per Rz gate. The GPU ablation timelines get separate filenames. Routine
 4 is split into measured transfer, labeling, sort/group, merge, and relink
 bars; unaccounted stage time appears as Rz overhead. Add `-i` for inline

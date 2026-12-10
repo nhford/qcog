@@ -18,8 +18,8 @@ int main(int argc, char *argv[]) {
     else if (arg == "--rz-label-mode" && i + 1 < argc) {
       const std::string value(argv[++i]);
       if (value == "cpu") rz_label_mode = RzLabelMode::HostSequential;
-      else if (value == "gpu-qubit")
-        rz_label_mode = RzLabelMode::GpuQubitLayer;
+      else if (value == "gpu-qubit-recompute")
+        rz_label_mode = RzLabelMode::GpuQubitRecompute;
       else if (value == "gpu-per-rz")
         rz_label_mode = RzLabelMode::GpuPerRz;
       else {
@@ -40,7 +40,7 @@ int main(int argc, char *argv[]) {
     }
     else {
       std::cerr << "Usage: " << argv[0]
-                << " [--fused] [--rz-label-mode cpu|gpu-qubit|gpu-per-rz]"
+                << " [--fused] [--rz-label-mode cpu|gpu-qubit-recompute|gpu-per-rz]"
                    " [--link-mode relink|inline-123|per-gate-1234]"
                    " (default: per-gate-1234)"
                    " -f input.qasm > output.qasm\n";
@@ -49,7 +49,7 @@ int main(int argc, char *argv[]) {
   }
   if (input_path.empty()) {
     std::cerr << "Usage: " << argv[0]
-              << " [--fused] [--rz-label-mode cpu|gpu-qubit|gpu-per-rz]"
+              << " [--fused] [--rz-label-mode cpu|gpu-qubit-recompute|gpu-per-rz]"
                  " [--link-mode relink|inline-123|per-gate-1234]"
                  " (default: per-gate-1234)"
                  " -f input.qasm > output.qasm\n";

@@ -18,7 +18,7 @@ enum Pattern {
 // FullRelink and InlineStages123 are retained as reproducible ablation arms.
 enum class LinkMode { FullRelink, InlineStages123, PerGateStages1234 };
 enum class LocalRewriteMode { Separate, Fused };
-enum class RzLabelMode { HostSequential, GpuQubitLayer, GpuPerRz };
+enum class RzLabelMode { HostSequential, GpuQubitRecompute, GpuPerRz };
 
 struct LightPassStageStats {
   int round = 0;

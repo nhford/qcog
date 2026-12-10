@@ -437,7 +437,7 @@ def main() -> int:
     )
     parser.add_argument(
         "--rz-label-mode",
-        choices=("cpu", "gpu-qubit", "gpu-per-rz"),
+        choices=("cpu", "gpu-qubit-recompute", "gpu-per-rz"),
         default="cpu",
         help="routine-4 parity labeling implementation",
     )

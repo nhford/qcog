@@ -19,10 +19,10 @@ from pathlib import Path
 from run_optimizer_benchmarks import qasm_counts, resolve_binary, select_circuits
 
 
-MODES = ("cpu", "gpu-qubit", "gpu-per-rz")
+MODES = ("cpu", "gpu-qubit-recompute", "gpu-per-rz")
 LABELS = {
     "cpu": "CPU sequential",
-    "gpu-qubit": "GPU qubit layers",
+    "gpu-qubit-recompute": "GPU one worker per qubit (recompute)",
     "gpu-per-rz": "GPU one worker per RZ",
 }
 RZ_TIME = re.compile(
@@ -172,7 +172,7 @@ def write_chart(summary: list[dict[str, object]], path: Path) -> None:
     width, height = 960, 540
     left, right = 230, 900
     top, panel_height, gap = 95, 150, 70
-    colors = {"cpu": "#66758b", "gpu-qubit": "#2f6fdb", "gpu-per-rz": "#df7b12"}
+    colors = {"cpu": "#66758b", "gpu-qubit-recompute": "#2f6fdb", "gpu-per-rz": "#df7b12"}
     svg = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
@@ -204,7 +204,7 @@ def write_chart(summary: list[dict[str, object]], path: Path) -> None:
 
 
 def write_wall_savings_chart(summary: list[dict[str, object]], path: Path) -> None:
-    """Plot paired per-circuit A2 wall-time savings against the CPU baseline."""
+    """Plot paired per-circuit savings for both GPU modes against CPU."""
     by_circuit: dict[str, dict[str, dict[str, object]]] = {}
     for row in summary:
         if row["circuit"] == "GEOMEAN" or row["metric"] != "wall_seconds":
@@ -213,39 +213,48 @@ def write_wall_savings_chart(summary: list[dict[str, object]], path: Path) -> No
 
     paired = []
     for circuit, modes in by_circuit.items():
-        if "cpu" not in modes or "gpu-per-rz" not in modes:
+        if not all(mode in modes for mode in MODES):
             continue
         baseline = float(modes["cpu"]["median_value"])
-        a2 = float(modes["gpu-per-rz"]["median_value"])
         if baseline <= 0:
             continue
-        paired.append(
-            {
-                "circuit": circuit,
-                "baseline": baseline,
-                "a2": a2,
-                "saved_seconds": baseline - a2,
-                "saved_percent": 100.0 * (baseline - a2) / baseline,
-                "outputs_match": bool(modes["gpu-per-rz"]["outputs_match"]),
-            }
-        )
+        item: dict[str, object] = {"circuit": circuit, "baseline": baseline}
+        for mode in MODES[1:]:
+            value = float(modes[mode]["median_value"])
+            item[f"{mode}_seconds"] = value
+            item[f"{mode}_saved_seconds"] = baseline - value
+            item[f"{mode}_saved_percent"] = 100.0 * (baseline - value) / baseline
+        item["outputs_match"] = all(bool(modes[mode]["outputs_match"]) for mode in MODES)
+        paired.append(item)
     if not paired:
-        raise ValueError("No paired CPU/A2 per-circuit wall times found")
+        raise ValueError("No paired CPU/A1/A2 per-circuit wall times found")
 
-    paired.sort(key=lambda item: (float(item["saved_percent"]), str(item["circuit"])), reverse=True)
+    paired.sort(
+        key=lambda item: (
+            sum(float(item[f"{mode}_saved_percent"]) for mode in MODES[1:]) / 2,
+            str(item["circuit"]),
+        ),
+        reverse=True,
+    )
     cpu_total = sum(float(item["baseline"]) for item in paired)
-    a2_total = sum(float(item["a2"]) for item in paired)
-    total_saved = cpu_total - a2_total
-    total_saved_percent = 100.0 * total_saved / cpu_total if cpu_total else 0.0
+    gpu_totals = {
+        mode: sum(float(item[f"{mode}_seconds"]) for item in paired)
+        for mode in MODES[1:]
+    }
+    colors = {"gpu-qubit-recompute": "#2f6fdb", "gpu-per-rz": "#df7b12"}
 
     width = 1420
     top = 145
-    row_height = 25
+    row_height = 28
     bottom_margin = 95
     height = top + row_height * len(paired) + bottom_margin
     plot_left, plot_right = 455.0, 1095.0
     plot_center = (plot_left + plot_right) / 2
-    max_abs = max(abs(float(item["saved_percent"])) for item in paired)
+    max_abs = max(
+        abs(float(item[f"{mode}_saved_percent"]))
+        for item in paired
+        for mode in MODES[1:]
+    )
     cap = max(5.0, math.ceil(max_abs / 5.0) * 5.0)
     half_width = (plot_right - plot_left) / 2
     tick_values = (-cap, -cap / 2, 0.0, cap / 2, cap)
@@ -253,9 +262,9 @@ def write_wall_savings_chart(summary: list[dict[str, object]], path: Path) -> No
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
         '<rect width="100%" height="100%" fill="white"/>',
         '<style>text{font-family:Arial,sans-serif;fill:#17283b}.muted{fill:#5b6877}.grid{stroke:#e5eaf0;stroke-width:1}</style>',
-        '<text x="42" y="42" font-size="24" font-weight="bold">A2 per-RZ wall-clock savings by circuit</text>',
-        f'<text x="42" y="68" font-size="13" class="muted">Positive means A2 is faster · sum of paired per-circuit median wall times: CPU {cpu_total:.4f}s → A2 {a2_total:.4f}s · net saved {total_saved:+.4f}s ({total_saved_percent:+.2f}%)</text>',
-        f'<text x="42" y="91" font-size="12" class="muted">{len(paired)} circuits · each row compares the same circuit · bars show percent saved; right column shows absolute time saved</text>',
+        '<text x="42" y="42" font-size="24" font-weight="bold">Per-circuit RZ ablation wall-clock savings</text>',
+        f'<text x="42" y="68" font-size="13" class="muted">Sum of paired per-circuit median wall times: CPU {cpu_total:.4f}s · A1 {gpu_totals["gpu-qubit-recompute"]:.4f}s · A2 {gpu_totals["gpu-per-rz"]:.4f}s</text>',
+        f'<text x="42" y="91" font-size="12" class="muted">{len(paired)} circuits · positive means faster than CPU · grouped bars show percent saved; right column shows percent and absolute time saved</text>',
     ]
 
     plot_top = top - 18
@@ -265,25 +274,36 @@ def write_wall_savings_chart(summary: list[dict[str, object]], path: Path) -> No
         svg.append(f'<line class="grid" x1="{x:.1f}" y1="{plot_top}" x2="{x:.1f}" y2="{plot_bottom}"/>')
         svg.append(f'<text x="{x:.1f}" y="{plot_bottom + 22}" text-anchor="middle" font-size="11" class="muted">{tick:+g}%</text>')
 
+    legend_x = plot_left
+    for mode, label in (("gpu-qubit-recompute", "A1: one worker per qubit"),
+                        ("gpu-per-rz", "A2: one worker per RZ")):
+        svg.append(f'<rect x="{legend_x}" y="108" width="12" height="12" fill="{colors[mode]}"/>')
+        svg.append(f'<text x="{legend_x + 18}" y="118" font-size="11">{label}</text>')
+        legend_x += 200
+
     for index, item in enumerate(paired):
         y = top + index * row_height
-        saved = float(item["saved_percent"])
-        bar_width = abs(saved) / cap * half_width
-        x = plot_center - bar_width if saved < 0 else plot_center
-        color = "#d94f36" if saved < 0 else "#2d8a57" if saved > 0 else "#8b949e"
         circuit = str(item["circuit"])
         marker = " †" if not item["outputs_match"] else ""
         svg.append(f'<text x="{plot_left - 12}" y="{y + 15}" text-anchor="end" font-size="11">{html.escape(circuit + marker)}</text>')
-        if saved != 0:
-            svg.append(f'<rect x="{x:.2f}" y="{y + 2}" width="{bar_width:.2f}" height="17" rx="3" fill="{color}"/>')
-        absolute = float(item["saved_seconds"])
-        absolute_text = f"{absolute * 1000:+.2f} ms" if abs(absolute) < 1 else f"{absolute:+.3f} s"
-        svg.append(f'<text x="{plot_right + 18}" y="{y + 15}" font-size="11" fill="{color}">{saved:+.2f}%  ({absolute_text})</text>')
+        right_labels = []
+        for offset, mode in ((2, "gpu-qubit-recompute"), (14, "gpu-per-rz")):
+            saved = float(item[f"{mode}_saved_percent"])
+            bar_width = abs(saved) / cap * half_width
+            x = plot_center - bar_width if saved < 0 else plot_center
+            color = colors[mode]
+            if saved != 0:
+                svg.append(f'<rect x="{x:.2f}" y="{y + offset}" width="{bar_width:.2f}" height="9" rx="2" fill="{color}"/>')
+            absolute = float(item[f"{mode}_saved_seconds"])
+            absolute_text = f"{absolute * 1000:+.2f} ms" if abs(absolute) < 1 else f"{absolute:+.3f} s"
+            right_labels.append(f'{"A1" if mode == "gpu-qubit-recompute" else "A2"} {saved:+.2f}% ({absolute_text})')
+        svg.append(f'<text x="{plot_right + 18}" y="{y + 10}" font-size="10" fill="{colors["gpu-qubit-recompute"]}">{right_labels[0]}</text>')
+        svg.append(f'<text x="{plot_right + 18}" y="{y + 22}" font-size="10" fill="{colors["gpu-per-rz"]}">{right_labels[1]}</text>')
 
     svg.extend(
         [
             f'<line x1="{plot_left}" y1="{plot_bottom + 1}" x2="{plot_right}" y2="{plot_bottom + 1}" stroke="#344256"/>',
-            f'<text x="{plot_center}" y="{height - 32}" text-anchor="middle" font-size="13">Wall-clock savings per circuit: (CPU median − A2 median) / CPU median</text>',
+            f'<text x="{plot_center}" y="{height - 32}" text-anchor="middle" font-size="13">Wall-clock savings per circuit: (CPU median − GPU-mode median) / CPU median</text>',
             f'<text x="42" y="{height - 12}" font-size="11" class="muted">† Final output gate counts differed across the three modes for at least one trial of this circuit.</text>',
         ]
     )

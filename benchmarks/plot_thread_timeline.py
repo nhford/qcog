@@ -61,7 +61,7 @@ def main() -> int:
     mode_note = f"Link mode = {mode_notes.get(link_mode, link_mode)}"
     rz_mode_notes = {
         "cpu": "RZ labeling = CPU sequential baseline",
-        "gpu-qubit": "RZ labeling = synchronized GPU qubit layers",
+        "gpu-qubit-recompute": "RZ labeling = one GPU worker per qubit with causal recomputation",
         "gpu-per-rz": "RZ labeling = one GPU worker per RZ gate",
     }
     mode_note += f" · {rz_mode_notes.get(rz_label_mode, rz_label_mode)}"
@@ -126,7 +126,7 @@ def main() -> int:
     rewrite_link_note = rewrite_link_notes.get(link_mode, "Relinking is shown as separate phase bars.")
     rz_notes = {
         "cpu": "Z is split into circuit D2H, CPU parity labeling, group H2D, GPU merge, and a separate relink bar.",
-        "gpu-qubit": "Z is split into candidate selection, qubit-layer labeling, label gather, sort/group, GPU merge, and relink.",
+        "gpu-qubit-recompute": "Z is split into candidate selection, per-qubit causal recomputation, label gather, sort/group, GPU merge, and relink.",
         "gpu-per-rz": "Z is split into candidate selection, per-RZ causal walks, sort/group, GPU merge, and relink.",
     }
     notes = [
