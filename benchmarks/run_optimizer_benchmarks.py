@@ -12,7 +12,6 @@ import tempfile
 import time
 from pathlib import Path
 
-
 GATES = ("h", "x", "cx", "rz")
 GATE_LINE = re.compile(r"^\s*(h|x|cx|rz)\b", re.IGNORECASE)
 QREG_LINE = re.compile(r"^\s*qreg\s+[A-Za-z_]\w*\s*\[\s*(\d+)\s*\]", re.IGNORECASE)
@@ -66,8 +65,16 @@ def write_timeline(
     rows = []
     elapsed = 0.0
     for match in STAGE_LINE.finditer(stderr):
-        (round_number, description, routine, gates_before, gates_after, ms,
-         relink_before_ms, relink_after_ms) = match.groups()
+        (
+            round_number,
+            description,
+            routine,
+            gates_before,
+            gates_after,
+            ms,
+            relink_before_ms,
+            relink_after_ms,
+        ) = match.groups()
         routine_num = int(routine) if routine else 0
         stage_name, short_name = STAGE_NAMES[routine_num]
         if routine_num in (1, 2, 3):
@@ -94,39 +101,59 @@ def write_timeline(
         def add_row(label, short_label, row_kind, row_threads, start, duration):
             if duration <= 0:
                 return
-            rows.append({
-                "phase": f"Round {round_number}: {label}",
-                "short_phase": short_label, "kind": row_kind,
-                "start_seconds": f"{start:.9f}",
-                "duration_seconds": f"{duration:.9f}",
-                "threads": row_threads, "gates_before": gates_before,
-                "gates_after": gates_after,
-            })
+            rows.append(
+                {
+                    "phase": f"Round {round_number}: {label}",
+                    "short_phase": short_label,
+                    "kind": row_kind,
+                    "start_seconds": f"{start:.9f}",
+                    "duration_seconds": f"{duration:.9f}",
+                    "threads": row_threads,
+                    "gates_before": gates_before,
+                    "gates_after": gates_after,
+                }
+            )
 
         relink_kind = "qubit-parallel"
         relink_threads = max(qubits, 1)
         if relink_before_duration:
-            add_row("Relink (before)", "Relink before", relink_kind,
-                    relink_threads, elapsed, relink_before_duration)
+            add_row(
+                "Relink (before)",
+                "Relink before",
+                relink_kind,
+                relink_threads,
+                elapsed,
+                relink_before_duration,
+            )
         phase_start = elapsed + relink_before_duration
-        add_row(stage_name, short_name, kind, threads,
-                phase_start, phase_duration)
+        add_row(stage_name, short_name, kind, threads, phase_start, phase_duration)
         cursor = phase_start + phase_duration
         if relink_after_duration:
-            add_row("Relink", "Relink", relink_kind, relink_threads,
-                    cursor, relink_after_duration)
+            add_row(
+                "Relink",
+                "Relink",
+                relink_kind,
+                relink_threads,
+                cursor,
+                relink_after_duration,
+            )
             cursor += relink_after_duration
         elapsed += total_duration
     compact_match = COMPACTION_TOTAL.search(stderr)
     if compact_match:
         compact_duration = float(compact_match.group(2)) / 1000.0
-        rows.append({
-            "phase": "Final compaction", "short_phase": "Final compact",
-            "kind": "host / serial",
-            "start_seconds": f"{elapsed:.9f}",
-            "duration_seconds": f"{compact_duration:.9f}",
-            "threads": 1, "gates_before": "", "gates_after": "",
-        })
+        rows.append(
+            {
+                "phase": "Final compaction",
+                "short_phase": "Final compact",
+                "kind": "host / serial",
+                "start_seconds": f"{elapsed:.9f}",
+                "duration_seconds": f"{compact_duration:.9f}",
+                "threads": 1,
+                "gates_before": "",
+                "gates_after": "",
+            }
+        )
     if not rows:
         raise ValueError("qcog produced no per-phase timing records")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -147,10 +174,28 @@ def circuit_family(path: Path) -> str:
     """Return a stable benchmark family name for tie-breaking."""
     stem = path.stem.lower()
     prefixes = (
-        "nwq_boolean_satisfaction", "nwq_binary_welded_tree", "nwq_square_root",
-        "nwq_statevector", "barenco_tof", "heisenberg", "multiply", "muliply",
-        "qaoa", "tfim", "grover", "hhl", "vqe", "shor", "qft", "qe_qft",
-        "xy", "tof", "rc_adder", "adder", "mod5", "hwb",
+        "nwq_boolean_satisfaction",
+        "nwq_binary_welded_tree",
+        "nwq_square_root",
+        "nwq_statevector",
+        "barenco_tof",
+        "heisenberg",
+        "multiply",
+        "muliply",
+        "qaoa",
+        "tfim",
+        "grover",
+        "hhl",
+        "vqe",
+        "shor",
+        "qft",
+        "qe_qft",
+        "xy",
+        "tof",
+        "rc_adder",
+        "adder",
+        "mod5",
+        "hwb",
     )
     for prefix in prefixes:
         if stem.startswith(prefix):
@@ -260,7 +305,9 @@ def run_one(
             if save_qasm_dir is not None:
                 saved_qasm = save_qasm_dir / circuit.relative_to(input_dir)
                 saved_qasm.parent.mkdir(parents=True, exist_ok=True)
-                saved_qasm.write_text(optimized.read_text(encoding="utf-8"), encoding="utf-8")
+                saved_qasm.write_text(
+                    optimized.read_text(encoding="utf-8"), encoding="utf-8"
+                )
 
             after = qasm_counts(optimized)
             output_gates = sum(after.values())
@@ -301,19 +348,31 @@ def run_one(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", default="./qcog", help="qcog executable (default: ./qcog)")
+    parser.add_argument(
+        "--binary", default="./qcog", help="qcog executable (default: ./qcog)"
+    )
     parser.add_argument("--input-dir", default="benchmarks", help="QASM benchmark root")
-    parser.add_argument("--output", default="optimizer_results.csv", help="CSV output path")
+    parser.add_argument(
+        "--output", default="optimizer_results.csv", help="CSV output path"
+    )
     parser.add_argument("--circuit", help="run a single QASM circuit")
     parser.add_argument(
-        "--timeout", type=float, default=600,
+        "--timeout",
+        type=float,
+        default=600,
         help="maximum seconds per circuit (default: 600)",
     )
     parser.add_argument(
-        "--limit", type=int, help="run only the fastest N circuits by gates × qubits²; ties favor family diversity",
+        "--limit",
+        type=int,
+        help="run only the fastest N circuits by gates × qubits²; ties favor family diversity",
     )
-    parser.add_argument("--save-qasm-dir", help="write optimized circuits under this directory")
-    parser.add_argument("--timeline", help="write per-phase thread timeline CSV (single circuit only)")
+    parser.add_argument(
+        "--save-qasm-dir", help="write optimized circuits under this directory"
+    )
+    parser.add_argument(
+        "--timeline", help="write per-phase thread timeline CSV (single circuit only)"
+    )
     args = parser.parse_args()
 
     circuit_arg = Path(args.circuit).resolve() if args.circuit else None
@@ -329,25 +388,44 @@ def main() -> int:
     except FileNotFoundError as error:
         parser.error(str(error))
 
-    circuits = [circuit_arg] if circuit_arg else [
-        path for path in input_dir.rglob("*.qasm")
-        if "expected" not in path.relative_to(input_dir).parts
-        and "hadamard" not in {part.lower() for part in path.relative_to(input_dir).parts}
-    ]
+    circuits = (
+        [circuit_arg]
+        if circuit_arg
+        else [
+            path
+            for path in input_dir.rglob("*.qasm")
+            if "expected" not in path.relative_to(input_dir).parts
+            and "hadamard"
+            not in {part.lower() for part in path.relative_to(input_dir).parts}
+        ]
+    )
     circuits = select_circuits(circuits, args.limit)
     if not circuits:
         parser.error(f"no .qasm circuits found under {input_dir}")
     if args.timeline and len(circuits) != 1:
-        parser.error("--timeline requires --circuit or an input directory with one QASM circuit")
+        parser.error(
+            "--timeline requires --circuit or an input directory with one QASM circuit"
+        )
 
     output_path = Path(args.output).resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     save_qasm_dir = Path(args.save_qasm_dir).resolve() if args.save_qasm_dir else None
     columns = [
-        "circuit", "compaction_policy", "status", "qubits", "input_gates", "output_gates",
-        "gates_removed", "reduction_percent", "rounds", "optimizer_stage_ms",
-        "compaction_calls", "compaction_ms", "capacity_growths",
-        "capacity_growth_ms", "wall_seconds",
+        "circuit",
+        "compaction_policy",
+        "status",
+        "qubits",
+        "input_gates",
+        "output_gates",
+        "gates_removed",
+        "reduction_percent",
+        "rounds",
+        "optimizer_stage_ms",
+        "compaction_calls",
+        "compaction_ms",
+        "capacity_growths",
+        "capacity_growth_ms",
+        "wall_seconds",
         *(f"input_{gate}" for gate in GATES),
         *(f"output_{gate}" for gate in GATES),
         "error",
@@ -358,7 +436,11 @@ def main() -> int:
         writer.writeheader()
         for index, circuit in enumerate(circuits, start=1):
             row = run_one(
-                binary, input_dir, circuit, args.timeout, save_qasm_dir,
+                binary,
+                input_dir,
+                circuit,
+                args.timeout,
+                save_qasm_dir,
                 Path(args.timeline).resolve() if args.timeline else None,
             )
             writer.writerow(row)
