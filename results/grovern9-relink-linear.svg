@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760">
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#18212b}.small{font-size:12px}.axis{stroke:#28323c;stroke-width:1.5}.grid{stroke:#dbe1e7;stroke-width:1}</style>
+<text x="640.0" y="28" text-anchor="middle" font-size="20" font-weight="bold">qcog rewrite phases over elapsed time</text>
+<text x="640.0" y="50" text-anchor="middle" font-size="13">Bar width = measured phase time; bar height = primary parallel work items</text>
+<line class="grid" x1="100" y1="520.0" x2="1250" y2="520.0"/>
+<text class="small" x="90" y="524.0" text-anchor="end">0</text>
+<line class="grid" x1="100" y1="432.0" x2="1250" y2="432.0"/>
+<text class="small" x="90" y="436.0" text-anchor="end">1,794</text>
+<line class="grid" x1="100" y1="344.0" x2="1250" y2="344.0"/>
+<text class="small" x="90" y="348.0" text-anchor="end">3,588</text>
+<line class="grid" x1="100" y1="256.0" x2="1250" y2="256.0"/>
+<text class="small" x="90" y="260.0" text-anchor="end">5,383</text>
+<line class="grid" x1="100" y1="168.0" x2="1250" y2="168.0"/>
+<text class="small" x="90" y="172.0" text-anchor="end">7,177</text>
+<line class="grid" x1="100" y1="80.0" x2="1250" y2="80.0"/>
+<text class="small" x="90" y="84.0" text-anchor="end">8,971</text>
+<line class="grid" x1="100.0" y1="80" x2="100.0" y2="520"/>
+<text class="small" x="100.0" y="542" text-anchor="middle">0</text>
+<line class="grid" x1="330.0" y1="80" x2="330.0" y2="520"/>
+<text class="small" x="330.0" y="542" text-anchor="middle">0.00509</text>
+<line class="grid" x1="560.0" y1="80" x2="560.0" y2="520"/>
+<text class="small" x="560.0" y="542" text-anchor="middle">0.0102</text>
+<line class="grid" x1="790.0" y1="80" x2="790.0" y2="520"/>
+<text class="small" x="790.0" y="542" text-anchor="middle">0.0153</text>
+<line class="grid" x1="1020.0" y1="80" x2="1020.0" y2="520"/>
+<text class="small" x="1020.0" y="542" text-anchor="middle">0.0203</text>
+<line class="grid" x1="1250.0" y1="80" x2="1250.0" y2="520"/>
+<text class="small" x="1250.0" y="542" text-anchor="middle">0.0254</text>
+<line class="axis" x1="100" y1="80" x2="100" y2="520"/>
+<line class="axis" x1="100" y1="520" x2="1250" y2="520"/>
+<text x="675.0" y="574" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>
+<text x="24" y="300.0" text-anchor="middle" font-size="15" transform="rotate(-90 24 300.0)">Modeled work items (gates / qubits / serial)</text>
+<rect x="100.00" y="519.56" width="57.40" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink (before): 9 work items, 0.001269 s</title></rect>
+<rect x="157.40" y="519.95" width="11.26" height="0.05" fill="#68737d" stroke="white" stroke-width="1"><title>Round 1: Pauli propagation: 1 work items, 0.000249 s</title></rect>
+<rect x="168.66" y="519.56" width="57.35" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.001268 s</title></rect>
+<rect x="226.01" y="80.00" width="2.08" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: Hadamard identity rewrites: 8,971 work items, 4.6e-05 s</title></rect>
+<rect x="228.09" y="519.56" width="56.58" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.001251 s</title></rect>
+<rect x="284.68" y="80.00" width="1.27" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: CNOT commutation search and cancellation: 8,971 work items, 2.8e-05 s</title></rect>
+<rect x="285.94" y="519.56" width="56.58" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.001251 s</title></rect>
+<rect x="342.53" y="80.00" width="1.72" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: H/X cancellation and Rz commuting merge: 8,971 work items, 3.8e-05 s</title></rect>
+<rect x="344.25" y="519.56" width="50.21" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.00111 s</title></rect>
+<rect x="394.45" y="80.00" width="1.22" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: CNOT commutation search and cancellation: 8,971 work items, 2.7e-05 s</title></rect>
+<rect x="395.68" y="519.56" width="45.41" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.001004 s</title></rect>
+<rect x="441.09" y="80.00" width="1.20" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: Hadamard identity rewrites: 8,971 work items, 2.1e-05 s</title></rect>
+<rect x="442.04" y="519.56" width="45.41" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.001004 s</title></rect>
+<rect x="487.45" y="80.00" width="1.67" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: H/X cancellation and Rz commuting merge: 8,971 work items, 3.7e-05 s</title></rect>
+<rect x="489.12" y="519.56" width="45.50" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.001006 s</title></rect>
+<rect x="534.63" y="519.95" width="99.64" height="0.05" fill="#68737d" stroke="white" stroke-width="1"><title>Round 1: Rz parity-group merge: 1 work items, 0.002203 s</title></rect>
+<text class="small" x="584.45" y="515.95" text-anchor="middle">Z: Rz parity</text>
+<rect x="634.27" y="519.56" width="45.91" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.001015 s</title></rect>
+<rect x="680.18" y="80.00" width="1.36" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: CNOT commutation search and cancellation: 8,971 work items, 3e-05 s</title></rect>
+<rect x="681.54" y="519.56" width="39.49" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.000873 s</title></rect>
+<rect x="721.02" y="80.00" width="2.40" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: H/X cancellation and Rz commuting merge: 8,971 work items, 5.3e-05 s</title></rect>
+<rect x="723.42" y="519.56" width="36.77" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 1: Relink: 9 work items, 0.000813 s</title></rect>
+<rect x="760.19" y="519.56" width="36.91" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink (before): 9 work items, 0.000816 s</title></rect>
+<rect x="797.10" y="519.95" width="15.33" height="0.05" fill="#68737d" stroke="white" stroke-width="1"><title>Round 2: Pauli propagation: 1 work items, 0.000339 s</title></rect>
+<rect x="812.43" y="519.56" width="36.91" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000816 s</title></rect>
+<rect x="849.34" y="80.00" width="1.20" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: Hadamard identity rewrites: 8,971 work items, 2.2e-05 s</title></rect>
+<rect x="850.34" y="519.56" width="36.95" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000817 s</title></rect>
+<rect x="887.29" y="80.00" width="1.22" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: CNOT commutation search and cancellation: 8,971 work items, 2.7e-05 s</title></rect>
+<rect x="888.51" y="519.56" width="36.95" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000817 s</title></rect>
+<rect x="925.47" y="80.00" width="2.35" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: H/X cancellation and Rz commuting merge: 8,971 work items, 5.2e-05 s</title></rect>
+<rect x="927.82" y="519.56" width="36.95" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000817 s</title></rect>
+<rect x="964.77" y="80.00" width="1.22" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: CNOT commutation search and cancellation: 8,971 work items, 2.7e-05 s</title></rect>
+<rect x="965.99" y="519.56" width="36.95" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000817 s</title></rect>
+<rect x="1002.95" y="80.00" width="1.20" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: Hadamard identity rewrites: 8,971 work items, 2.1e-05 s</title></rect>
+<rect x="1003.90" y="519.56" width="36.95" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000817 s</title></rect>
+<rect x="1040.85" y="80.00" width="2.40" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: H/X cancellation and Rz commuting merge: 8,971 work items, 5.3e-05 s</title></rect>
+<rect x="1043.25" y="519.56" width="36.95" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000817 s</title></rect>
+<rect x="1080.20" y="519.95" width="73.18" height="0.05" fill="#68737d" stroke="white" stroke-width="1"><title>Round 2: Rz parity-group merge: 1 work items, 0.001618 s</title></rect>
+<text class="small" x="1116.79" y="515.95" text-anchor="middle">Z: Rz parity</text>
+<rect x="1153.39" y="80.00" width="1.22" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: CNOT commutation search and cancellation: 8,971 work items, 2.7e-05 s</title></rect>
+<rect x="1154.61" y="519.56" width="36.95" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000817 s</title></rect>
+<rect x="1191.56" y="80.00" width="2.40" height="440.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: H/X cancellation and Rz commuting merge: 8,971 work items, 5.3e-05 s</title></rect>
+<rect x="1193.96" y="519.56" width="36.91" height="0.44" fill="#e6a23c" stroke="white" stroke-width="1"><title>Round 2: Relink: 9 work items, 0.000816 s</title></rect>
+<rect x="1230.87" y="519.95" width="19.13" height="0.05" fill="#68737d" stroke="white" stroke-width="1"><title>Final compaction: 1 work items, 0.000423 s</title></rect>
+<rect x="100" y="606" width="13" height="13" fill="#e6a23c"/>
+<text class="small" x="119" y="617">qubit-parallel</text>
+<rect x="233" y="606" width="13" height="13" fill="#68737d"/>
+<text class="small" x="252" y="617">host / serial</text>
+<rect x="359" y="606" width="13" height="13" fill="#3568a8"/>
+<text class="small" x="378" y="617">gate-parallel</text>
+<text x="100" y="639" font-size="12">Phase key: P = X/Z Pauli propagation; H = Hadamard identities (H-P-H, H-P-CNOT-P†-H, H-CNOT-H).</text>
+<text x="100" y="658" font-size="12">S = H/X cancellation plus Rz commuting merge; C = CNOT commutation search/cancellation; Z = Rz parity-group merge.</text>
+<text x="100" y="677" font-size="12">Complexity per pass: H matching is O(G) total work. The Rz/CNOT forward-commutation searches are O(G²) worst case if unbounded;</text>
+<text x="100" y="696" font-size="12">this code caps each start at 64 candidates, making the implemented scan O(64G) = O(G) for a fixed cap, but may miss farther matches. G = gates.</text>
+<text x="100" y="715" font-size="12">P is host serial Pauli propagation; its before/after relinks are separate qubit-parallel bars. Final compaction is also shown separately.</text>
+<text x="100" y="734" font-size="12">H/S/C bars show gate-parallel rewrites; relinking and compaction are separate. Z uses host parity grouping and GPU merge, with relinking split out.</text>
+</svg>
