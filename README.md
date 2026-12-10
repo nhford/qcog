@@ -26,8 +26,9 @@ relinking by default. The per-gate experiment repairs links after stages 1–4
 and after Pauli propagation. Compaction runs once, after the optimizer
 converges.
 
-Inline link updates are the default for normal runs. Run `make link-benchmark`
-on a CUDA machine to compare three link strategies: current inline unlinking
+Inline link updates are the default for normal runs. Run `make relink-ablation`
+on a CUDA machine to compare three link strategies (`make link-benchmark` is
+an alias): current inline unlinking
 for stages 1–3, full per-qubit relinking after each stage, and local per-gate
 link repair after stages 1–4 and Pauli propagation. The per-gate mode uses the
 earlier gate-level match/apply arbitration, writes tombstones during apply,
