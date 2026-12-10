@@ -1,21 +1,43 @@
-phase,kind,start_seconds,duration_seconds,threads,gates_before,gates_after
-Round 1: NOT propagation,qubit-parallel,0.000000000,0.017529000,9,8968,8733
-Round 1: routine 1,gate-parallel,0.017529000,0.006981000,8733,8733,8733
-Round 1: routine 3,gate-parallel,0.024510000,0.006963000,8733,8733,8733
-Round 1: routine 2,gate-parallel,0.031473000,0.011233000,8733,8733,7847
-Round 1: routine 3,gate-parallel,0.042706000,0.006488000,7847,7847,7847
-Round 1: routine 1,gate-parallel,0.049194000,0.006484000,7847,7847,7847
-Round 1: routine 2,gate-parallel,0.055678000,0.010794000,7847,7847,7728
-Round 1: routine 4 (Rz phase merge),host / serial,0.066472000,0.011839000,1,7728,6595
-Round 1: routine 3,gate-parallel,0.078311000,0.009200000,6595,6595,6223
-Round 1: routine 2,gate-parallel,0.087511000,0.005587000,6223,6223,6223
-Round 2: NOT propagation,qubit-parallel,0.093098000,0.012376000,9,6223,6222
-Round 2: routine 1,gate-parallel,0.105474000,0.005562000,6222,6222,6222
-Round 2: routine 3,gate-parallel,0.111036000,0.005522000,6222,6222,6222
-Round 2: routine 2,gate-parallel,0.116558000,0.005542000,6222,6222,6222
-Round 2: routine 3,gate-parallel,0.122100000,0.005520000,6222,6222,6222
-Round 2: routine 1,gate-parallel,0.127620000,0.005516000,6222,6222,6222
-Round 2: routine 2,gate-parallel,0.133136000,0.005542000,6222,6222,6222
-Round 2: routine 4 (Rz phase merge),host / serial,0.138678000,0.001331000,1,6222,6222
-Round 2: routine 3,gate-parallel,0.140009000,0.005521000,6222,6222,6222
-Round 2: routine 2,gate-parallel,0.145530000,0.005542000,6222,6222,6222
+phase,short_phase,kind,start_seconds,duration_seconds,threads,gates_before,gates_after
+Round 1: Relink (before),Relink before,qubit-parallel,0.000000000,0.001186000,9,8968,8971
+Round 1: Pauli propagation,P: Pauli,single-thread GPU,0.001186000,0.004027000,1,8968,8971
+Round 1: Relink,Relink,qubit-parallel,0.005213000,0.001188000,9,8968,8971
+Round 1: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.006401000,0.000039000,8971,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.006440000,0.001169000,9,8971,8971
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.007609000,0.000022000,8971,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.007631000,0.001168000,9,8971,8971
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.008799000,0.000030000,8971,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.008829000,0.001178000,9,8971,8971
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.010007000,0.000021000,8971,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.010028000,0.001101000,9,8971,8971
+Round 1: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.011129000,0.000015000,8971,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.011144000,0.001012000,9,8971,8971
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.012156000,0.000030000,8971,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.012186000,0.001007000,9,8971,8971
+Round 1: Rz parity-group merge,Z: Rz parity,host / serial,0.013193000,0.001984000,1,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.015177000,0.001015000,9,8971,8971
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.016192000,0.000024000,8971,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.016216000,0.000873000,9,8971,8971
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.017089000,0.000045000,8971,8971,8971
+Round 1: Relink,Relink,qubit-parallel,0.017134000,0.000813000,9,8971,8971
+Round 2: Relink (before),Relink before,qubit-parallel,0.017947000,0.000816000,9,8971,8971
+Round 2: Pauli propagation,P: Pauli,single-thread GPU,0.018763000,0.002984000,1,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.021747000,0.000824000,9,8971,8971
+Round 2: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.022571000,0.000015000,8971,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.022586000,0.000815000,9,8971,8971
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.023401000,0.000020000,8971,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.023421000,0.000817000,9,8971,8971
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.024238000,0.000045000,8971,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.024283000,0.000817000,9,8971,8971
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.025100000,0.000021000,8971,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.025121000,0.000815000,9,8971,8971
+Round 2: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.025936000,0.000015000,8971,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.025951000,0.000816000,9,8971,8971
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.026767000,0.000045000,8971,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.026812000,0.000817000,9,8971,8971
+Round 2: Rz parity-group merge,Z: Rz parity,host / serial,0.027629000,0.001457000,1,8971,8971
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.029086000,0.000019000,8971,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.029105000,0.000817000,9,8971,8971
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.029922000,0.000046000,8971,8971,8971
+Round 2: Relink,Relink,qubit-parallel,0.029968000,0.000816000,9,8971,8971
+Final compaction,Final compact,single-thread GPU,0.030784000,0.011135000,1,,
