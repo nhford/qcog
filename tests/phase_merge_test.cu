@@ -218,7 +218,7 @@ static void run_phase(Circuit &input, int threads, int expected_count = -1) {
             "operands changed");
     for (int component = 0; component < 2; ++component)
       require(std::abs(input.gates.angle_pi[component][g] -
-                       expected.gates.angle_pi[component][g]) < 1e-6,
+                       expected.gates.angle_pi[component][g]) < 1e-12,
               "wrong angle component at gate " + std::to_string(g));
   }
   check_links(input);
@@ -243,6 +243,8 @@ static const Fixture fixtures[] = {
     {"no rotations", 3, "h q[0];\ncx q[0],q[1];\nh q[2];\n", 0},
     {"mixed angle components", 1,
      "rz(pi/4+0.125) q[0];\nrz(-pi/8+0.25) q[0];\nrz(0.5) q[0];\n", 1},
+    {"double precision accumulation", 1,
+     "rz(1) q[0];\nrz(1e-9) q[0];\nrz(-1) q[0];\n", 1},
     {"exact cancellation", 1, "rz(pi/4+0.125) q[0];\nrz(-pi/4-0.125) q[0];\n",
      1},
     {"zero and full turns", 1, "rz(0) q[0];\nrz(2*pi) q[0];\nrz(-4*pi) q[0];\n",

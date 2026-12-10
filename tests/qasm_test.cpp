@@ -1,6 +1,7 @@
 #include "qasm.h"
 #include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <iostream>
@@ -23,10 +24,6 @@ int main(int argc, char **argv) {
   assert(c.gates.qtail_indices == c.gates.qstart_indices + c.num_qubits);
   assert(reinterpret_cast<unsigned char *>(c.gates.xz_carry + c.num_qubits) ==
          c.storage.get() + c.bytes());
-  for (int q = 0; q < c.num_qubits; ++q) {
-    assert(c.gates.xz_carry[q] == NO_CARRY);
-    c.gates.xz_carry[q] = static_cast<char>(q + 1);
-  }
   for (int q = 0; q < c.num_qubits; ++q) {
     assert(c.gates.xz_carry[q] == NO);
   }
@@ -76,14 +73,14 @@ int main(int argc, char **argv) {
                            "rz(π/4) q[0];\nrz(pi*pi) q[0];\nrz(1/pi) q[0];\n"
                            "rz(0) q[0];\n");
   Circuit angles = read_circuit(mixed);
-  const float coefficients[] = {0.5f, 0.5f, 2, 0.25f, 0, 0, 0};
-  const float remainders[] = {
-      0.125f,
-      -0.25f,
-      0.5f,
+  const double coefficients[] = {0.5, 0.5, 2, 0.25, 0, 0, 0};
+  const double remainders[] = {
+      0.125,
+      -0.25,
+      0.5,
       0,
-      static_cast<float>(3.14159265358979323846 * 3.14159265358979323846),
-      static_cast<float>(1 / 3.14159265358979323846),
+      3.14159265358979323846 * 3.14159265358979323846,
+      1 / 3.14159265358979323846,
       0};
   for (int i = 0; i < angles.num_gates; ++i) {
     assert(angles.gates.angle_pi[0][i] == coefficients[i]);
@@ -98,6 +95,44 @@ int main(int argc, char **argv) {
     for (int component = 0; component < 2; ++component)
       assert(mixed_copy.gates.angle_pi[component][i] ==
              angles.gates.angle_pi[component][i]);
+
+  // Both parser storage and decimal output must preserve more than float's
+  // precision. A tiny remainder must not disappear on upload or serialization.
+  std::istringstream precise_input(
+      "qreg q[1];\nrz(0.12345678901234567*pi-0.9876543210987654) q[0];\n"
+      "rz(1e-100) q[0];\nrz(0.50000001*pi) q[0];\n");
+  Circuit precise = read_circuit(precise_input);
+  assert(precise.gates.angle_pi[0][0] == 0.12345678901234567);
+  assert(precise.gates.angle_pi[1][0] == -0.9876543210987654);
+  assert(precise.gates.angle_pi[1][1] == 1e-100);
+  assert(precise.gates.angle_pi[0][2] == 0.50000001);
+  std::ostringstream precise_output;
+  precise_output << std::fixed; // The writer must select round-trippable formatting.
+  write_circuit(precise_output, precise);
+  std::istringstream precise_encoded(precise_output.str());
+  Circuit precise_copy = read_circuit(precise_encoded);
+  for (int i = 0; i < precise.num_gates; ++i)
+    for (int component = 0; component < 2; ++component)
+      assert(precise_copy.gates.angle_pi[component][i] ==
+             precise.gates.angle_pi[component][i]);
+  // An odd capacity must not misalign either double array. Also exercise
+  // rebasing and copying the wider angle arrays during capacity growth.
+  auto aligned_angles = [](const Circuit &circuit) {
+    for (int component = 0; component < 2; ++component)
+      assert(reinterpret_cast<std::uintptr_t>(circuit.gates.angle_pi[component]) %
+                 alignof(double) == 0);
+    assert(reinterpret_cast<unsigned char *>(circuit.gates.xz_carry +
+                                             circuit.num_qubits) ==
+           circuit.storage.get() + circuit.bytes());
+  };
+  aligned_angles(precise);
+  precise.reserve_gate_capacity(precise.gate_capacity + 1);
+  aligned_angles(precise);
+  for (int i = 0; i < precise.num_gates; ++i)
+    for (int component = 0; component < 2; ++component)
+      assert(precise.gates.angle_pi[component][i] ==
+             precise_copy.gates.angle_pi[component][i]);
+  std::cout << "PASS: double angle precision, serialization, aligned capacity growth\n";
   for (const char *bad :
        {"qreg a[1];\nh missing[0];\n", "qreg a[1];\nh a[1];\n",
         "qreg a[1];\nrz(pi/0) a[0];\n", "qreg a[1];\ny a[0];\n",

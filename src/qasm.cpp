@@ -70,8 +70,8 @@ public:
   AngleParts parse() {
     const auto value = sum(); space();
     if (pos != text.size() ||
-        !std::isfinite(static_cast<float>(value.coefficient)) ||
-        !std::isfinite(static_cast<float>(value.remainder)))
+        !std::isfinite(value.coefficient) ||
+        !std::isfinite(value.remainder))
       throw std::runtime_error("Invalid rotation angle: " + text);
     return value;
   }
@@ -211,8 +211,8 @@ Circuit read_circuit(std::istream &input) {
 
     circuit.gates.gate_type[i] = name == "h" ? HADAMARD : name == "x" ? NOT :
                                  name == "cx" ? CNOT : RZ;
-    circuit.gates.angle_pi[0][i] = static_cast<float>(angle.coefficient);
-    circuit.gates.angle_pi[1][i] = static_cast<float>(angle.remainder);
+    circuit.gates.angle_pi[0][i] = angle.coefficient;
+    circuit.gates.angle_pi[1][i] = angle.remainder;
     circuit.gates.qubit_0[i] = q0;
     circuit.gates.qubit_1[i] = q1;
     const int qubits[] = {q0, q1};
@@ -242,7 +242,8 @@ Circuit read_circuit(std::istream &input) {
 void write_circuit(std::ostream &output, const Circuit &circuit) {
   output << "OPENQASM 2.0;\ninclude \"qelib1.inc\";\nqreg q["
          << circuit.num_qubits << "];\n";
-  output.precision(9);
+  output << std::defaultfloat;
+  output.precision(std::numeric_limits<double>::max_digits10);
   for (int i = 0; i < circuit.num_gates; ++i) {
     switch (circuit.gates.gate_type[i]) {
     case HADAMARD: output << "h"; break;

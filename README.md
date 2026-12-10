@@ -54,7 +54,11 @@ The host parser is adapted from POPQC's Rust QASM parser (see
 qubit indices and stores H, X, CX, and RZ directly in SoA form, without
 `CircuitLayer`. RZ arithmetic accepts numbers in radians, pi/PI/π, unary signs,
 parentheses, and +, -, *, /. Angles are stored as a pi coefficient plus a
-floating-point remainder in radians.
+remainder in radians, both in double precision on the host and GPU. Angle
+arithmetic also uses double precision. QASM output uses 17 significant digits
+(`max_digits10`) to preserve those stored values when read back. The two angle
+arrays precede the other SoA sections to retain eight-byte alignment at odd
+gate capacities. Timing measurements continue to use floats.
 Input uses one statement per line, declarations before gates, explicit indexed
 operands, and optional // comments. Unused `creg` declarations are ignored;
 measurements and other unsupported gates or nonunitary statements are rejected.
@@ -121,6 +125,111 @@ stage time, wall-clock time, and a status/error for each circuit. Generated
 QASM is kept in temporary files. Use `python3
 benchmarks/run_optimizer_benchmarks.py --help` to change the input directory,
 timeout, or CSV path.
+
+To check the fused optimizer's correctness on the same default 50 benchmark
+inputs, build the current binary and run:
+
+```sh
+make
+# If needed: python3 -m venv .venv-qcec
+# .venv-qcec/bin/python -m pip install mqt.qcec
+.venv-qcec/bin/python benchmarks/verify_fused_qcec.py
+```
+
+After the double-precision change, keep the earlier results and run a fresh
+verification with:
+
+```sh
+make NVCC_HOST_COMPILER=g++-9
+.venv-qcec/bin/python benchmarks/verify_fused_qcec.py --output-dir results/fused-qcec-double
+```
+
+The build uses GCC 9 here to avoid the installed GCC 11 headers' incompatibility
+with CUDA 11.7. `make test-all test-fused-rewrite NVCC_HOST_COMPILER=g++-9` runs
+the C++/CUDA tests without invoking QCEC, including precision regressions for
+angle serialization, capacity growth, rotation accumulation, and angles close
+to pi/2 in both rewrite schedules.
+
+The verifier uses the benchmark runner's selection and ranking, invokes
+`qcog --fused` for each input, and compares the original and optimized QASM
+with MQT QCEC. Only definite equivalence (including equivalence up to global
+phase) passes; simulation checking is disabled. A timeout, inconclusive result,
+error, or mismatch produces a nonzero exit status. This checks the selected
+inputs, rather than proving the optimizer correct for all possible circuits.
+
+Results are flushed after each case to `results/fused-qcec/results.csv`.
+Optimized QASM, optimizer stderr, QCEC JSON results, and logs are saved under
+`results/fused-qcec/circuits/`. Copies used by QCEC add whitespace around minus
+signs to accommodate its QASM lexer without changing numeric values.
+Both optimizer and QCEC have separate 600-second
+timeouts per case; `--qcec-timeout` enforces a hard subprocess deadline.
+Use `--list` to inspect the selected cases, `--circuit path/to/input.qasm` to
+check one circuit, or `--output-dir` to keep a separate run. Run from the
+repository root; `--help` lists the remaining options.
+
+To compare against the published Light outputs in the sibling `../optimizer`
+repository, run:
+
+```sh
+.venv-qcec/bin/python benchmarks/verify_fused_light.py --list
+.venv-qcec/bin/python benchmarks/verify_fused_light.py
+```
+
+This suite has **42 explicitly labelled `*_after_light` pairs**, rather than
+the 50 inputs in our local benchmark selection. Each matching `_before`,
+`_before_original`, or `_before_corrected` input is converted from Quipper to
+QASM, optimized with `qcog --fused`, and compared with its converted Light
+reference. By default, both an ordered gate comparison and QCEC run. The
+unlabelled `_after` files in PF and QFT are excluded.
+
+For a direct gate comparison without QCEC, or to run our separate Light
+sequence instead of fused kernels:
+
+```sh
+python3 benchmarks/verify_fused_light.py --check gates
+python3 benchmarks/verify_fused_light.py --check gates --rewrite-mode separate --output-dir results/separate-vs-light
+```
+
+The direct check compares ordered gate types, operand indices (including CNOT
+direction), qubit counts, and exact angles. It normalizes notation such as
+`pi/4` and `0.25*pi` using rational arithmetic, with no floating-point tolerance.
+It does not commute gates, merge rotations, remove identities, or identify
+angles modulo a period. Different Toffoli decompositions or rewrite schedules
+can produce a gate mismatch even when the circuits are functionally equivalent.
+The converter uses a fixed Toffoli decomposition, which need not match the
+decomposition used to produce the published Light result.
+
+The CSV reports `gate_status` and `qcec_status` separately. With `--check both`
+(the default), both must pass for an overall pass. `--check qcec` runs only the
+functional check. Each circuit's `gate_diff.json` records the first differing
+gate (1-based), positional mismatch count, gate counts, and up to 20 examples.
+`actual.gates.txt` and `light.gates.txt` contain the full normalized sequences.
+Positional counts compare gates at the same index; an insertion can shift the
+rest of the sequence. Normalized Rz angles show their exact pi coefficient and
+radian remainder.
+
+Use `--case tof_3` for one case, `--limit 10` for the ten smallest estimated
+workloads, or `--max-qubits 32` to restrict size (including work wires).
+`--reference-repo` selects a different checkout. The verifier keeps default
+QCEC numerical thresholds and disables simulation; only definite equivalence
+passes the functional check. It does not silently relax tolerances to
+accommodate rounding errors. Gate-only checks do not require MQT QCEC.
+
+The converter supports the gate syntax used by these Light pairs, decomposes
+controlled X/Z gates, and rejects unsupported instructions. Zero-initialized,
+terminated work wires are retained as QCEC ancillary inputs; their output
+states remain part of the comparison. These cases use the construction checker
+because the alternating checker does not support shared ancillary inputs.
+Wire reuse or mismatched interfaces are errors. Conversion was checked on all
+42 pairs; the full equivalence suite must still be run.
+
+Results are flushed per case to `results/fused-vs-light/results.csv`; source
+pair paths and options are recorded in `manifest.json`. Converted inputs,
+Light references, optimizer outputs, logs, and QCEC details are kept under that
+directory. The existing timeout and exit-status rules apply: any mismatch,
+timeout, inconclusive result, or error makes the script exit nonzero. Existing
+result directories are overwritten when reused; choose `--output-dir` to
+preserve a run. Large circuits can require substantial QCEC time and memory.
 
 Run `make popqc-benchmark` to process every QASM circuit in
 `benchmarks/popqc/` without the 50-circuit cohort limit. The results go to
