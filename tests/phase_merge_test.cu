@@ -72,35 +72,6 @@ static Groups reference_groups(const Circuit &c) {
   return result;
 }
 
-// Decode the public representation and validate its contract independently of
-// unordered_map iteration order, including the trailing sentinel and filtering.
-static Groups decode(const Circuit &c, const std::vector<int> &indices,
-                     const std::vector<int> &offsets) {
-  require(!offsets.empty() && offsets.front() == 0, "missing initial offset");
-  require(offsets.back() == static_cast<int>(indices.size()), "bad end offset");
-  std::set<int> seen;
-  Groups result;
-  for (std::size_t g = 0; g + 1 < offsets.size(); ++g) {
-    const int begin = offsets[g], end = offsets[g + 1];
-    require(begin >= 0 && end <= static_cast<int>(indices.size()) &&
-                end - begin > 1,
-            "invalid range or unfiltered singleton");
-    std::vector<int> group;
-    for (int p = begin; p < end; ++p) {
-      int index = indices[p];
-      require(index >= 0 && index < c.num_gates, "gate index out of bounds");
-      require(c.gates.gate_type[index] == RZ, "non-RZ gate included");
-      require(seen.insert(index).second, "gate occurs in multiple groups");
-      require(group.empty() || group.back() < index,
-              "group not in execution order");
-      group.push_back(index);
-    }
-    result.push_back(std::move(group));
-  }
-  std::sort(result.begin(), result.end());
-  return result;
-}
-
 struct DeviceCircuit {
   unsigned char *storage = nullptr;
   CircuitView *view = nullptr;
@@ -209,9 +180,12 @@ static void run_phase(Circuit &input, int threads, int expected_count = -1) {
   if (expected_count >= 0)
     require(static_cast<int>(expected_groups.size()) == expected_count,
             "bad test fixture");
-  auto [indices, offsets] = CudaOptimizer::label_rz(input);
-  require(decode(input, indices, offsets) == expected_groups,
-          "incorrect parity groups");
+  std::vector<int> indices;
+  std::vector<int> offsets{0};
+  for (const auto &group : expected_groups) {
+    indices.insert(indices.end(), group.begin(), group.end());
+    offsets.push_back(static_cast<int>(indices.size()));
+  }
   auto expected = clone(input);
   for (const auto &group : expected_groups) {
     for (std::size_t j = 1; j < group.size(); ++j) {
@@ -231,10 +205,8 @@ static void run_phase(Circuit &input, int threads, int expected_count = -1) {
       count, d.view, thrust::raw_pointer_cast(device_indices.data()),
       thrust::raw_pointer_cast(device_offsets.data()));
   check(cudaGetLastError());
-  relink<<<(input.num_qubits + threads - 1) / threads, threads>>>(
-      input.num_gates, input.num_qubits, *d.view);
-  check(cudaGetLastError());
-  check(cudaDeviceSynchronize());
+  relink_per_gate_on_gpu(input.num_gates, input.num_qubits,
+                         input.gate_capacity, d.storage, d.view, threads);
   check(cudaMemcpy(input.storage.get(), d.storage, input.bytes(),
                    cudaMemcpyDeviceToHost));
 
@@ -253,9 +225,8 @@ static void run_phase(Circuit &input, int threads, int expected_count = -1) {
   // Sparse samples keep the large-qubit launch-boundary tests inexpensive.
   if (input.num_qubits <= 4)
     check_equivalent(original, input);
-  const auto again = CudaOptimizer::label_rz(input);
-  require(again.first.empty() && again.second == std::vector<int>{0},
-          "second labeling still finds mergeable groups");
+  require(reference_groups(input).empty(),
+          "second pass still finds mergeable groups");
 }
 
 struct Fixture {

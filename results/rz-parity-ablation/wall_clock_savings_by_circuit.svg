@@ -1,0 +1,274 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="1640" viewBox="0 0 1420 1640">
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#17283b}.muted{fill:#5b6877}.grid{stroke:#e5eaf0;stroke-width:1}</style>
+<text x="42" y="42" font-size="24" font-weight="bold">Per-circuit RZ ablation wall-clock savings</text>
+<text x="42" y="68" font-size="13" class="muted">Sum of paired per-circuit median wall times: CPU 4.2632s · A1 28.1030s · A2 4.0962s</text>
+<text x="42" y="91" font-size="12" class="muted">50 circuits · positive means faster than CPU · grouped bars show percent saved; right column shows percent and absolute time saved</text>
+<line class="grid" x1="455.0" y1="127" x2="455.0" y2="1543"/>
+<text x="455.0" y="1565" text-anchor="middle" font-size="11" class="muted">-4950%</text>
+<line class="grid" x1="615.0" y1="127" x2="615.0" y2="1543"/>
+<text x="615.0" y="1565" text-anchor="middle" font-size="11" class="muted">-2475%</text>
+<line class="grid" x1="775.0" y1="127" x2="775.0" y2="1543"/>
+<text x="775.0" y="1565" text-anchor="middle" font-size="11" class="muted">+0%</text>
+<line class="grid" x1="935.0" y1="127" x2="935.0" y2="1543"/>
+<text x="935.0" y="1565" text-anchor="middle" font-size="11" class="muted">+2475%</text>
+<line class="grid" x1="1095.0" y1="127" x2="1095.0" y2="1543"/>
+<text x="1095.0" y="1565" text-anchor="middle" font-size="11" class="muted">+4950%</text>
+<rect x="455.0" y="108" width="12" height="12" fill="#2f6fdb"/>
+<text x="473.0" y="118" font-size="11">A1: one worker per qubit</text>
+<rect x="655.0" y="108" width="12" height="12" fill="#df7b12"/>
+<text x="673.0" y="118" font-size="11">A2: one worker per RZ</text>
+<text x="443.0" y="160" text-anchor="end" font-size="11">benchmarks/small/heisenberg_step_50_4.qasm</text>
+<rect x="775.00" y="147" width="2.11" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="159" width="2.06" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="155" font-size="10" fill="#2f6fdb">A1 +32.67% (+36.94 ms)</text>
+<text x="1113.0" y="167" font-size="10" fill="#df7b12">A2 +31.94% (+36.11 ms)</text>
+<text x="443.0" y="188" text-anchor="end" font-size="11">benchmarks/small/mod5_4.qasm</text>
+<rect x="775.00" y="175" width="1.86" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="187" width="1.87" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="183" font-size="10" fill="#2f6fdb">A1 +28.74% (+22.72 ms)</text>
+<text x="1113.0" y="195" font-size="10" fill="#df7b12">A2 +29.00% (+22.93 ms)</text>
+<text x="443.0" y="216" text-anchor="end" font-size="11">benchmarks/small/rc_adder_6.qasm</text>
+<rect x="775.00" y="203" width="1.45" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="215" width="1.42" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="211" font-size="10" fill="#2f6fdb">A1 +22.44% (+18.84 ms)</text>
+<text x="1113.0" y="223" font-size="10" fill="#df7b12">A2 +21.89% (+18.38 ms)</text>
+<text x="443.0" y="244" text-anchor="end" font-size="11">benchmarks/small/qaoa_n14_p4.qasm</text>
+<rect x="775.00" y="231" width="0.45" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="243" width="1.41" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="239" font-size="10" fill="#2f6fdb">A1 +6.95% (+5.01 ms)</text>
+<text x="1113.0" y="251" font-size="10" fill="#df7b12">A2 +21.85% (+15.74 ms)</text>
+<text x="443.0" y="272" text-anchor="end" font-size="11">benchmarks/small/heisenberg_step_5_4.qasm</text>
+<rect x="775.00" y="259" width="0.55" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="271" width="1.24" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="267" font-size="10" fill="#2f6fdb">A1 +8.45% (+7.03 ms)</text>
+<text x="1113.0" y="279" font-size="10" fill="#df7b12">A2 +19.17% (+15.95 ms)</text>
+<text x="443.0" y="300" text-anchor="end" font-size="11">benchmarks/small/barenco_tof_3.qasm</text>
+<rect x="775.00" y="287" width="0.81" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="299" width="0.78" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="295" font-size="10" fill="#2f6fdb">A1 +12.54% (+7.98 ms)</text>
+<text x="1113.0" y="307" font-size="10" fill="#df7b12">A2 +12.10% (+7.70 ms)</text>
+<text x="443.0" y="328" text-anchor="end" font-size="11">benchmarks/small/barenco_tof_5.qasm</text>
+<rect x="775.00" y="315" width="0.86" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="327" width="0.60" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="323" font-size="10" fill="#2f6fdb">A1 +13.36% (+8.66 ms)</text>
+<text x="1113.0" y="335" font-size="10" fill="#df7b12">A2 +9.34% (+6.06 ms)</text>
+<text x="443.0" y="356" text-anchor="end" font-size="11">benchmarks/small/TFIM_step_50_4.qasm</text>
+<rect x="775.00" y="343" width="1.88" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.57" y="355" width="0.43" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="351" font-size="10" fill="#2f6fdb">A1 +29.12% (+23.48 ms)</text>
+<text x="1113.0" y="363" font-size="10" fill="#df7b12">A2 -6.61% (-5.34 ms)</text>
+<text x="443.0" y="384" text-anchor="end" font-size="11">benchmarks/small/qaoa_n8_p4.qasm</text>
+<rect x="775.00" y="371" width="0.74" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="383" width="0.54" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="379" font-size="10" fill="#2f6fdb">A1 +11.51% (+8.23 ms)</text>
+<text x="1113.0" y="391" font-size="10" fill="#df7b12">A2 +8.37% (+5.99 ms)</text>
+<text x="443.0" y="412" text-anchor="end" font-size="11">benchmarks/small/qgan_nativegates_ibm_tket_8.qasm</text>
+<rect x="775.00" y="399" width="0.29" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="411" width="0.35" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="407" font-size="10" fill="#2f6fdb">A1 +4.50% (+3.08 ms)</text>
+<text x="1113.0" y="419" font-size="10" fill="#df7b12">A2 +5.41% (+3.70 ms)</text>
+<text x="443.0" y="440" text-anchor="end" font-size="11">benchmarks/small/hwb6.qasm</text>
+<rect x="775.00" y="427" width="0.53" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="439" width="0.02" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="435" font-size="10" fill="#2f6fdb">A1 +8.16% (+5.17 ms)</text>
+<text x="1113.0" y="447" font-size="10" fill="#df7b12">A2 +0.25% (+0.16 ms)</text>
+<text x="443.0" y="468" text-anchor="end" font-size="11">benchmarks/small/TFIM_step_100_16.qasm</text>
+<rect x="775.00" y="455" width="0.07" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="467" width="0.44" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="463" font-size="10" fill="#2f6fdb">A1 +1.13% (+0.80 ms)</text>
+<text x="1113.0" y="475" font-size="10" fill="#df7b12">A2 +6.79% (+4.80 ms)</text>
+<text x="443.0" y="496" text-anchor="end" font-size="11">benchmarks/small/qe_qft_5.qasm</text>
+<rect x="775.00" y="483" width="0.15" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="495" width="0.29" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="491" font-size="10" fill="#2f6fdb">A1 +2.25% (+1.56 ms)</text>
+<text x="1113.0" y="503" font-size="10" fill="#df7b12">A2 +4.55% (+3.14 ms)</text>
+<text x="443.0" y="524" text-anchor="end" font-size="11">benchmarks/small/qaoa_n6_p4.qasm</text>
+<rect x="775.00" y="511" width="0.12" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="523" width="0.13" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="519" font-size="10" fill="#2f6fdb">A1 +1.82% (+1.03 ms)</text>
+<text x="1113.0" y="531" font-size="10" fill="#df7b12">A2 +2.07% (+1.17 ms)</text>
+<text x="443.0" y="552" text-anchor="end" font-size="11">benchmarks/small/vqe_uccsd_n4.qasm</text>
+<rect x="775.00" y="539" width="0.26" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.70" y="551" width="0.30" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="547" font-size="10" fill="#2f6fdb">A1 +3.99% (+2.46 ms)</text>
+<text x="1113.0" y="559" font-size="10" fill="#df7b12">A2 -4.67% (-2.88 ms)</text>
+<text x="443.0" y="580" text-anchor="end" font-size="11">benchmarks/small/qe_qft_4.qasm</text>
+<rect x="774.92" y="567" width="0.08" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.99" y="579" width="0.01" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="575" font-size="10" fill="#2f6fdb">A1 -1.29% (-1.04 ms)</text>
+<text x="1113.0" y="587" font-size="10" fill="#df7b12">A2 -0.11% (-0.09 ms)</text>
+<text x="443.0" y="608" text-anchor="end" font-size="11">benchmarks/small/hlf_5.qasm</text>
+<rect x="774.85" y="595" width="0.15" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.85" y="607" width="0.15" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="603" font-size="10" fill="#2f6fdb">A1 -2.29% (-1.45 ms)</text>
+<text x="1113.0" y="615" font-size="10" fill="#df7b12">A2 -2.34% (-1.48 ms)</text>
+<text x="443.0" y="636" text-anchor="end" font-size="11">benchmarks/small/barenco_tof_4.qasm</text>
+<rect x="774.80" y="623" width="0.20" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.87" y="635" width="0.13" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="631" font-size="10" fill="#2f6fdb">A1 -3.03% (-1.94 ms)</text>
+<text x="1113.0" y="643" font-size="10" fill="#df7b12">A2 -1.96% (-1.25 ms)</text>
+<text x="443.0" y="664" text-anchor="end" font-size="11">benchmarks/small/adder_4.qasm</text>
+<rect x="774.89" y="651" width="0.11" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.74" y="663" width="0.26" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="659" font-size="10" fill="#2f6fdb">A1 -1.66% (-0.92 ms)</text>
+<text x="1113.0" y="671" font-size="10" fill="#df7b12">A2 -4.05% (-2.24 ms)</text>
+<text x="443.0" y="692" text-anchor="end" font-size="11">benchmarks/popqc/nwq_statevector_n5.qasm</text>
+<rect x="773.81" y="679" width="1.19" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="691" width="0.75" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="687" font-size="10" fill="#2f6fdb">A1 -18.46% (-23.73 ms)</text>
+<text x="1113.0" y="699" font-size="10" fill="#df7b12">A2 +11.56% (+14.86 ms)</text>
+<text x="443.0" y="720" text-anchor="end" font-size="11">benchmarks/small/heisenberg_step_20_4.qasm</text>
+<rect x="774.45" y="707" width="0.55" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="719" width="0.06" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="715" font-size="10" fill="#2f6fdb">A1 -8.46% (-5.10 ms)</text>
+<text x="1113.0" y="727" font-size="10" fill="#df7b12">A2 +0.98% (+0.59 ms)</text>
+<text x="443.0" y="748" text-anchor="end" font-size="11">benchmarks/small/qaoa_5.qasm</text>
+<rect x="775.00" y="735" width="0.72" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="773.78" y="747" width="1.22" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="743" font-size="10" fill="#2f6fdb">A1 +11.10% (+7.21 ms)</text>
+<text x="1113.0" y="755" font-size="10" fill="#df7b12">A2 -18.85% (-12.24 ms)</text>
+<text x="443.0" y="776" text-anchor="end" font-size="11">benchmarks/small/heisenberg_step_35_4.qasm</text>
+<rect x="774.70" y="763" width="0.30" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.69" y="775" width="0.31" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="771" font-size="10" fill="#2f6fdb">A1 -4.61% (-3.32 ms)</text>
+<text x="1113.0" y="783" font-size="10" fill="#df7b12">A2 -4.72% (-3.40 ms)</text>
+<text x="443.0" y="804" text-anchor="end" font-size="11">benchmarks/small/TFIM_step_100_8.qasm</text>
+<rect x="775.00" y="791" width="0.18" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.17" y="803" width="0.83" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="799" font-size="10" fill="#2f6fdb">A1 +2.72% (+1.62 ms)</text>
+<text x="1113.0" y="811" font-size="10" fill="#df7b12">A2 -12.89% (-7.69 ms)</text>
+<text x="443.0" y="832" text-anchor="end" font-size="11">benchmarks/small/tof_3.qasm</text>
+<rect x="774.21" y="819" width="0.79" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="831" width="0.00" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="827" font-size="10" fill="#2f6fdb">A1 -12.23% (-6.77 ms)</text>
+<text x="1113.0" y="839" font-size="10" fill="#df7b12">A2 -0.04% (-0.02 ms)</text>
+<text x="443.0" y="860" text-anchor="end" font-size="11">benchmarks/small/vqe_4.qasm</text>
+<rect x="774.90" y="847" width="0.10" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.22" y="859" width="0.78" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="855" font-size="10" fill="#2f6fdb">A1 -1.60% (-1.03 ms)</text>
+<text x="1113.0" y="867" font-size="10" fill="#df7b12">A2 -12.05% (-7.77 ms)</text>
+<text x="443.0" y="888" text-anchor="end" font-size="11">benchmarks/small/XY_step_100_4.qasm</text>
+<rect x="774.94" y="875" width="0.06" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.12" y="887" width="0.88" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="883" font-size="10" fill="#2f6fdb">A1 -0.86% (-0.49 ms)</text>
+<text x="1113.0" y="895" font-size="10" fill="#df7b12">A2 -13.65% (-7.82 ms)</text>
+<text x="443.0" y="916" text-anchor="end" font-size="11">benchmarks/popqc/nwq_statevector_n6.qasm</text>
+<rect x="772.87" y="903" width="2.13" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="915" width="1.13" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="911" font-size="10" fill="#2f6fdb">A1 -32.89% (-103.64 ms)</text>
+<text x="1113.0" y="923" font-size="10" fill="#df7b12">A2 +17.48% (+55.08 ms)</text>
+<text x="443.0" y="944" text-anchor="end" font-size="11">benchmarks/small/qaoa_nativegates_ibm_tket_8.qasm</text>
+<rect x="774.92" y="931" width="0.08" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.05" y="943" width="0.95" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="939" font-size="10" fill="#2f6fdb">A1 -1.29% (-0.85 ms)</text>
+<text x="1113.0" y="951" font-size="10" fill="#df7b12">A2 -14.77% (-9.70 ms)</text>
+<text x="443.0" y="972" text-anchor="end" font-size="11">benchmarks/small/qft_16.qasm</text>
+<rect x="774.87" y="959" width="0.13" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="773.82" y="971" width="1.18" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="967" font-size="10" fill="#2f6fdb">A1 -1.96% (-1.08 ms)</text>
+<text x="1113.0" y="979" font-size="10" fill="#df7b12">A2 -18.26% (-10.10 ms)</text>
+<text x="443.0" y="1000" text-anchor="end" font-size="11">benchmarks/small/XY_step_100_8.qasm</text>
+<rect x="774.57" y="987" width="0.43" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.10" y="999" width="0.90" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="995" font-size="10" fill="#2f6fdb">A1 -6.64% (-4.17 ms)</text>
+<text x="1113.0" y="1007" font-size="10" fill="#df7b12">A2 -13.94% (-8.75 ms)</text>
+<text x="443.0" y="1028" text-anchor="end" font-size="11">benchmarks/small/TFIM_step_10_4.qasm</text>
+<rect x="773.90" y="1015" width="1.10" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.70" y="1027" width="0.30" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1023" font-size="10" fill="#2f6fdb">A1 -16.98% (-9.44 ms)</text>
+<text x="1113.0" y="1035" font-size="10" fill="#df7b12">A2 -4.63% (-2.57 ms)</text>
+<text x="443.0" y="1056" text-anchor="end" font-size="11">benchmarks/small/muliply_5.qasm</text>
+<rect x="775.00" y="1043" width="0.34" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="773.25" y="1055" width="1.75" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1051" font-size="10" fill="#2f6fdb">A1 +5.29% (+3.61 ms)</text>
+<text x="1113.0" y="1063" font-size="10" fill="#df7b12">A2 -27.12% (-18.49 ms)</text>
+<text x="443.0" y="1084" text-anchor="end" font-size="11">benchmarks/small/qaoa_n4_p4.qasm</text>
+<rect x="772.96" y="1071" width="2.04" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1083" width="0.43" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1079" font-size="10" fill="#2f6fdb">A1 -31.61% (-21.66 ms)</text>
+<text x="1113.0" y="1091" font-size="10" fill="#df7b12">A2 +6.59% (+4.51 ms)</text>
+<text x="443.0" y="1112" text-anchor="end" font-size="11">benchmarks/small/vqe_nativegates_ibm_tket_8.qasm</text>
+<rect x="773.88" y="1099" width="1.12" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.48" y="1111" width="0.52" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1107" font-size="10" fill="#2f6fdb">A1 -17.36% (-9.65 ms)</text>
+<text x="1113.0" y="1119" font-size="10" fill="#df7b12">A2 -7.99% (-4.44 ms)</text>
+<text x="443.0" y="1140" text-anchor="end" font-size="11">benchmarks/small/qaoa_n10_p4.qasm</text>
+<rect x="773.26" y="1127" width="1.74" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1139" width="0.01" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1135" font-size="10" fill="#2f6fdb">A1 -26.91% (-17.34 ms)</text>
+<text x="1113.0" y="1147" font-size="10" fill="#df7b12">A2 +0.18% (+0.12 ms)</text>
+<text x="443.0" y="1168" text-anchor="end" font-size="11">benchmarks/small/tof_4.qasm</text>
+<rect x="772.08" y="1155" width="2.92" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1167" width="0.74" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1163" font-size="10" fill="#2f6fdb">A1 -45.16% (-28.08 ms)</text>
+<text x="1113.0" y="1175" font-size="10" fill="#df7b12">A2 +11.42% (+7.10 ms)</text>
+<text x="443.0" y="1196" text-anchor="end" font-size="11">benchmarks/small/heisenberg_step_45_4.qasm</text>
+<rect x="774.66" y="1183" width="0.34" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="773.07" y="1195" width="1.93" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1191" font-size="10" fill="#2f6fdb">A1 -5.25% (-3.96 ms)</text>
+<text x="1113.0" y="1203" font-size="10" fill="#df7b12">A2 -29.92% (-22.56 ms)</text>
+<text x="443.0" y="1224" text-anchor="end" font-size="11">benchmarks/small/tof_5.qasm</text>
+<rect x="773.94" y="1211" width="1.06" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="772.96" y="1223" width="2.04" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1219" font-size="10" fill="#2f6fdb">A1 -16.44% (-9.13 ms)</text>
+<text x="1113.0" y="1231" font-size="10" fill="#df7b12">A2 -31.50% (-17.48 ms)</text>
+<text x="443.0" y="1252" text-anchor="end" font-size="11">benchmarks/popqc/hhl_n7_from_python.qasm</text>
+<rect x="770.86" y="1239" width="4.14" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1251" width="0.29" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1247" font-size="10" fill="#2f6fdb">A1 -64.04% (-49.73 ms)</text>
+<text x="1113.0" y="1259" font-size="10" fill="#df7b12">A2 +4.44% (+3.45 ms)</text>
+<text x="443.0" y="1280" text-anchor="end" font-size="11">benchmarks/small/TFIM_step_100_4.qasm</text>
+<rect x="770.80" y="1267" width="4.20" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="774.89" y="1279" width="0.11" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1275" font-size="10" fill="#2f6fdb">A1 -65.04% (-36.16 ms)</text>
+<text x="1113.0" y="1287" font-size="10" fill="#df7b12">A2 -1.63% (-0.91 ms)</text>
+<text x="443.0" y="1308" text-anchor="end" font-size="11">benchmarks/small/qft_5.qasm</text>
+<rect x="772.17" y="1295" width="2.83" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="772.92" y="1307" width="2.08" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1303" font-size="10" fill="#2f6fdb">A1 -43.77% (-27.01 ms)</text>
+<text x="1113.0" y="1315" font-size="10" fill="#df7b12">A2 -32.14% (-19.83 ms)</text>
+<text x="443.0" y="1336" text-anchor="end" font-size="11">benchmarks/popqc/grover_n9_from_python.qasm</text>
+<rect x="762.41" y="1323" width="12.59" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1335" width="0.53" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1331" font-size="10" fill="#2f6fdb">A1 -194.76% (-170.42 ms)</text>
+<text x="1113.0" y="1343" font-size="10" fill="#df7b12">A2 +8.15% (+7.13 ms)</text>
+<text x="443.0" y="1364" text-anchor="end" font-size="11">benchmarks/popqc/vqe_n18_from_python.qasm</text>
+<rect x="756.86" y="1351" width="18.14" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1363" width="0.43" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1359" font-size="10" fill="#2f6fdb">A1 -280.64% (-328.73 ms)</text>
+<text x="1113.0" y="1371" font-size="10" fill="#df7b12">A2 +6.69% (+7.84 ms)</text>
+<text x="443.0" y="1392" text-anchor="end" font-size="11">benchmarks/popqc/shor_7_mod_15_n10_from_python.qasm</text>
+<rect x="742.00" y="1379" width="33.00" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1391" width="0.55" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1387" font-size="10" fill="#2f6fdb">A1 -510.50% (-446.17 ms)</text>
+<text x="1113.0" y="1399" font-size="10" fill="#df7b12">A2 +8.44% (+7.38 ms)</text>
+<text x="443.0" y="1420" text-anchor="end" font-size="11">benchmarks/popqc/vqe_n22_from_python.qasm</text>
+<rect x="733.45" y="1407" width="41.55" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1419" width="0.38" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1415" font-size="10" fill="#2f6fdb">A1 -642.78% (-999.70 ms)</text>
+<text x="1113.0" y="1427" font-size="10" fill="#df7b12">A2 +5.85% (+9.10 ms)</text>
+<text x="443.0" y="1448" text-anchor="end" font-size="11">benchmarks/popqc/grover_n11_from_python.qasm</text>
+<rect x="715.58" y="1435" width="59.42" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1447" width="0.15" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1443" font-size="10" fill="#2f6fdb">A1 -919.21% (-1.013 s)</text>
+<text x="1113.0" y="1455" font-size="10" fill="#df7b12">A2 +2.28% (+2.52 ms)</text>
+<text x="443.0" y="1476" text-anchor="end" font-size="11">benchmarks/popqc/grover_n13_from_python.qasm</text>
+<rect x="645.49" y="1463" width="129.51" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1475" width="1.35" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1471" font-size="10" fill="#2f6fdb">A1 -2003.35% (-4.802 s)</text>
+<text x="1113.0" y="1483" font-size="10" fill="#df7b12">A2 +20.94% (+50.19 ms)</text>
+<text x="443.0" y="1504" text-anchor="end" font-size="11">benchmarks/popqc/hhl_n9_from_python.qasm</text>
+<rect x="482.12" y="1491" width="292.88" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1503" width="0.50" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1499" font-size="10" fill="#2f6fdb">A1 -4530.45% (-9.594 s)</text>
+<text x="1113.0" y="1511" font-size="10" fill="#df7b12">A2 +7.71% (+16.34 ms)</text>
+<text x="443.0" y="1532" text-anchor="end" font-size="11">benchmarks/popqc/shor_7_mod_15_n12_from_python.qasm</text>
+<rect x="455.21" y="1519" width="319.79" height="9" rx="2" fill="#2f6fdb"/>
+<rect x="775.00" y="1531" width="0.31" height="9" rx="2" fill="#df7b12"/>
+<text x="1113.0" y="1527" font-size="10" fill="#2f6fdb">A1 -4946.73% (-6.284 s)</text>
+<text x="1113.0" y="1539" font-size="10" fill="#df7b12">A2 +4.79% (+6.09 ms)</text>
+<line x1="455.0" y1="1544" x2="1095.0" y2="1544" stroke="#344256"/>
+<text x="775.0" y="1608" text-anchor="middle" font-size="13">Wall-clock savings per circuit: (CPU median − GPU-mode median) / CPU median</text>
+<text x="42" y="1628" font-size="11" class="muted">† Final output gate counts differed across the three modes for at least one trial of this circuit.</text>
+</svg>

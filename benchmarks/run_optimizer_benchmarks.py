@@ -18,10 +18,13 @@ QREG_LINE = re.compile(r"^\s*qreg\s+[A-Za-z_]\w*\s*\[\s*(\d+)\s*\]", re.IGNORECA
 ROUNDS_LINE = re.compile(r"Light pass converged after\s+(\d+)\s+rounds\.")
 STAGE_TIME = re.compile(r"time=([0-9]+(?:\.[0-9]+)?)\s+ms")
 STAGE_LINE = re.compile(
-    r"round\s+(\d+)\s+(NOT propagation|routine\s+(\d+)(?:\s+\(Rz phase merge\))?):"
+    r"round\s+(\d+)\s+(NOT propagation|fused local routines 1-3|routine\s+(\d+)(?:\s+\(Rz phase merge\))?):"
     r"\s*gates\s+(\d+)\s+->\s+(\d+).*?time=([0-9]+(?:\.[0-9]+)?)\s+ms"
-    r"(?:,\s*relink_before=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
     r"(?:,\s*relink_after=([0-9]+(?:\.[0-9]+)?)\s+ms)?"
+)
+RZ_SUBPHASE_LINE = re.compile(
+    r"RZ subphase round=(\d+) name=(.*?) kind=(.*?) work=(\d+) "
+    r"time=([0-9]+(?:\.[0-9]+)?) ms"
 )
 STAGE_NAMES = {
     0: ("Pauli propagation", "P: Pauli"),
@@ -59,12 +62,16 @@ def qasm_qubits(path: Path) -> int:
 def write_timeline(
     stderr: str,
     output: Path,
-    qubits: int,
-    link_mode: str = "per-gate-1234",
 ) -> None:
     """Write stage, relink, and compaction intervals with their execution width."""
     rows = []
     elapsed = 0.0
+    rz_subphases: dict[str, list[tuple[str, str, int, float]]] = {}
+    for match in RZ_SUBPHASE_LINE.finditer(stderr):
+        round_number, name, kind, work, ms = match.groups()
+        rz_subphases.setdefault(round_number, []).append(
+            (name, kind, int(work), float(ms) / 1000.0)
+        )
     for match in STAGE_LINE.finditer(stderr):
         (
             round_number,
@@ -73,36 +80,33 @@ def write_timeline(
             gates_before,
             gates_after,
             ms,
-            relink_before_ms,
             relink_after_ms,
         ) = match.groups()
-        routine_num = int(routine) if routine else 0
-        stage_name, short_name = STAGE_NAMES[routine_num]
-        if link_mode == "inline-123" and routine_num in (1, 2, 3):
-            stage_name += " + inline relink"
-            short_name += " + relink"
-        if routine_num in (1, 2, 3):
+        routine_num = int(routine) if routine else (5 if description.startswith("fused") else 0)
+        if routine_num == 5:
+            stage_name, short_name = "Phases 1-3 (Fused)", "Phases 1-3 (Fused)"
+        else:
+            stage_name, short_name = STAGE_NAMES[routine_num]
+        if routine_num in (1, 2, 3, 5):
             threads, kind = int(gates_before), "gate-parallel"
         elif routine_num == 4:
-            threads = 1
-            kind = "host / serial"
+            threads = max(int(gates_before), 1)
+            kind = "gate-parallel"
         else:
             threads = 1
             kind = "host / serial"
         total_duration = float(ms) / 1000.0
-        relink_before_duration = float(relink_before_ms or 0.0) / 1000.0
         relink_after_duration = float(relink_after_ms or 0.0) / 1000.0
-        measured_parts = relink_before_duration + relink_after_duration
+        measured_parts = relink_after_duration
         if measured_parts > total_duration and measured_parts > 0:
             scale = total_duration / measured_parts
-            relink_before_duration *= scale
             relink_after_duration *= scale
         phase_duration = max(
-            total_duration - relink_before_duration - relink_after_duration,
+            total_duration - relink_after_duration,
             0.0,
         )
 
-        def add_row(label, short_label, row_kind, row_threads, start, duration):
+        def add_row(label, short_label, row_kind, row_threads, start, duration, category):
             if duration <= 0:
                 return
             rows.append(
@@ -110,43 +114,56 @@ def write_timeline(
                     "phase": f"Round {round_number}: {label}",
                     "short_phase": short_label,
                     "kind": row_kind,
+                    "category": category,
                     "start_seconds": f"{start:.9f}",
                     "duration_seconds": f"{duration:.9f}",
                     "threads": row_threads,
                     "gates_before": gates_before,
                     "gates_after": gates_after,
-                    "link_mode": link_mode,
                 }
             )
 
-        before_relink_kind = "qubit-parallel"
-        before_relink_threads = max(qubits, 1)
-        after_relink_kind = "qubit-parallel"
-        after_relink_threads = max(qubits, 1)
-        if link_mode == "per-gate-1234" and routine_num in (0, 1, 2, 3, 4):
-            after_relink_kind = "gate-parallel"
-            work_gates = gates_after if routine_num == 0 else gates_before
-            after_relink_threads = max(int(work_gates), 1)
-        if relink_before_duration:
+        work_gates = gates_after if routine_num == 0 else gates_before
+        after_relink_threads = max(int(work_gates), 1)
+        phase_start = elapsed
+        detailed_rz = rz_subphases.get(round_number, []) if routine_num == 4 else []
+        if detailed_rz:
+            available = phase_duration
+            measured = sum(item[3] for item in detailed_rz)
+            scale = min(1.0, available / measured) if measured else 1.0
+            cursor = phase_start
+            for name, subkind, work_items, duration in detailed_rz:
+                duration *= scale
+                add_row(name, name, subkind, work_items, cursor, duration, "phase4")
+                cursor += duration
+            unaccounted = max(phase_start + available - cursor, 0.0)
             add_row(
-                "Relink (before)",
-                "Relink before",
-                before_relink_kind,
-                before_relink_threads,
-                elapsed,
-                relink_before_duration,
+                "RZ stage overhead / allocations",
+                "RZ overhead",
+                "host / serial",
+                1,
+                cursor,
+                unaccounted,
+                "phase4",
             )
-        phase_start = elapsed + relink_before_duration
-        add_row(stage_name, short_name, kind, threads, phase_start, phase_duration)
-        cursor = phase_start + phase_duration
+            cursor = phase_start + available
+        else:
+            category = (
+                "pauli_propagation" if routine_num == 0
+                else "phase4" if routine_num == 4
+                else "phases_1_3"
+            )
+            add_row(stage_name, short_name, kind, threads, phase_start, phase_duration, category)
+            cursor = phase_start + phase_duration
         if relink_after_duration:
             add_row(
-                "Relink (per-gate)" if after_relink_kind == "gate-parallel" else "Relink",
-                "Relink (G)" if after_relink_kind == "gate-parallel" else "Relink (Q)",
-                after_relink_kind,
+                "Relink (per-gate)",
+                "Relink (G)",
+                "gate-parallel",
                 after_relink_threads,
                 cursor,
                 relink_after_duration,
+                "relinking",
             )
             cursor += relink_after_duration
         elapsed += total_duration
@@ -158,12 +175,12 @@ def write_timeline(
                 "phase": "Final compaction",
                 "short_phase": "Final compact",
                 "kind": "host / serial",
+                "category": "compaction",
                 "start_seconds": f"{elapsed:.9f}",
                 "duration_seconds": f"{compact_duration:.9f}",
                 "threads": 1,
                 "gates_before": "",
                 "gates_after": "",
-                "link_mode": link_mode,
             }
         )
     if not rows:
@@ -265,8 +282,8 @@ def run_one(
     circuit: Path,
     timeout: float,
     save_qasm_dir: Path | None,
+    fused: bool = False,
     timeline_path: Path | None = None,
-    link_mode: str = "per-gate-1234",
 ) -> dict[str, object]:
     before = qasm_counts(circuit)
     input_gates = sum(before.values())
@@ -297,11 +314,10 @@ def run_one(
             optimized = Path(temp_dir) / "optimized.qasm"
             command = [
                 binary,
-                "--link-mode",
-                link_mode,
-                "-f",
-                str(circuit.resolve()),
             ]
+            if fused:
+                command.append("--fused")
+            command.extend(["-f", str(circuit.resolve())])
             with optimized.open("w", encoding="utf-8") as output:
                 result = subprocess.run(
                     command,
@@ -322,8 +338,6 @@ def run_one(
                 write_timeline(
                     result.stderr,
                     timeline_path,
-                    qasm_qubits(circuit),
-                    link_mode=link_mode,
                 )
 
             if save_qasm_dir is not None:
@@ -375,6 +389,9 @@ def main() -> int:
     parser.add_argument(
         "--binary", default="./qcog", help="qcog executable (default: ./qcog)"
     )
+    parser.add_argument(
+        "--fused", action="store_true", help="run qcog with fused local rewrite stages"
+    )
     parser.add_argument("--input-dir", default="benchmarks", help="QASM benchmark root")
     parser.add_argument(
         "--output", default="optimizer_results.csv", help="CSV output path"
@@ -397,32 +414,6 @@ def main() -> int:
     parser.add_argument(
         "--timeline", help="write per-phase thread timeline CSV (single circuit only)"
     )
-    link_group = parser.add_mutually_exclusive_group()
-    link_group.add_argument(
-        "-r",
-        "--full-relink",
-        dest="link_mode",
-        action="store_const",
-        const="relink",
-        help="use full per-qubit relinking (the baseline)",
-    )
-    link_group.add_argument(
-        "-i",
-        "--inline-relink",
-        dest="link_mode",
-        action="store_const",
-        const="inline-123",
-        help="use inline unlinking during stages 1–3",
-    )
-    link_group.add_argument(
-        "-g",
-        "--per-gate-relink",
-        dest="link_mode",
-        action="store_const",
-        const="per-gate-1234",
-        help="use per-gate relinking after stages 1–4 and Pauli propagation",
-    )
-    parser.set_defaults(link_mode="per-gate-1234")
     args = parser.parse_args()
 
     circuit_arg = Path(args.circuit).resolve() if args.circuit else None
@@ -490,8 +481,8 @@ def main() -> int:
                 circuit,
                 args.timeout,
                 save_qasm_dir,
+                args.fused,
                 Path(args.timeline).resolve() if args.timeline else None,
-                link_mode=args.link_mode,
             )
             writer.writerow(row)
             print(

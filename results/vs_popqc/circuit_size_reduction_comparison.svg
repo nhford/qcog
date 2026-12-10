@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1260" height="900" viewBox="0 0 1260 900">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="52.00" y="46.00" text-anchor="start" font-family="Arial, sans-serif" font-size="25px" font-weight="bold" fill="#17283b">Gate-count reduction by circuit</text>
-<text x="52.00" y="73.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#5b6877">POPQC vs QCOG · 50 shared successful circuits · percent reduction from original gate count</text>
+<text x="52.00" y="73.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#5b6877">POPQC vs QCOG · 32 shared successful circuits · percent reduction from original gate count</text>
 <line x1="115.0" y1="775.00" x2="905.0" y2="775.00" stroke="#e5eaf0"/>
 <line x1="115.00" y1="125.0" x2="115.00" y2="775.0" stroke="#e5eaf0"/>
 <text x="98.00" y="780.00" text-anchor="end" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#687789">0</text>
@@ -27,67 +27,49 @@
 <text x="98.00" y="130.00" text-anchor="end" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#687789">100</text>
 <text x="905.00" y="798.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#687789">100</text>
 <line x1="115.00" y1="775.00" x2="905.00" y2="125.00" stroke="#657487" stroke-width="2" stroke-dasharray="8 7"/>
-<circle cx="349.01" cy="570.82" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/grover_n11_from_python.qasm: POPQC 29.62%, QCOG 31.41%</title></circle>
-<circle cx="346.13" cy="570.01" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/grover_n13_from_python.qasm: POPQC 29.26%, QCOG 31.54%</title></circle>
-<circle cx="346.33" cy="575.97" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/grover_n9_from_python.qasm: POPQC 29.28%, QCOG 30.62%</title></circle>
-<circle cx="580.06" cy="494.52" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/hhl_n7_from_python.qasm: POPQC 58.87%, QCOG 43.15%</title></circle>
-<circle cx="584.77" cy="487.91" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/hhl_n9_from_python.qasm: POPQC 59.47%, QCOG 44.17%</title></circle>
-<circle cx="744.04" cy="257.90" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/nwq_statevector_n5.qasm: POPQC 79.62%, QCOG 79.55%</title></circle>
-<circle cx="739.75" cy="260.48" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/nwq_statevector_n6.qasm: POPQC 79.08%, QCOG 79.16%</title></circle>
-<circle cx="200.93" cy="702.99" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/shor_7_mod_15_n10_from_python.qasm: POPQC 10.88%, QCOG 11.08%</title></circle>
-<circle cx="140.52" cy="753.88" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/shor_7_mod_15_n12_from_python.qasm: POPQC 3.23%, QCOG 3.25%</title></circle>
-<circle cx="626.96" cy="432.49" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/vqe_n18_from_python.qasm: POPQC 64.81%, QCOG 52.69%</title></circle>
-<circle cx="604.43" cy="447.81" r="5.8" fill="#e4572e" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>popqc/vqe_n22_from_python.qasm: POPQC 61.95%, QCOG 50.34%</title></circle>
-<circle cx="660.91" cy="326.67" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/TFIM_step_100_16.qasm: POPQC 69.10%, QCOG 68.97%</title></circle>
-<circle cx="651.79" cy="333.33" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/TFIM_step_100_4.qasm: POPQC 67.95%, QCOG 67.95%</title></circle>
-<circle cx="659.75" cy="328.57" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/TFIM_step_100_8.qasm: POPQC 68.96%, QCOG 68.68%</title></circle>
-<circle cx="656.86" cy="333.33" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/TFIM_step_10_4.qasm: POPQC 68.59%, QCOG 67.95%</title></circle>
-<circle cx="656.86" cy="333.33" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/TFIM_step_50_4.qasm: POPQC 68.59%, QCOG 67.95%</title></circle>
-<circle cx="740.42" cy="350.69" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/XY_step_100_4.qasm: POPQC 79.17%, QCOG 65.28%</title></circle>
-<circle cx="778.04" cy="345.54" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/XY_step_100_8.qasm: POPQC 83.93%, QCOG 66.07%</title></circle>
-<circle cx="671.25" cy="341.67" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/adder_4.qasm: POPQC 70.41%, QCOG 66.67%</title></circle>
-<circle cx="223.97" cy="685.34" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/barenco_tof_3.qasm: POPQC 13.79%, QCOG 13.79%</title></circle>
-<circle cx="246.67" cy="666.67" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/barenco_tof_4.qasm: POPQC 16.67%, QCOG 16.67%</title></circle>
-<circle cx="254.41" cy="660.29" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/barenco_tof_5.qasm: POPQC 17.65%, QCOG 17.65%</title></circle>
-<circle cx="761.07" cy="345.94" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/heisenberg_step_20_4.qasm: POPQC 81.78%, QCOG 66.01%</title></circle>
-<circle cx="762.87" cy="346.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/heisenberg_step_35_4.qasm: POPQC 82.01%, QCOG 66.00%</title></circle>
-<circle cx="763.40" cy="346.02" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/heisenberg_step_45_4.qasm: POPQC 82.08%, QCOG 66.00%</title></circle>
-<circle cx="763.16" cy="346.03" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/heisenberg_step_50_4.qasm: POPQC 82.05%, QCOG 66.00%</title></circle>
-<circle cx="748.50" cy="345.49" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/heisenberg_step_5_4.qasm: POPQC 80.19%, QCOG 66.08%</title></circle>
-<circle cx="647.21" cy="364.47" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/hlf_5.qasm: POPQC 67.37%, QCOG 63.16%</title></circle>
-<circle cx="528.50" cy="434.78" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/hwb6.qasm: POPQC 52.34%, QCOG 52.34%</title></circle>
-<circle cx="202.78" cy="702.78" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/mod5_4.qasm: POPQC 11.11%, QCOG 11.11%</title></circle>
-<circle cx="688.52" cy="319.31" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/muliply_5.qasm: POPQC 72.60%, QCOG 70.11%</title></circle>
-<circle cx="655.53" cy="353.07" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_5.qasm: POPQC 68.42%, QCOG 64.91%</title></circle>
-<circle cx="635.88" cy="375.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_n10_p4.qasm: POPQC 65.93%, QCOG 61.54%</title></circle>
-<circle cx="635.88" cy="375.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_n14_p4.qasm: POPQC 65.93%, QCOG 61.54%</title></circle>
-<circle cx="635.88" cy="375.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_n4_p4.qasm: POPQC 65.93%, QCOG 61.54%</title></circle>
-<circle cx="635.88" cy="375.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_n6_p4.qasm: POPQC 65.93%, QCOG 61.54%</title></circle>
-<circle cx="635.88" cy="375.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_n8_p4.qasm: POPQC 65.93%, QCOG 61.54%</title></circle>
-<circle cx="745.73" cy="298.46" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qaoa_nativegates_ibm_tket_8.qasm: POPQC 79.84%, QCOG 73.31%</title></circle>
-<circle cx="759.33" cy="287.88" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qe_qft_4.qasm: POPQC 81.56%, QCOG 74.94%</title></circle>
-<circle cx="746.76" cy="295.64" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qe_qft_5.qasm: POPQC 79.97%, QCOG 73.75%</title></circle>
-<circle cx="849.45" cy="125.00" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qft_16.qasm: POPQC 92.97%, QCOG 100.00%</title></circle>
-<circle cx="775.60" cy="231.47" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qft_5.qasm: POPQC 83.62%, QCOG 83.62%</title></circle>
-<circle cx="753.47" cy="321.12" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/qgan_nativegates_ibm_tket_8.qasm: POPQC 80.82%, QCOG 69.83%</title></circle>
-<circle cx="284.85" cy="667.75" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/rc_adder_6.qasm: POPQC 21.50%, QCOG 16.50%</title></circle>
-<circle cx="202.78" cy="702.78" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/tof_3.qasm: POPQC 11.11%, QCOG 11.11%</title></circle>
-<circle cx="220.33" cy="688.33" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/tof_4.qasm: POPQC 13.33%, QCOG 13.33%</title></circle>
-<circle cx="227.86" cy="682.14" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/tof_5.qasm: POPQC 14.29%, QCOG 14.29%</title></circle>
-<circle cx="657.03" cy="349.50" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/vqe_4.qasm: POPQC 68.61%, QCOG 65.46%</title></circle>
-<circle cx="762.28" cy="239.65" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/vqe_nativegates_ibm_tket_8.qasm: POPQC 81.93%, QCOG 82.36%</title></circle>
-<circle cx="625.13" cy="361.83" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>small/vqe_uccsd_n4.qasm: POPQC 64.57%, QCOG 63.56%</title></circle>
+<circle cx="349.01" cy="570.82" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>grover_n11_from_python.qasm: POPQC 29.62%, QCOG 31.41%</title></circle>
+<circle cx="346.13" cy="570.01" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>grover_n13_from_python.qasm: POPQC 29.26%, QCOG 31.54%</title></circle>
+<circle cx="343.34" cy="573.10" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>grover_n15_from_python.qasm: POPQC 28.90%, QCOG 31.06%</title></circle>
+<circle cx="346.33" cy="575.97" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>grover_n9_from_python.qasm: POPQC 29.28%, QCOG 30.62%</title></circle>
+<circle cx="561.66" cy="507.18" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>hhl_n11_from_python.qasm: POPQC 56.54%, QCOG 41.20%</title></circle>
+<circle cx="556.90" cy="511.18" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>hhl_n13_from_python.qasm: POPQC 55.94%, QCOG 40.59%</title></circle>
+<circle cx="580.06" cy="494.52" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>hhl_n7_from_python.qasm: POPQC 58.87%, QCOG 43.15%</title></circle>
+<circle cx="584.77" cy="487.91" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>hhl_n9_from_python.qasm: POPQC 59.47%, QCOG 44.17%</title></circle>
+<circle cx="468.05" cy="470.94" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_binary_welded_tree_n17.qasm: POPQC 44.69%, QCOG 46.78%</title></circle>
+<circle cx="521.09" cy="427.31" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_binary_welded_tree_n21.qasm: POPQC 51.40%, QCOG 53.49%</title></circle>
+<circle cx="532.65" cy="409.72" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_binary_welded_tree_n25.qasm: POPQC 52.87%, QCOG 56.20%</title></circle>
+<circle cx="540.44" cy="405.44" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_binary_welded_tree_n29.qasm: POPQC 53.85%, QCOG 56.86%</title></circle>
+<circle cx="776.31" cy="237.47" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_boolean_satisfaction_n28.qasm: POPQC 83.71%, QCOG 82.70%</title></circle>
+<circle cx="775.39" cy="235.67" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_boolean_satisfaction_n30.qasm: POPQC 83.59%, QCOG 82.97%</title></circle>
+<circle cx="774.07" cy="234.75" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_boolean_satisfaction_n32.qasm: POPQC 83.43%, QCOG 83.11%</title></circle>
+<circle cx="773.46" cy="234.25" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_boolean_satisfaction_n34.qasm: POPQC 83.35%, QCOG 83.19%</title></circle>
+<circle cx="441.04" cy="500.99" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_square_root_n42.qasm: POPQC 41.27%, QCOG 42.16%</title></circle>
+<circle cx="430.93" cy="500.74" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_square_root_n48.qasm: POPQC 39.99%, QCOG 42.19%</title></circle>
+<circle cx="421.36" cy="500.57" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_square_root_n54.qasm: POPQC 38.78%, QCOG 42.22%</title></circle>
+<circle cx="414.17" cy="500.46" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_square_root_n60.qasm: POPQC 37.87%, QCOG 42.24%</title></circle>
+<circle cx="744.04" cy="257.90" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_statevector_n5.qasm: POPQC 79.62%, QCOG 79.55%</title></circle>
+<circle cx="739.75" cy="260.48" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_statevector_n6.qasm: POPQC 79.08%, QCOG 79.16%</title></circle>
+<circle cx="737.48" cy="262.06" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_statevector_n7.qasm: POPQC 78.80%, QCOG 78.91%</title></circle>
+<circle cx="737.00" cy="262.76" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>nwq_statevector_n8.qasm: POPQC 78.73%, QCOG 78.81%</title></circle>
+<circle cx="200.93" cy="702.99" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>shor_7_mod_15_n10_from_python.qasm: POPQC 10.88%, QCOG 11.08%</title></circle>
+<circle cx="140.52" cy="753.88" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>shor_7_mod_15_n12_from_python.qasm: POPQC 3.23%, QCOG 3.25%</title></circle>
+<circle cx="203.01" cy="701.69" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>shor_7_mod_15_n14_from_python.qasm: POPQC 11.14%, QCOG 11.28%</title></circle>
+<circle cx="203.06" cy="701.67" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>shor_7_mod_15_n16_from_python.qasm: POPQC 11.15%, QCOG 11.28%</title></circle>
+<circle cx="626.96" cy="432.49" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>vqe_n18_from_python.qasm: POPQC 64.81%, QCOG 52.69%</title></circle>
+<circle cx="604.43" cy="447.81" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>vqe_n22_from_python.qasm: POPQC 61.95%, QCOG 50.34%</title></circle>
+<circle cx="583.83" cy="461.86" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>vqe_n26_from_python.qasm: POPQC 59.35%, QCOG 48.17%</title></circle>
+<circle cx="564.42" cy="474.77" r="5.8" fill="#3977b8" fill-opacity=".78" stroke="#ffffff" stroke-width="1"><title>vqe_n30_from_python.qasm: POPQC 56.89%, QCOG 46.19%</title></circle>
 <rect x="115.0" y="125.0" width="790.0" height="650.0" fill="none" stroke="#aeb9c5"/>
 <text x="510.00" y="833.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="15px" font-weight="600" fill="#374151">POPQC gate-count reduction (%)</text>
 <text x="29.00" y="450.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="15px" font-weight="600" fill="#374151" transform="rotate(-90 29 450)">QCOG gate-count reduction (%)</text>
 <rect x="945" y="165" width="260" height="260" rx="12" fill="#f6f8fa" stroke="#e1e7ed"/>
 <text x="965.00" y="197.00" text-anchor="start" font-family="Arial, sans-serif" font-size="15px" font-weight="bold" fill="#17283b">Across matched circuits</text>
-<text x="965.00" y="238.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Mean:   58.3% / 53.7%</text>
+<text x="965.00" y="238.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Mean:   51.2% / 48.7%</text>
 <text x="965.00" y="261.00" text-anchor="start" font-family="Arial, sans-serif" font-size="11px" font-weight="normal" fill="#687789">             POPQC / QCOG</text>
-<text x="965.00" y="304.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Median: 67.9% / 64.9%</text>
-<text x="965.00" y="347.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">POPQC higher: 32</text>
-<text x="965.00" y="372.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">QCOG higher: 8</text>
-<text x="965.00" y="397.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Equal: 10</text>
+<text x="965.00" y="304.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Median: 55.9% / 46.2%</text>
+<text x="965.00" y="347.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">POPQC higher: 13</text>
+<text x="965.00" y="372.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">QCOG higher: 19</text>
+<text x="965.00" y="397.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#17283b">Equal: 0</text>
 <circle cx="962" cy="470" r="6" fill="#3977b8"/>
 <text x="978.00" y="475.00" text-anchor="start" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#17283b">Small benchmark circuits</text>
 <circle cx="962" cy="497" r="6" fill="#e4572e"/>

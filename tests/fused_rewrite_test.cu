@@ -122,8 +122,7 @@ static void single_round(int threads) {
   match<<<(c.num_gates + threads - 1) / threads, threads>>>(
       c.num_gates, *d.view, thrust::raw_pointer_cast(owners.data()),
       thrust::raw_pointer_cast(selected.data()),
-      thrust::raw_pointer_cast(partners.data()), fused_local_stage,
-      nullptr, c.gate_capacity, false);
+      thrust::raw_pointer_cast(partners.data()), fused_local_stage);
   check(cudaGetLastError());
   std::vector<int> chosen(c.num_gates);
   check(cudaMemcpy(chosen.data(), thrust::raw_pointer_cast(selected.data()),
@@ -133,12 +132,11 @@ static void single_round(int threads) {
             "one fused launch did not select pattern " + std::to_string(pattern));
   apply<<<(c.num_gates + threads - 1) / threads, threads>>>(
       c.num_gates, *d.view, thrust::raw_pointer_cast(selected.data()),
-      thrust::raw_pointer_cast(partners.data()), thrust::raw_pointer_cast(changed.data()), false);
+      thrust::raw_pointer_cast(partners.data()),
+      thrust::raw_pointer_cast(changed.data()));
   check(cudaGetLastError());
-  relink<<<(c.num_qubits + threads - 1) / threads, threads>>>(
-      c.num_gates, c.num_qubits, *d.view);
-  check(cudaGetLastError());
-  check(cudaDeviceSynchronize());
+  relink_per_gate_on_gpu(c.num_gates, c.num_qubits, c.gate_capacity,
+                         d.storage, d.view, threads);
   check(cudaMemcpy(c.storage.get(), d.storage, c.bytes(), cudaMemcpyDeviceToHost));
   int live = 0;
   for (int g = 0; g < c.num_gates; ++g) live += c.gates.gate_type[g] != TOMBSTONE;
@@ -235,17 +233,15 @@ int main() {
       auto c = parse(10, mixed);
       compare("all rewrite classes", c, 256, 8);
     });
-    run("fused inline links with final host compaction", [&] {
+    run("fused per-gate repair with final host compaction", [&] {
       auto input = parse(10, mixed), result = clone(input);
-      CudaOptimizer optimizer(LinkMode::InlineStages123);
+      CudaOptimizer optimizer;
       auto report = optimizer.light_pass(result, false, LocalRewriteMode::Fused);
       equivalent(input, result);
       links(result);
-      require(report.compaction_calls == 1, "inline fused must compact once");
+      require(report.compaction_calls == 1, "fused must compact once");
       require(report.stages.size() == static_cast<std::size_t>(5 * report.rounds),
-              "inline fused must run three local passes per round");
-      require(report.first_round_candidates > 0,
-              "inline fused must count candidates by original routine class");
+              "fused must run three local passes per round");
     });
     for (int threads : {1, 32, 256})
       for (const auto &f : fixtures)

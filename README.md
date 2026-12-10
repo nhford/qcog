@@ -9,43 +9,32 @@ different supported compiler.
 
 The optimizer exposes a single `CudaOptimizer::light_pass(circuit)` call. It
 runs the Light routine sequence `1, 3, 2, 3, 1, 2, 4, 3, 2` to a fixed point.
-GPU-parallel rewrite stages operate on the device copy; Pauli propagation,
-Rz parity labeling, and final compaction run on the host. Routine 4 groups Rz
-gates by randomized affine-parity labels on the host, then merges repeated
-groups on the GPU. The optimizer prints per-round, per-stage gate counts,
+GPU-parallel rewrite stages and routine 4 operate on the device copy;
+Pauli propagation and final compaction run on the host. Routine 4 assigns one
+GPU worker to each Rz gate, walks its causal predecessors to compute a
+128-bit affine-parity fingerprint, then sorts labels with Thrust and merges
+repeated groups on the GPU. Routine 4 no longer copies the circuit to the host.
+The optimizer prints per-round, per-stage gate counts,
 whether the stage changed the circuit, and elapsed time to stderr; pass `false`
 as the second argument to suppress printing while still receiving a
 `LightPassReport`. The project-specific Pauli-propagation pass (currently
-printed as “NOT propagation” in stage output) runs before each sequence and is
-reported separately.
+printed as “NOT propagation” in stage output) runs once, immediately after
+routine 4 in the first round, and is reported separately. Routine 4 includes
+NOT-induced affine offsets in its parity labels, so it remains safe before
+that propagation pass.
 
-Pauli propagation, Rz parity labeling, and the single final stable compaction
-run on the CPU. Per-gate repair is now the default: after stages 1–4 and Pauli
-propagation, one thread per live gate repairs links that pass through
-tombstones. It skips the pre-Pauli relink because the preceding rewrite stages
-leave valid links. Compaction runs once, after the optimizer converges.
+Pauli propagation and the single final stable compaction run on the CPU.
+Per-gate repair is the only link-repair implementation: after each rewrite
+stage and the Pauli propagation pass, one thread per live gate repairs links
+that pass through tombstones. The optimizer skips a pre-propagation relink
+because the preceding rewrite stages leave valid links. Compaction runs once,
+after the optimizer converges.
 
-Run `make relink-ablation` on a CUDA machine to compare per-gate repair with the
-two retained reference modes: inline unlinking during stages 1–3 and full
-per-qubit relinking (`make link-benchmark` is an alias). Those reference paths
-remain only to make the ablation reproducible; ordinary optimizer runs default
-to per-gate repair. The benchmark runs the same 50-circuit suite four times per
-mode by default, rotating mode order. It writes per-run and per-circuit CSVs
-plus a PNG with total wall time, extra convergence rounds,
-realized gate reduction at convergence, and inline-mode first-round rejected
-match counts by stage to `results/link-benchmark/`. The gate-reduction panel
-reports input gates minus final output gates for each mode. Override the
-defaults with
-`CIRCUIT_LIMIT=...` and `LINK_TRIALS=...`. PNG conversion requires
-`rsvg-convert` or ImageMagick.
-
-To make a timeline for one circuit, run `make timeline CIRCUIT=...`. The
-default is per-gate repair; add `TIMELINE_FLAGS="-l 1"` for a logarithmic
-y-axis. Use `TIMELINE_FLAGS="-i -l 1"` for inline unlinking or
-`TIMELINE_FLAGS="-r -l 1"` for full per-qubit relinking. The per-gate timeline
-is written to `results/thread_timeline_per_gate_log.svg`. The flags are passed
-through `TIMELINE_FLAGS` because Make reserves `-r` and `-l` for its own
-options.
+To make a timeline for one circuit, run `make timeline CIRCUIT=...`. Routine 4
+always uses one GPU worker per Rz gate. Add `TIMELINE_FLAGS="-l 1"` for a logarithmic
+y-axis. Routine 4 is split into candidate selection, per-Rz causal walks,
+sort/group, GPU merge, and relink bars; unaccounted stage time appears as Rz
+overhead.
 
 Internally, the lifecycle is:
 
@@ -55,8 +44,7 @@ Internally, the lifecycle is:
    constructs a `CircuitView` using device addresses.
 3. Each numbered stage matches and applies only its corresponding rules, then
    the default per-gate repair relinks live gates around tombstones. Routine 4
-   labels repeated phase parities on the host and merges their rotations on
-   the GPU.
+   labels repeated phase parities and merges their rotations on the GPU.
 4. The optimizer repeats the sequence while any numbered stage or Pauli
    propagation changes the circuit, then compacts once and retrieves the arrays
    for `write_circuit`.
@@ -242,6 +230,17 @@ directory. The existing timeout and exit-status rules apply: any mismatch,
 timeout, inconclusive result, or error makes the script exit nonzero. Existing
 result directories are overwritten when reused; choose `--output-dir` to
 preserve a run. Large circuits can require substantial QCEC time and memory.
+
+Run `make popqc-benchmark` to process every QASM circuit in
+`benchmarks/popqc/` without the 50-circuit cohort limit. The results go to
+`results/popqc/optimizer_results.csv`.
+Pass `FUSED=1` to any benchmark or optimize target to run qcog's fused local
+rewrite mode. For example, keep the light-seq results and save fused results
+separately with `make popqc-benchmark FUSED=1
+POPQC_BENCHMARK_OUTPUT=results/popqc/optimizer_results_fused.csv`.
+
+Run `make popqc-optimize` to benchmark the same circuits and write each
+optimized QASM under `results/popqc/optimized/`.
 
 ## Repository layout
 

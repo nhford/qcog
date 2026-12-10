@@ -1,0 +1,52 @@
+phase,short_phase,kind,start_seconds,duration_seconds,threads,gates_before,gates_after,link_mode,rz_label_mode
+Round 1: Pauli propagation,P: Pauli,host / serial,0.000000000,0.001499000,1,72646,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001499000,0.000021000,72653,72646,72653,per-gate-1234,gpu-qubit
+Round 1: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.001520000,0.000062000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001582000,0.000011000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.001593000,0.000100000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001693000,0.000014000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.001707000,0.000134000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001841000,0.000018000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.001859000,0.000120000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.001979000,0.000015000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.001994000,0.000026000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.002020000,0.000011000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.002031000,0.000160000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.002191000,0.000016000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: RZ candidate selection,RZ candidate selection,gate-parallel,0.002207000,0.000083000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: RZ label buffer allocation,RZ label buffer allocation,host / serial,0.002290000,0.000018000,1,72653,72653,per-gate-1234,gpu-qubit
+Round 1: RZ GPU qubit-layer walk,RZ GPU qubit-layer walk,qubit-parallel,0.002308000,0.027110000,13,72653,72653,per-gate-1234,gpu-qubit
+Round 1: RZ gather labels,RZ gather labels,gate-parallel,0.029418000,0.000014000,30463,72653,72653,per-gate-1234,gpu-qubit
+Round 1: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,0.029432000,0.000365000,30463,72653,72653,per-gate-1234,gpu-qubit
+Round 1: RZ GPU merge,RZ GPU merge,gate-parallel,0.029797000,0.000102000,10422,72653,72653,per-gate-1234,gpu-qubit
+Round 1: RZ stage overhead / allocations,RZ overhead,host / serial,0.029899000,0.000076000,1,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.029975000,0.000017000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.029992000,0.000157000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.030149000,0.000017000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.030166000,0.000184000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 1: Relink (per-gate),Relink (G),gate-parallel,0.030350000,0.000012000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Pauli propagation,P: Pauli,host / serial,0.030362000,0.001932000,1,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.032294000,0.000011000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.032305000,0.000026000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.032331000,0.000010000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.032341000,0.000142000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.032483000,0.000014000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.032497000,0.000177000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.032674000,0.000014000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.032688000,0.000145000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.032833000,0.000014000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Hadamard identity rewrites,H: Hadamard,gate-parallel,0.032847000,0.000026000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.032873000,0.000010000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.032883000,0.000177000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.033060000,0.000014000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: RZ candidate selection,RZ candidate selection,gate-parallel,0.033074000,0.000045000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: RZ label buffer allocation,RZ label buffer allocation,host / serial,0.033119000,0.000129000,1,72653,72653,per-gate-1234,gpu-qubit
+Round 2: RZ GPU qubit-layer walk,RZ GPU qubit-layer walk,qubit-parallel,0.033248000,0.022264000,13,72653,72653,per-gate-1234,gpu-qubit
+Round 2: RZ gather labels,RZ gather labels,gate-parallel,0.055512000,0.000008000,20041,72653,72653,per-gate-1234,gpu-qubit
+Round 2: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,0.055520000,0.000187000,20041,72653,72653,per-gate-1234,gpu-qubit
+Round 2: RZ stage overhead / allocations,RZ overhead,host / serial,0.055707000,0.000012000,1,72653,72653,per-gate-1234,gpu-qubit
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,0.055719000,0.000149000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.055868000,0.000014000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,0.055882000,0.000180000,72653,72653,72653,per-gate-1234,gpu-qubit
+Round 2: Relink (per-gate),Relink (G),gate-parallel,0.056062000,0.000013000,72653,72653,72653,per-gate-1234,gpu-qubit
+Final compaction,Final compact,host / serial,0.056075000,0.003041000,1,,,per-gate-1234,gpu-qubit
