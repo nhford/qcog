@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="700" viewBox="0 0 1280 700">
+<rect width="100%" height="100%" fill="white"/>
+<style>text{font-family:Arial,sans-serif;fill:#18212b}.small{font-size:12px}.axis{stroke:#28323c;stroke-width:1.5}.grid{stroke:#dbe1e7;stroke-width:1}</style>
+<line class="grid" x1="100" y1="580.0" x2="1250" y2="580.0"/>
+<text class="small" x="90" y="584.0" text-anchor="end">0</text>
+<line class="grid" x1="100" y1="471.0" x2="1250" y2="471.0"/>
+<text class="small" x="90" y="475.0" text-anchor="end">14,531</text>
+<line class="grid" x1="100" y1="362.0" x2="1250" y2="362.0"/>
+<text class="small" x="90" y="366.0" text-anchor="end">29,061</text>
+<line class="grid" x1="100" y1="253.0" x2="1250" y2="253.0"/>
+<text class="small" x="90" y="257.0" text-anchor="end">43,592</text>
+<line class="grid" x1="100" y1="144.0" x2="1250" y2="144.0"/>
+<text class="small" x="90" y="148.0" text-anchor="end">58,122</text>
+<line class="grid" x1="100" y1="35.0" x2="1250" y2="35.0"/>
+<text class="small" x="90" y="39.0" text-anchor="end">72,653</text>
+<line class="grid" x1="100.0" y1="35" x2="100.0" y2="580"/>
+<text class="small" x="100.0" y="602" text-anchor="middle">0</text>
+<line class="grid" x1="330.0" y1="35" x2="330.0" y2="580"/>
+<text class="small" x="330.0" y="602" text-anchor="middle">0.00274</text>
+<line class="grid" x1="560.0" y1="35" x2="560.0" y2="580"/>
+<text class="small" x="560.0" y="602" text-anchor="middle">0.00547</text>
+<line class="grid" x1="790.0" y1="35" x2="790.0" y2="580"/>
+<text class="small" x="790.0" y="602" text-anchor="middle">0.00821</text>
+<line class="grid" x1="1020.0" y1="35" x2="1020.0" y2="580"/>
+<text class="small" x="1020.0" y="602" text-anchor="middle">0.0109</text>
+<line class="grid" x1="1250.0" y1="35" x2="1250.0" y2="580"/>
+<text class="small" x="1250.0" y="602" text-anchor="middle">0.0137</text>
+<line class="axis" x1="100" y1="35" x2="100" y2="580"/>
+<line class="axis" x1="100" y1="580" x2="1250" y2="580"/>
+<text x="675.0" y="634" text-anchor="middle" font-size="15">Elapsed time (seconds)</text>
+<text x="24" y="307.5" text-anchor="middle" font-size="15" transform="rotate(-90 24 307.5)">Modeled work items (gates / serial)</text>
+<rect x="100.00" y="35.05" width="13.19" height="544.95" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: Phases 1-3 (Fused): 72,646 work items, 0.000157 s</title></rect>
+<rect x="113.19" y="35.05" width="1.76" height="544.95" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 1: Relink (per-gate): 72,646 work items, 2.1e-05 s</title></rect>
+<rect x="114.96" y="35.05" width="14.03" height="544.95" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: Phases 1-3 (Fused): 72,646 work items, 0.000167 s</title></rect>
+<rect x="128.99" y="35.05" width="1.34" height="544.95" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 1: Relink (per-gate): 72,646 work items, 1.6e-05 s</title></rect>
+<rect x="130.33" y="35.05" width="15.04" height="544.95" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 1: Phases 1-3 (Fused): 72,646 work items, 0.000179 s</title></rect>
+<rect x="145.37" y="35.05" width="1.20" height="544.95" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 1: Relink (per-gate): 72,646 work items, 1.4e-05 s</title></rect>
+<rect x="146.55" y="35.05" width="6.89" height="544.95" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 1: RZ candidate selection: 72,646 work items, 8.2e-05 s</title></rect>
+<rect x="153.44" y="579.99" width="1.76" height="0.01" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 1: RZ label buffer allocation: 1 work items, 2.1e-05 s</title></rect>
+<rect x="155.20" y="358.45" width="310.04" height="221.55" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 1: RZ GPU causal walks: 29,534 work items, 0.00369 s</title></rect>
+<rect x="465.24" y="358.45" width="34.62" height="221.55" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 1: RZ stable sort + group boundaries: 29,534 work items, 0.000412 s</title></rect>
+<rect x="499.86" y="509.27" width="7.81" height="70.73" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 1: RZ GPU merge: 9,429 work items, 9.3e-05 s</title></rect>
+<rect x="507.67" y="579.99" width="5.21" height="0.01" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 1: RZ stage overhead / allocations: 1 work items, 6.2e-05 s</title></rect>
+<rect x="512.88" y="35.05" width="1.34" height="544.95" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 1: Relink (per-gate): 72,646 work items, 1.6e-05 s</title></rect>
+<rect x="514.23" y="579.99" width="114.10" height="0.01" fill="#cf4b5b" stroke="white" stroke-width="1"><title>Round 1: Pauli propagation: 1 work items, 0.001358 s</title></rect>
+<rect x="628.33" y="35.00" width="1.20" height="545.00" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 1: Relink (per-gate): 72,653 work items, 1.1e-05 s</title></rect>
+<rect x="629.25" y="35.00" width="15.29" height="545.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: Phases 1-3 (Fused): 72,653 work items, 0.000182 s</title></rect>
+<rect x="644.54" y="35.00" width="1.85" height="545.00" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 2: Relink (per-gate): 72,653 work items, 2.2e-05 s</title></rect>
+<rect x="646.39" y="35.00" width="15.21" height="545.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: Phases 1-3 (Fused): 72,653 work items, 0.000181 s</title></rect>
+<rect x="661.60" y="35.00" width="1.20" height="545.00" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 2: Relink (per-gate): 72,653 work items, 1.4e-05 s</title></rect>
+<rect x="662.77" y="35.00" width="15.46" height="545.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 2: Phases 1-3 (Fused): 72,653 work items, 0.000184 s</title></rect>
+<rect x="678.23" y="35.00" width="1.20" height="545.00" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 2: Relink (per-gate): 72,653 work items, 1.3e-05 s</title></rect>
+<rect x="679.33" y="35.00" width="3.53" height="545.00" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 2: RZ candidate selection: 72,653 work items, 4.2e-05 s</title></rect>
+<rect x="682.86" y="579.99" width="1.20" height="0.01" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 2: RZ label buffer allocation: 1 work items, 1.2e-05 s</title></rect>
+<rect x="683.86" y="429.13" width="140.65" height="150.87" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 2: RZ GPU causal walks: 20,112 work items, 0.001674 s</title></rect>
+<rect x="824.52" y="429.13" width="14.62" height="150.87" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 2: RZ stable sort + group boundaries: 20,112 work items, 0.000174 s</title></rect>
+<rect x="839.14" y="579.47" width="1.20" height="0.53" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 2: RZ GPU merge: 71 work items, 1e-05 s</title></rect>
+<rect x="839.98" y="579.99" width="5.04" height="0.01" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 2: RZ stage overhead / allocations: 1 work items, 6e-05 s</title></rect>
+<rect x="845.02" y="35.00" width="1.20" height="545.00" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 2: Relink (per-gate): 72,653 work items, 1.2e-05 s</title></rect>
+<rect x="846.03" y="35.00" width="15.12" height="545.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 3: Phases 1-3 (Fused): 72,653 work items, 0.00018 s</title></rect>
+<rect x="861.15" y="35.00" width="1.20" height="545.00" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 3: Relink (per-gate): 72,653 work items, 1.4e-05 s</title></rect>
+<rect x="862.33" y="35.00" width="15.21" height="545.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 3: Phases 1-3 (Fused): 72,653 work items, 0.000181 s</title></rect>
+<rect x="877.53" y="35.00" width="1.20" height="545.00" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 3: Relink (per-gate): 72,653 work items, 1.3e-05 s</title></rect>
+<rect x="878.63" y="35.00" width="15.29" height="545.00" fill="#3568a8" stroke="white" stroke-width="1"><title>Round 3: Phases 1-3 (Fused): 72,653 work items, 0.000182 s</title></rect>
+<rect x="893.92" y="35.00" width="1.20" height="545.00" fill="#e07a2d" stroke="white" stroke-width="1"><title>Round 3: Relink (per-gate): 72,653 work items, 1.4e-05 s</title></rect>
+<rect x="895.09" y="35.00" width="3.44" height="545.00" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 3: RZ candidate selection: 72,653 work items, 4.1e-05 s</title></rect>
+<rect x="898.54" y="579.99" width="1.20" height="0.01" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 3: RZ label buffer allocation: 1 work items, 1.2e-05 s</title></rect>
+<rect x="899.55" y="429.66" width="137.37" height="150.34" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 3: RZ GPU causal walks: 20,041 work items, 0.001635 s</title></rect>
+<rect x="1036.92" y="429.66" width="16.80" height="150.34" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 3: RZ stable sort + group boundaries: 20,041 work items, 0.0002 s</title></rect>
+<rect x="1053.73" y="579.99" width="4.29" height="0.01" fill="#7c68a6" stroke="white" stroke-width="1"><title>Round 3: RZ stage overhead / allocations: 1 work items, 5.1e-05 s</title></rect>
+<rect x="1058.01" y="579.99" width="191.99" height="0.01" fill="#68737d" stroke="white" stroke-width="1"><title>Final compaction: 1 work items, 0.002285 s</title></rect>
+<defs><marker id="relink-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#e07a2d"/></marker></defs>
+<line x1="715.5" y1="63.0" x2="645.5" y2="42.0" stroke="#e07a2d" stroke-width="1.5" marker-end="url(#relink-arrow)"/>
+<rect x="715.5" y="45.0" width="68" height="18" fill="white"/>
+<text class="small" x="721.5" y="59.0" fill="#e07a2d" font-weight="bold">Relinking</text>
+<rect x="322.5" y="662.0" width="14" height="14" fill="#3568a8"/>
+<text class="small" x="342.5" y="674.0">Phases 1-3 (Fused)</text>
+<rect x="494.5" y="662.0" width="14" height="14" fill="#e07a2d"/>
+<text class="small" x="514.5" y="674.0">Relinking</text>
+<rect x="603.5" y="662.0" width="14" height="14" fill="#7c68a6"/>
+<text class="small" x="623.5" y="674.0">Phase 4</text>
+<rect x="698.5" y="662.0" width="14" height="14" fill="#cf4b5b"/>
+<text class="small" x="718.5" y="674.0">Pauli Propagation</text>
+<rect x="863.5" y="662.0" width="14" height="14" fill="#68737d"/>
+<text class="small" x="883.5" y="674.0">Compaction</text>
+</svg>
