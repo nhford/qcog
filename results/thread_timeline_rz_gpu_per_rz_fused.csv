@@ -1,41 +1,28 @@
 phase,short_phase,kind,category,start_seconds,duration_seconds,threads,gates_before,gates_after
-Round 1: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000000000,0.000157000,72646,72646,72646
-Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000157000,0.000021000,72646,72646,72646
-Round 1: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000178000,0.000167000,72646,72646,72646
-Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000345000,0.000016000,72646,72646,72646
-Round 1: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000361000,0.000179000,72646,72646,72646
-Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000540000,0.000014000,72646,72646,72646
-Round 1: RZ candidate selection,RZ candidate selection,gate-parallel,phase4,0.000554000,0.000082000,72646,72646,72646
-Round 1: RZ label buffer allocation,RZ label buffer allocation,host / serial,phase4,0.000636000,0.000021000,1,72646,72646
-Round 1: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,phase4,0.000657000,0.003690000,29534,72646,72646
-Round 1: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,phase4,0.004347000,0.000412000,29534,72646,72646
-Round 1: RZ GPU merge,RZ GPU merge,gate-parallel,phase4,0.004759000,0.000093000,9429,72646,72646
-Round 1: RZ stage overhead / allocations,RZ overhead,host / serial,phase4,0.004852000,0.000062000,1,72646,72646
-Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.004914000,0.000016000,72646,72646,72646
-Round 1: Pauli propagation,P: Pauli,host / serial,pauli_propagation,0.004930000,0.001358000,1,72646,72653
-Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.006288000,0.000011000,72653,72646,72653
-Round 2: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.006299000,0.000182000,72653,72653,72653
-Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.006481000,0.000022000,72653,72653,72653
-Round 2: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.006503000,0.000181000,72653,72653,72653
-Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.006684000,0.000014000,72653,72653,72653
-Round 2: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.006698000,0.000184000,72653,72653,72653
-Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.006882000,0.000013000,72653,72653,72653
-Round 2: RZ candidate selection,RZ candidate selection,gate-parallel,phase4,0.006895000,0.000042000,72653,72653,72653
-Round 2: RZ label buffer allocation,RZ label buffer allocation,host / serial,phase4,0.006937000,0.000012000,1,72653,72653
-Round 2: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,phase4,0.006949000,0.001674000,20112,72653,72653
-Round 2: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,phase4,0.008623000,0.000174000,20112,72653,72653
-Round 2: RZ GPU merge,RZ GPU merge,gate-parallel,phase4,0.008797000,0.000010000,71,72653,72653
-Round 2: RZ stage overhead / allocations,RZ overhead,host / serial,phase4,0.008807000,0.000060000,1,72653,72653
-Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.008867000,0.000012000,72653,72653,72653
-Round 3: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.008879000,0.000180000,72653,72653,72653
-Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.009059000,0.000014000,72653,72653,72653
-Round 3: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.009073000,0.000181000,72653,72653,72653
-Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.009254000,0.000013000,72653,72653,72653
-Round 3: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.009267000,0.000182000,72653,72653,72653
-Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.009449000,0.000014000,72653,72653,72653
-Round 3: RZ candidate selection,RZ candidate selection,gate-parallel,phase4,0.009463000,0.000041000,72653,72653,72653
-Round 3: RZ label buffer allocation,RZ label buffer allocation,host / serial,phase4,0.009504000,0.000012000,1,72653,72653
-Round 3: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,phase4,0.009516000,0.001635000,20041,72653,72653
-Round 3: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,phase4,0.011151000,0.000200000,20041,72653,72653
-Round 3: RZ stage overhead / allocations,RZ overhead,host / serial,phase4,0.011351000,0.000051000,1,72653,72653
-Final compaction,Final compact,host / serial,compaction,0.011402000,0.002285000,1,,
+Round 1: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000000000,0.000053000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000053000,0.000012000,267,267,267
+Round 1: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000065000,0.000030000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000095000,0.000008000,267,267,267
+Round 1: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000103000,0.000029000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000132000,0.000009000,267,267,267
+Round 1: RZ candidate selection,RZ candidate selection,gate-parallel,phase4,0.000141000,0.000073000,267,267,267
+Round 1: RZ label buffer allocation,RZ label buffer allocation,host / serial,phase4,0.000214000,0.000017000,1,267,267
+Round 1: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,phase4,0.000231000,0.000038000,70,267,267
+Round 1: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,phase4,0.000269000,0.000213000,70,267,267
+Round 1: RZ GPU merge,RZ GPU merge,gate-parallel,phase4,0.000482000,0.000015000,30,267,267
+Round 1: RZ stage overhead / allocations,RZ overhead,host / serial,phase4,0.000497000,0.000019000,1,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000516000,0.000009000,267,267,267
+Round 1: Pauli propagation,P: Pauli,host / serial,pauli_propagation,0.000525000,0.000037000,1,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000562000,0.000008000,267,267,267
+Round 2: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000570000,0.000025000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000595000,0.000008000,267,267,267
+Round 2: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000603000,0.000025000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000628000,0.000008000,267,267,267
+Round 2: Phases 1-3 (Fused),Phases 1-3 (Fused),gate-parallel,phases_1_3,0.000636000,0.000025000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000661000,0.000008000,267,267,267
+Round 2: RZ candidate selection,RZ candidate selection,gate-parallel,phase4,0.000669000,0.000036000,267,267,267
+Round 2: RZ label buffer allocation,RZ label buffer allocation,host / serial,phase4,0.000705000,0.000010000,1,267,267
+Round 2: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,phase4,0.000715000,0.000025000,39,267,267
+Round 2: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,phase4,0.000740000,0.000113000,39,267,267
+Round 2: RZ stage overhead / allocations,RZ overhead,host / serial,phase4,0.000853000,0.000005000,1,267,267
+Final compaction,Final compact,host / serial,compaction,0.000858000,0.000019000,1,,
