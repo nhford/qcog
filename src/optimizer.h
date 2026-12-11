@@ -14,17 +14,28 @@ enum Pattern {
   RZ_MERGE
 };
 
+// allows to program to either sequentially go through routine (light sequence)
+// or match multiple routines at once
 enum class LocalRewriteMode { Separate, Fused };
 
 struct LightPassStageStats {
-  int round = 0;
-  int stage =
-      0; // Nam routine number; 0 labels project-specific NOT propagation.
+  int round = 0; // number of routines completed
+  int stage = 0; // Nam routine number; 0 means NOT propagation.
+  // number of gates before and after the current stage
   int gates_before = 0;
   int gates_after = 0;
+  // checks if current routine changed the circuit
   bool changed = false;
   float elapsed_ms = 0.0f;
+  // tracks GPU time spent changing the next and previous pointers of gates
   float relink_after_ms = 0.0f;
+  // Subphase tracked by routine 4
+  // Has the following types and kinds
+  // RZ candidate selection:            gate-parallel
+  // RZ label buffer allocation:        host/serial
+  // RZ GPU causal walks:               gate-parallel
+  // RZ stable sort + group boundaries: gate-parallel
+  // RZ GPU merge:                      gate-parallel
   struct Subphase {
     std::string name;
     std::string kind;
@@ -56,24 +67,25 @@ public:
   LightPassReport light_pass(Circuit &circuit, bool print_stats = true,
                             LocalRewriteMode mode = LocalRewriteMode::Separate);
 private:
-  void setup(const Circuit &host);
-  float ensure_capacity(Circuit &host, int min_capacity);
   void copy_from_host(const Circuit &host);
-  void optimize();
   void copy_to_host(Circuit &host) const;
-
+  float ensure_capacity(Circuit &host, int min_capacity);
+  void optimize();
   void run_sequence_stage(int round, int stage, LightPassReport &report);
   void run_not_propagation(int round, Circuit &host, LightPassReport &report);
+  void setup(const Circuit &host);
 
   unsigned char *device_storage_ = nullptr;
-  // The view itself lives on the GPU so kernels can receive it by reference.
+  // device_gates_ lives on the GPU so kernels can receive it by reference.
   CircuitView *device_gates_ = nullptr;
   int num_gates_ = 0;
   int gate_capacity_ = 0;
   int num_qubits_ = 0;
   int *device_num_gates_ = nullptr;
   int *device_changed_ = nullptr;
+  // checks whether setup is completed
   bool ready_ = false;
+  // number of threads per block
   int _num_threads = 256;
 
   /* which gate thread's pattern writes to this gate */

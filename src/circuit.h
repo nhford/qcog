@@ -14,13 +14,14 @@ struct CircuitView {
   double *angle_pi[2];
   int *qubit_0; // CNOT control; operand 0 in next_idx/prev_idx.
   int *qubit_1; // CNOT target; operand 1 in next_idx/prev_idx.
+  // obtains the next and prev gates along current qubit (qubit_0) for single-qubit gates
+  // or control (qubit_0) and target (qubit_1) qubits for CNOT
   int *next_idx[2];
   int *prev_idx[2];
   // First gate on each wire, or -1 for an empty wire.
   int *qstart_indices;
   // Last gate on each wire, or -1 for an empty wire.
   int *qtail_indices;
-
   // Pending Pauli (I, X, Z, or XZ up to global phase) for each qubit.
   CARRY *xz_carry;
 };
@@ -29,6 +30,7 @@ struct Circuit {
   int num_qubits = 0;
   int num_gates = 0; // logical gate count; may be smaller than gate_capacity
   int gate_capacity = 0;
+  // storage contains all the circuit's arrays
   std::unique_ptr<unsigned char[]> storage;
   CircuitView gates;
 
