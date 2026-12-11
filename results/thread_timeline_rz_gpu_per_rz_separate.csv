@@ -1,0 +1,71 @@
+phase,short_phase,kind,category,start_seconds,duration_seconds,threads,gates_before,gates_after
+Round 1: Hadamard identity rewrites,H: Hadamard,gate-parallel,phases_1_3,0.000000000,0.000049000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000049000,0.000012000,267,267,267
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.000061000,0.000025000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000086000,0.000009000,267,267,267
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.000095000,0.000031000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000126000,0.000010000,267,267,267
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.000136000,0.000024000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000160000,0.000009000,267,267,267
+Round 1: Hadamard identity rewrites,H: Hadamard,gate-parallel,phases_1_3,0.000169000,0.000021000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000190000,0.000010000,267,267,267
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.000200000,0.000031000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000231000,0.000009000,267,267,267
+Round 1: RZ candidate selection,RZ candidate selection,gate-parallel,phase4,0.000240000,0.000075000,267,267,267
+Round 1: RZ label buffer allocation,RZ label buffer allocation,host / serial,phase4,0.000315000,0.000017000,1,267,267
+Round 1: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,phase4,0.000332000,0.000036000,69,267,267
+Round 1: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,phase4,0.000368000,0.000177000,69,267,267
+Round 1: RZ GPU merge,RZ GPU merge,gate-parallel,phase4,0.000545000,0.000015000,10,267,267
+Round 1: RZ stage overhead / allocations,RZ overhead,host / serial,phase4,0.000560000,0.000019000,1,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000579000,0.000008000,267,267,267
+Round 1: Pauli propagation,P: Pauli,host / serial,pauli_propagation,0.000587000,0.000037000,1,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000624000,0.000009000,267,267,267
+Round 1: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.000633000,0.000025000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000658000,0.000009000,267,267,267
+Round 1: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.000667000,0.000029000,267,267,267
+Round 1: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000696000,0.000009000,267,267,267
+Round 2: Hadamard identity rewrites,H: Hadamard,gate-parallel,phases_1_3,0.000705000,0.000025000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000730000,0.000008000,267,267,267
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.000738000,0.000025000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000763000,0.000008000,267,267,267
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.000771000,0.000031000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000802000,0.000010000,267,267,267
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.000812000,0.000024000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000836000,0.000009000,267,267,267
+Round 2: Hadamard identity rewrites,H: Hadamard,gate-parallel,phases_1_3,0.000845000,0.000022000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000867000,0.000008000,267,267,267
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.000875000,0.000028000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.000903000,0.000009000,267,267,267
+Round 2: RZ candidate selection,RZ candidate selection,gate-parallel,phase4,0.000912000,0.000037000,267,267,267
+Round 2: RZ label buffer allocation,RZ label buffer allocation,host / serial,phase4,0.000949000,0.000010000,1,267,267
+Round 2: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,phase4,0.000959000,0.000028000,40,267,267
+Round 2: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,phase4,0.000987000,0.000092000,40,267,267
+Round 2: RZ GPU merge,RZ GPU merge,gate-parallel,phase4,0.001079000,0.000008000,1,267,267
+Round 2: RZ stage overhead / allocations,RZ overhead,host / serial,phase4,0.001087000,0.000015000,1,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001102000,0.000010000,267,267,267
+Round 2: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.001112000,0.000026000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001138000,0.000008000,267,267,267
+Round 2: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.001146000,0.000027000,267,267,267
+Round 2: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001173000,0.000008000,267,267,267
+Round 3: Hadamard identity rewrites,H: Hadamard,gate-parallel,phases_1_3,0.001181000,0.000022000,267,267,267
+Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001203000,0.000009000,267,267,267
+Round 3: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.001212000,0.000023000,267,267,267
+Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001235000,0.000009000,267,267,267
+Round 3: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.001244000,0.000028000,267,267,267
+Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001272000,0.000008000,267,267,267
+Round 3: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.001280000,0.000023000,267,267,267
+Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001303000,0.000009000,267,267,267
+Round 3: Hadamard identity rewrites,H: Hadamard,gate-parallel,phases_1_3,0.001312000,0.000022000,267,267,267
+Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001334000,0.000009000,267,267,267
+Round 3: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.001343000,0.000027000,267,267,267
+Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001370000,0.000008000,267,267,267
+Round 3: RZ candidate selection,RZ candidate selection,gate-parallel,phase4,0.001378000,0.000036000,267,267,267
+Round 3: RZ label buffer allocation,RZ label buffer allocation,host / serial,phase4,0.001414000,0.000010000,1,267,267
+Round 3: RZ GPU causal walks,RZ GPU causal walks,gate-parallel,phase4,0.001424000,0.000027000,39,267,267
+Round 3: RZ stable sort + group boundaries,RZ stable sort + group boundaries,gate-parallel,phase4,0.001451000,0.000119000,39,267,267
+Round 3: RZ stage overhead / allocations,RZ overhead,host / serial,phase4,0.001570000,0.000007000,1,267,267
+Round 3: CNOT commutation search and cancellation,C: CNOT commute,gate-parallel,phases_1_3,0.001577000,0.000025000,267,267,267
+Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001602000,0.000009000,267,267,267
+Round 3: H/X cancellation and Rz commuting merge,S: H/X + Rz,gate-parallel,phases_1_3,0.001611000,0.000026000,267,267,267
+Round 3: Relink (per-gate),Relink (G),gate-parallel,relinking,0.001637000,0.000009000,267,267,267
+Final compaction,Final compact,host / serial,compaction,0.001646000,0.000017000,1,,
