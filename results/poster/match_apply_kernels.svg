@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="760" viewBox="0 0 1100 760">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="52" y="66" font-family="Arial, sans-serif" font-size="24px" font-weight="700" text-anchor="start" fill="#356fb5">MATCH KERNEL</text>
+<text x="121" y="202" font-family="Arial, sans-serif" font-size="20px" font-weight="600" text-anchor="end" fill="#465465">q0</text>
+<line x1="145" y1="195" x2="1040" y2="195" stroke="#1f2933" stroke-width="2.8" stroke-linecap="round"/>
+<text x="121" y="262" font-family="Arial, sans-serif" font-size="20px" font-weight="600" text-anchor="end" fill="#465465">q1</text>
+<line x1="145" y1="255" x2="1040" y2="255" stroke="#1f2933" stroke-width="2.8" stroke-linecap="round"/>
+<text x="121" y="322" font-family="Arial, sans-serif" font-size="20px" font-weight="600" text-anchor="end" fill="#465465">q2</text>
+<line x1="145" y1="315" x2="1040" y2="315" stroke="#1f2933" stroke-width="2.8" stroke-linecap="round"/>
+<rect x="262.0" y="177.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="280" y="201" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">H</text>
+<line x1="390" y1="195" x2="390" y2="255" stroke="#1f2933" stroke-width="2.7" stroke-linecap="round"/>
+<circle cx="390" cy="195" r="6.5" fill="#1f2933"/>
+<circle cx="390" cy="255" r="13" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<line x1="383.5" y1="255" x2="396.5" y2="255" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<line x1="390" y1="248.5" x2="390" y2="261.5" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<rect x="472.0" y="237.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="490" y="261" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">H</text>
+<line x1="600" y1="255" x2="600" y2="315" stroke="#1f2933" stroke-width="2.7" stroke-linecap="round"/>
+<circle cx="600" cy="255" r="6.5" fill="#1f2933"/>
+<circle cx="600" cy="315" r="13" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<line x1="593.5" y1="315" x2="606.5" y2="315" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<line x1="600" y1="308.5" x2="600" y2="321.5" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<rect x="682.0" y="297.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="700" y="321" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">X</text>
+<rect x="782.0" y="177.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="800" y="201" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">H</text>
+<line x1="900" y1="195" x2="900" y2="255" stroke="#1f2933" stroke-width="2.7" stroke-linecap="round"/>
+<circle cx="900" cy="195" r="6.5" fill="#1f2933"/>
+<circle cx="900" cy="255" r="13" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<line x1="893.5" y1="255" x2="906.5" y2="255" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<line x1="900" y1="248.5" x2="900" y2="261.5" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<rect x="972.0" y="297.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="990" y="321" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">X</text>
+<rect x="225" y="145" width="285" height="190" rx="18" fill="none" stroke="#356fb5" stroke-width="4"/>
+<rect x="465" y="145" width="270" height="190" rx="18" fill="none" stroke="#356fb5" stroke-width="4"/>
+<rect x="765" y="145" width="255" height="190" rx="18" fill="none" stroke="#356fb5" stroke-width="4"/>
+<text x="244" y="172" font-family="Arial, sans-serif" font-size="15px" font-weight="700" text-anchor="start" fill="#356fb5">M1</text>
+<text x="484" y="172" font-family="Arial, sans-serif" font-size="15px" font-weight="700" text-anchor="start" fill="#356fb5">M2</text>
+<text x="784" y="172" font-family="Arial, sans-serif" font-size="15px" font-weight="700" text-anchor="start" fill="#356fb5">M3</text>
+<line x1="52" y1="385" x2="1048" y2="385" stroke="#dfe4e9" stroke-width="1.8" stroke-linecap="round"/>
+<text x="52" y="448" font-family="Arial, sans-serif" font-size="24px" font-weight="700" text-anchor="start" fill="#34865b">APPLY KERNEL</text>
+<text x="121" y="572" font-family="Arial, sans-serif" font-size="20px" font-weight="600" text-anchor="end" fill="#465465">q0</text>
+<line x1="145" y1="565" x2="1040" y2="565" stroke="#1f2933" stroke-width="2.8" stroke-linecap="round"/>
+<text x="121" y="632" font-family="Arial, sans-serif" font-size="20px" font-weight="600" text-anchor="end" fill="#465465">q1</text>
+<line x1="145" y1="625" x2="1040" y2="625" stroke="#1f2933" stroke-width="2.8" stroke-linecap="round"/>
+<text x="121" y="692" font-family="Arial, sans-serif" font-size="20px" font-weight="600" text-anchor="end" fill="#465465">q2</text>
+<line x1="145" y1="685" x2="1040" y2="685" stroke="#1f2933" stroke-width="2.8" stroke-linecap="round"/>
+<rect x="262.0" y="547.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="280" y="571" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">H</text>
+<line x1="390" y1="565" x2="390" y2="625" stroke="#1f2933" stroke-width="2.7" stroke-linecap="round"/>
+<circle cx="390" cy="565" r="6.5" fill="#1f2933"/>
+<circle cx="390" cy="625" r="13" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<line x1="383.5" y1="625" x2="396.5" y2="625" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<line x1="390" y1="618.5" x2="390" y2="631.5" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<rect x="472.0" y="607.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="490" y="631" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">H</text>
+<line x1="600" y1="625" x2="600" y2="685" stroke="#1f2933" stroke-width="2.7" stroke-linecap="round"/>
+<circle cx="600" cy="625" r="6.5" fill="#1f2933"/>
+<circle cx="600" cy="685" r="13" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<line x1="593.5" y1="685" x2="606.5" y2="685" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<line x1="600" y1="678.5" x2="600" y2="691.5" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<rect x="682.0" y="667.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="700" y="691" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">X</text>
+<rect x="782.0" y="547.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="800" y="571" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">H</text>
+<line x1="900" y1="565" x2="900" y2="625" stroke="#1f2933" stroke-width="2.7" stroke-linecap="round"/>
+<circle cx="900" cy="565" r="6.5" fill="#1f2933"/>
+<circle cx="900" cy="625" r="13" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<line x1="893.5" y1="625" x2="906.5" y2="625" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<line x1="900" y1="618.5" x2="900" y2="631.5" stroke="#1f2933" stroke-width="2" stroke-linecap="round"/>
+<rect x="972.0" y="667.0" width="36" height="36" rx="1" fill="#ffffff" stroke="#1f2933" stroke-width="2.7"/>
+<text x="990" y="691" font-family="Arial, sans-serif" font-size="17px" font-weight="700" text-anchor="middle" fill="#1f2933">X</text>
+<rect x="225" y="510" width="285" height="195" rx="18" fill="none" stroke="#34865b" stroke-width="4.5"/>
+<rect x="465" y="510" width="270" height="195" rx="18" fill="none" stroke="#d34b52" stroke-width="4.5"/>
+<rect x="765" y="510" width="255" height="195" rx="18" fill="none" stroke="#34865b" stroke-width="4.5"/>
+<circle cx="250" cy="540" r="13" fill="#ffffff" stroke="#34865b" stroke-width="2.8"/>
+<path d="M 244 540 l 4.5 5 l 9 -11" fill="none" stroke="#34865b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="271" y="546" font-family="Arial, sans-serif" font-size="15px" font-weight="700" text-anchor="start" fill="#34865b">M1 applied</text>
+<text x="484" y="546" font-family="Arial, sans-serif" font-size="15px" font-weight="700" text-anchor="start" fill="#d34b52">M2 skipped: overlaps M1</text>
+<circle cx="790" cy="540" r="13" fill="#ffffff" stroke="#34865b" stroke-width="2.8"/>
+<path d="M 784 540 l 4.5 5 l 9 -11" fill="none" stroke="#34865b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="811" y="546" font-family="Arial, sans-serif" font-size="15px" font-weight="700" text-anchor="start" fill="#34865b">M3 applied</text>
+</svg>

@@ -1,0 +1,17 @@
+\subsection{Correctness and Optimization Quality}
+
+\begin{tabular}{lr}
+\hline
+Verification Result & Count \\
+\hline
+Pass: equivalent & 4 \\
+Pass: equivalent up to global phase & 20 \\
+Timeout & 8 \\
+\hline
+Total & 32 \\
+\hline
+\end{tabular}
+
+To verify the correctness of our optimizer, we used the QCEC benchmark (TODO: cite QCEC paper) to determine the equivalence between two different circuits. It will return "pass" for a pair of circuits that are either completely equivalent, which means they have exactly the same phase, or "equivalent up to a global phase", which means they will collapse to the basis states with same probabilities but both circuits may possess different phases. 
+
+Of the 32 benchmark circuits, 24 were verified as equivalent: 4 exactly and 20 up to a global phase. The remaining 8 exceeded the 600-second verification limit per circuit and are therefore reported as inconclusive, and not verification failures. These timeouts occurred in the larger HHL, binary welded-tree, and square-root benchmarks. Their circuit sizes and the sensitivity of decision-diagram-based equivalence checking to gate ordering likely contributed to the verification cost, rather non-equivalence.

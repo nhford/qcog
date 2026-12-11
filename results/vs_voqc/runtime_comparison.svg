@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="850" viewBox="0 0 1100 850">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="52.00" y="46.00" text-anchor="start" font-family="Arial, sans-serif" font-size="25px" font-weight="bold" fill="#17283b">Matched wall time by circuit: VOQC (CPU) vs QCOG (GPU, fused)</text>
+<text x="52.00" y="73.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="normal" fill="#5b6877">12 shared successful circuits · each point is one circuit · seconds on log scales</text>
+<line x1="168.23" y1="130.0" x2="168.23" y2="710.0" stroke="#e5eaf0"/>
+<line x1="110.0" y1="672.05" x2="1000.0" y2="672.05" stroke="#e5eaf0"/>
+<text x="168.23" y="732.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">0.1</text>
+<text x="98.00" y="676.05" text-anchor="end" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">0.1</text>
+<line x1="379.13" y1="130.0" x2="379.13" y2="710.0" stroke="#e5eaf0"/>
+<line x1="110.0" y1="534.61" x2="1000.0" y2="534.61" stroke="#e5eaf0"/>
+<text x="379.13" y="732.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">1</text>
+<text x="98.00" y="538.61" text-anchor="end" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">1</text>
+<line x1="590.02" y1="130.0" x2="590.02" y2="710.0" stroke="#e5eaf0"/>
+<line x1="110.0" y1="397.18" x2="1000.0" y2="397.18" stroke="#e5eaf0"/>
+<text x="590.02" y="732.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">10</text>
+<text x="98.00" y="401.18" text-anchor="end" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">10</text>
+<line x1="800.92" y1="130.0" x2="800.92" y2="710.0" stroke="#e5eaf0"/>
+<line x1="110.0" y1="259.74" x2="1000.0" y2="259.74" stroke="#e5eaf0"/>
+<text x="800.92" y="732.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">100</text>
+<text x="98.00" y="263.74" text-anchor="end" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#536071">100</text>
+<line x1="110.00" y1="710.00" x2="1000.00" y2="130.00" stroke="#596273" stroke-width="2" stroke-dasharray="7 6"/>
+<circle cx="751.13" cy="660.22" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>grover_n11_from_python.qasm: VOQC (CPU) 58.06s, QCOG (GPU, fused) 0.1219s</title></circle>
+<circle cx="531.80" cy="678.93" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>grover_n9_from_python.qasm: VOQC (CPU) 5.295s, QCOG (GPU, fused) 0.08912s</title></circle>
+<circle cx="261.77" cy="660.74" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>hhl_n7_from_python.qasm: VOQC (CPU) 0.2777s, QCOG (GPU, fused) 0.1209s</title></circle>
+<circle cx="872.54" cy="630.89" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>hhl_n9_from_python.qasm: VOQC (CPU) 218.6s, QCOG (GPU, fused) 0.1993s</title></circle>
+<circle cx="533.08" cy="409.56" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>nwq_binary_welded_tree_n25.qasm: VOQC (CPU) 5.37s, QCOG (GPU, fused) 8.127s</title></circle>
+<circle cx="952.32" cy="619.28" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>nwq_boolean_satisfaction_n28.qasm: VOQC (CPU) 522.3s, QCOG (GPU, fused) 0.2421s</title></circle>
+<circle cx="641.61" cy="655.91" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>nwq_statevector_n5.qasm: VOQC (CPU) 17.56s, QCOG (GPU, fused) 0.131s</title></circle>
+<circle cx="521.32" cy="678.40" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>shor_7_mod_15_n10_from_python.qasm: VOQC (CPU) 4.723s, QCOG (GPU, fused) 0.08991s</title></circle>
+<circle cx="810.54" cy="648.40" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>shor_7_mod_15_n12_from_python.qasm: VOQC (CPU) 111.1s, QCOG (GPU, fused) 0.1486s</title></circle>
+<circle cx="614.72" cy="661.14" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>vqe_n18_from_python.qasm: VOQC (CPU) 13.09s, QCOG (GPU, fused) 0.1201s</title></circle>
+<circle cx="786.22" cy="646.88" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>vqe_n22_from_python.qasm: VOQC (CPU) 85.17s, QCOG (GPU, fused) 0.1525s</title></circle>
+<circle cx="917.13" cy="630.69" r="4.8" fill="#6f7c91" fill-opacity=".78"><title>vqe_n26_from_python.qasm: VOQC (CPU) 355.7s, QCOG (GPU, fused) 0.1999s</title></circle>
+<rect x="110.0" y="130.0" width="890.0" height="580.0" fill="none" stroke="#aeb9c5"/>
+<text x="555.00" y="768.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="normal" fill="#374151">VOQC (CPU) wall time (seconds)</text>
+<text x="30.00" y="420.00" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="normal" fill="#374151" transform="rotate(-90 30 420)">QCOG (GPU, fused) wall time (seconds)</text>
+<text x="735.00" y="155.00" text-anchor="start" font-family="Arial, sans-serif" font-size="13px" font-weight="bold" fill="#17283b">Geometric mean QCOG / VOQC: 0.007×</text>
+<text x="735.00" y="178.00" text-anchor="start" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#5b6877">QCOG faster: 11 · VOQC faster: 1</text>
+<text x="52.00" y="820.00" text-anchor="start" font-family="Arial, sans-serif" font-size="12px" font-weight="normal" fill="#6b7280">Above diagonal: QCOG (GPU, fused) took longer. Below diagonal: QCOG (GPU, fused) took less time.</text>
+</svg>

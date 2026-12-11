@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760">
+<rect width="100%" height="100%" fill="#fff"/>
+<line x1="105" y1="630.0" x2="1080" y2="630.0" stroke="#dce3ea" stroke-width="1.5"/>
+<line x1="105.0" y1="38" x2="105.0" y2="630" stroke="#dce3ea" stroke-width="1.5"/>
+<text x="88.0" y="635.0" text-anchor="end" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">0</text>
+<text x="105.0" y="655.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">0</text>
+<line x1="105" y1="511.6" x2="1080" y2="511.6" stroke="#dce3ea" stroke-width="1.5"/>
+<line x1="300.0" y1="38" x2="300.0" y2="630" stroke="#dce3ea" stroke-width="1.5"/>
+<text x="88.0" y="516.6" text-anchor="end" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">20</text>
+<text x="300.0" y="655.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">20</text>
+<line x1="105" y1="393.2" x2="1080" y2="393.2" stroke="#dce3ea" stroke-width="1.5"/>
+<line x1="495.0" y1="38" x2="495.0" y2="630" stroke="#dce3ea" stroke-width="1.5"/>
+<text x="88.0" y="398.2" text-anchor="end" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">40</text>
+<text x="495.0" y="655.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">40</text>
+<line x1="105" y1="274.8" x2="1080" y2="274.8" stroke="#dce3ea" stroke-width="1.5"/>
+<line x1="690.0" y1="38" x2="690.0" y2="630" stroke="#dce3ea" stroke-width="1.5"/>
+<text x="88.0" y="279.8" text-anchor="end" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">60</text>
+<text x="690.0" y="655.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">60</text>
+<line x1="105" y1="156.4" x2="1080" y2="156.4" stroke="#dce3ea" stroke-width="1.5"/>
+<line x1="885.0" y1="38" x2="885.0" y2="630" stroke="#dce3ea" stroke-width="1.5"/>
+<text x="88.0" y="161.4" text-anchor="end" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">80</text>
+<text x="885.0" y="655.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">80</text>
+<line x1="105" y1="38.0" x2="1080" y2="38.0" stroke="#dce3ea" stroke-width="1.5"/>
+<line x1="1080.0" y1="38" x2="1080.0" y2="630" stroke="#dce3ea" stroke-width="1.5"/>
+<text x="88.0" y="43.0" text-anchor="end" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">100</text>
+<text x="1080.0" y="655.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="14px" font-weight="700" fill="#687789">100</text>
+<line x1="105.0" y1="630.0" x2="1080.0" y2="38.0" stroke="#718199" stroke-width="2.5" stroke-dasharray="9 8"/>
+<circle cx="681.0" cy="374.5" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>hhl_n7_from_python.qasm: VOQC 59.08%, QCOG 43.15%</title></circle>
+<circle cx="391.8" cy="448.7" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>grover_n9_from_python.qasm: VOQC 29.42%, QCOG 30.62%</title></circle>
+<circle cx="880.5" cy="159.0" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>nwq_statevector_n5.qasm: VOQC 79.54%, QCOG 79.55%</title></circle>
+<circle cx="212.8" cy="564.4" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>shor_7_mod_15_n10_from_python.qasm: VOQC 11.05%, QCOG 11.08%</title></circle>
+<circle cx="396.9" cy="444.0" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>grover_n11_from_python.qasm: VOQC 29.94%, QCOG 31.41%</title></circle>
+<circle cx="136.6" cy="610.8" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>shor_7_mod_15_n12_from_python.qasm: VOQC 3.24%, QCOG 3.25%</title></circle>
+<circle cx="684.2" cy="368.5" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>hhl_n9_from_python.qasm: VOQC 59.41%, QCOG 44.17%</title></circle>
+<circle cx="677.6" cy="318.0" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>vqe_n18_from_python.qasm: VOQC 58.72%, QCOG 52.69%</title></circle>
+<circle cx="652.2" cy="332.0" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>vqe_n22_from_python.qasm: VOQC 56.13%, QCOG 50.34%</title></circle>
+<circle cx="628.9" cy="344.8" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>vqe_n26_from_python.qasm: VOQC 53.74%, QCOG 48.17%</title></circle>
+<circle cx="916.6" cy="140.4" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>nwq_boolean_satisfaction_n28.qasm: VOQC 83.24%, QCOG 82.70%</title></circle>
+<circle cx="1027.4" cy="297.3" r="6.8" fill="#3b6fb6" fill-opacity=".86" stroke="#fff" stroke-width="1.5"><title>nwq_binary_welded_tree_n25.qasm: VOQC 94.61%, QCOG 56.20%</title></circle>
+<rect x="105" y="38" width="975" height="592" fill="none" stroke="#aeb9c5" stroke-width="1.5"/>
+<text x="592.5" y="700.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="17px" font-weight="700" fill="#17283b">VOQC (CPU) gate-count reduction (%)</text>
+<text x="30.0" y="334.0" text-anchor="middle" font-family="Arial, sans-serif" font-size="17px" font-weight="700" fill="#17283b" transform="rotate(-90 30.0 334.0)">QCOG (GPU, fused) gate-count reduction (%)</text>
+</svg>

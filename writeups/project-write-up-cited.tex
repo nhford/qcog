@@ -1,0 +1,738 @@
+%%%%%%%% QCOG FINAL PROJECT REPORT %%%%%%%%%%%%%%%%%
+% Requires mlsys2024.sty and mlsys2024.bst.
+
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tabularx}
+
+\usepackage[accepted]{mlsys2024}
+\usepackage{setspace}
+
+\usepackage{listings}
+
+\lstdefinelanguage{OpenQASM}{
+  morekeywords={OPENQASM,include,qreg,h,cx,rz},
+  sensitive=true,
+  morestring=[b]"
+}
+
+\lstset{
+    language=C++,
+    basicstyle=\ttfamily\footnotesize,
+    commentstyle=\color{gray},
+    keywordstyle=\color{blue},
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    frame=single,
+    captionpos=b
+}
+
+\mlsystitlerunning{QCOG: Quantum Circuit Optimization on GPUs}
+
+% Remove all TODOs before submission.
+\newcommand{\reporttodo}[1]{%
+    \par\medskip
+    \noindent{\color{red}\textbf{TODO:} #1\par}
+    \medskip
+}
+
+\begin{document}
+
+\twocolumn[
+\mlsystitle{QCOG: Quantum Circuit Optimization on GPUs}
+
+\begin{mlsysauthorlist}
+\mlsysauthor{Noah Ford}{cmu}
+\mlsysauthor{Changxiang Gao}{cmu}
+\end{mlsysauthorlist}
+
+\mlsysaffiliation{cmu}{
+    School of Computer Science,
+    Carnegie Mellon University,
+    Pittsburgh, PA, USA
+}
+
+\mlsyskeywords{Quantum Circuit Optimization, CUDA, Parallel Computing}
+
+\vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\doublespacing
+
+
+\section{Summary}
+\label{sec:summary}
+
+Our motivating question was to determine how much speed-up a rule-based quantum circuit optimizer, that proposed by Nam et al. \cite{nam2018}, could be achieved by translating the serial but embarrassingly parallel algorithm to GPU-code, all while maintaining the same optimizer performance in terms of circuit size reduction.
+
+We implement a CUDA implementation of the Nam et al. algorithm which runs on the order of $\times142$ times than a serial run on CPU (see Section~\ref{sec:results}). Compared to a state-of-the-art parallel optimizer written for high-performance CPU in Rust, POPQC~\cite{popqc2025}, we outperform in runtime by a factor of $\times12$.  However, in both cases, we reduce the size of the circuit by slightly less, about 14\% worse than the serial implementation and 10\% worse than POPQC. These numbers refer to a twelve circuit and thirty-two circuit benchmark suite respectively\footnote{The serial CPU baseline completed only 12 of the 32 cases; it timed out on the remaining 20. The CPU comparison therefore uses the 12 completed circuits.}, see results section for more details.
+
+\section{Background}
+\label{sec:background}
+
+\subsection{Problem, Inputs, and Outputs}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/qiskit_circuit.png}
+  \caption{Circuit diagram generated with Qiskit.}
+  \label{fig:qiskit-diagram}
+\end{figure}
+
+Quantum computation uses the dataype of quantum bits, or qubits, where an \(n\)-qubit state has complex amplitudes over \(2^n\) basis states. Algorithms apply unitary operations, or quantum gates, on these qubits to manipulate their state in order to measure at the end some outcome.
+
+Quantum circuits are the canonical representation of these quantum algorithms in terms that can be both completely logically explain a quantum computation, and can be compiled to run on quantum hardware.
+
+Figure~\ref{fig:qiskit-diagram} depicts a toy circuit drawn with Qiskit~\cite{qiskit2019}, a platform for writing and compiling quantum circuits. In this example, there are three qubits, $q_0, q_1, q_2$ which have a series of one-qubit and two-qubit gates act on them.
+
+Quantum circuits can be expressed in \textit{.qasm} files, which is a widely accepted open-source format for their representation \cite{openqasm2017}.
+
+
+\begin{lstlisting}[language=OpenQASM,basicstyle=\ttfamily\small]
+OPENQASM 2.0;
+include "qelib1.inc";
+qreg q[5];
+h q[3];
+h q[4];
+cx q[1], q[4];
+rz(-pi/4) q[4];
+cx q[0], q[4];
+rz(pi/4) q[4];
+cx q[1], q[4];
+rz(-pi/4) q[4];
+cx q[0], q[4];
+cx q[0], q[1];
+\end{lstlisting}
+
+A \textit{.qasm} file contains a line for every gate operation that acts on qubits in the circuit. The output of the quantum optimizer, and thus the output for our problem, is a circuit represented once again in \textit{.qasm} file format.
+
+There are several qubit \cite{nam2018,voqc2021} ``gate sets'' to represent circuits, but we choose one of the most well-known and simpliest for using the Nam et al. rule-based approach: $X, CX, H, RZ(\theta)$, meaning NOT, CNOT, Hadamard, and Rotate by Z flip parameterized by $\theta$. The meanings of each of these are out of scope for this project and can be seen as black boxes for our purposes.
+
+There exist different metrics for quantifying size of the circuit, each of which are proxies for circuit complexity. Width is the number of qubits but is always fixed even after optimization. Depth is the longest path of gates in the circuit and by the product of reducing total gate count, is often reduced. Total gate count is the metric we optimize for its simplicity to reduce and its effect to lower other logical metrics as well. 
+
+The motivation of most quantum optimizers is to reduce the number of total gates, as each gate can introduce error once run on real hardware.
+
+After we produce an optimized circuit, it must be verified to be equivalent. We opt for an off-the-shelf circuit equivalence validator \cite{qcec2021} which in shorts runs circuit simulation to verify that our reduced circuit and the original circuit map all inputs to the same outputs.
+
+\subsection{Data Structures and Operations}
+
+After reading in the \textit{.qasm} file of the circuit, we then represent it as a flattened struct of arrays (see Listing~\ref{lst:circuit-view}).
+
+The methodology behind the struct of arrays, as opposed to other common representation structures like a tree \cite{popqc2025} or even an array of structs is twofold. First, the most frequently checked field is \texttt{gate\_type} so we would prefer to maintain as much locality as possible when performing quick sweeps of the circuit. Second, we would like to maintain the invariant that every logical next qubit on a given wire is a fixed number of index hops away.
+
+In this flattened representation, all qubit gates are intermixed in a compact and cache-friendly manner, but also provide doubly-linked pointers to advance along a given qubit's wire.
+
+\subsection{Algorithm and Related Work}
+
+
+
+Based on Nam's Optimizer \cite{nam2018}, there are five optimization heuristics to reduce the number of gates in a circuit. We have listed them in the table below.
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{|c|p{0.21\linewidth}|c|X|}
+\hline
+\textbf{\#} & \textbf{Optimization} &
+\shortstack{\textbf{Runtime}\\\textbf{(gates)}} &
+\textbf{Parallelization} \\
+\hline
+1 & Hadamard Reduction & $O(g)$ &
+Each hadamard operation can verify whether it can be reduced independently \\
+\hline
+2 & Single-qubit gate cancellation & $O(g^2)$ &
+Each gate checks and tries to commute with future gates such that
+it can be canceled with its inverse \\
+\hline
+3 & Two-qubit gate cancellation & $O(g^2)$ &
+Each gate that occupies 2 qubits (only CNOT in this set) attempts to commute with future gates until it cancels with its inverse\\
+\hline
+4 & Rotation merging & $O(g^2)$ &
+Combine RZ gates which have the same ``phase polynomial''\footnote{A phase polynomial represents accumulated circuit phase as a sum of parity functions of the input bits. Rotations associated with the same parity function can be combined by adding their angles; see Nam et al.~\cite{nam2018}.}.  \\
+\hline
+5 & Floating $R_z$ gates & $O(g^3)$ &
+This has a very large search space for moving Rotation gates between
+other sub-circuits within the entire circuit \\
+\hline
+\end{tabularx}
+\end{table}
+We rely on a standard set of commutation identities to safely reorder gates while preserving circuit equivalence (Figure~\ref{fig:commutation-rules}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/commutation-rules.png}
+  \caption{Gate commutation rules used to move gates past each other during local rewriting.
+  (Figure recreated from our implementation notes.)}
+  \label{fig:commutation-rules}
+\end{figure}
+
+Hadamard reduction exploits the fact that Hadamards can conjugate between $X$ and $Z$ (and swap control/target structure in CNOT patterns), enabling local simplifications (Figure~\ref{fig:hadamard-reductions}). The motivation here is that Hadamard gates can prove tricky for other optimization rules, so even if a rewrite preserves total number of gates, reducing number of hadamard gates is still a positive outcome.
+
+Single qubit gate cancellation is a similar discovery process where you seek to cancel a gate and its inverse, which in the case of each of the single qubit gates is itself $H, X, RZ(\theta)$ (not that for $RZ$, it does not necessarily cancel with other $RZ$ gates, but they can be combined with a single $RZ$ with an angle that is their sum). The same commutation rules apply for searching for an inverse cancellation.
+
+Two qubit gate cancellation is simply the previous step except for that you seek to cancel the CNOT gate with another CNOT. Refer to the commutation rules above (Figure~\ref{fig:commutation-rules}).
+
+Rotation merging is a more complicated rewrite which but still starts as a local rewrite. Essentially, within a quantum circuit, there are sub-circuits of non-$H$ gates for which you can identify $RZ$ gates that may or may not act on the same qubits, but if they are combined, produce the same result for the sub-circuit, see (Figure~\ref{fig:rotation-merging}).
+
+The fifth optimization is only used in a ``Heavy'' mode of the optimizer that remained out of scope for our implementation, but we note for the sake of completeness.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/hadamard-reductions.png}
+  \caption{Hadamard reduction patterns used by the optimizer.
+  (Figure recreated from our implementation notes.)}
+  \label{fig:hadamard-reductions}
+\end{figure}
+
+The above mentioned optimizations are done in a strict sequential order. The "Light" sequence of operations is given below
+\[
+    1,\;3,\;2,\;3,\;1,\;2,\;4,\;3,\;2.
+\]
+
+This sequence is repeated until there is no reduction in circuit size observed.
+
+\subsection{Workload and Parallelism}
+
+The paper provided a sequential algorithm to run a quantum algorithm optimizer, which gave multiple opportunities to parallelize. For optimizations 1 to 3, each gate can independently search its adjacent gates to find the set of gates to commute or cancel with.
+
+For optimization 4, it consists of a labeling and merging phase. The labeling phase cannot easily be done with per-gate parallelism, as the label for later gates on a qubit's wire depend on that of previous gates. There, there exist significant dependencies between gates affecting ideal parallelism.
+
+Divergence exists even when considering the gate-parallel operations, because in the discovery for optimization rewrites, only some of the gates will start at patterns where we can initiate a rewrite. These such patterns will then have more execution steps to perform the operation while gates not belonging to a rewrite will return early.
+
+Additionally, traversal of gates is determined largely by their next and previous gates on their logical wire which while always a constant number of index hops away, need not be adjacent in physical memory. This means that threads can overlap their accesses of cache lines with each other.
+
+\section{Approach}
+\label{sec:approach}
+
+\subsection{Technologies and Target Hardware}
+
+Our code is mainly written in C++ and CUDA 11.7, to support our compilation on a single NVIDIA RTX 2080 on the GHC machine. 
+
+Additionally, our codebase relies on scaffolding  for reading in \textit{.qasm} circuits which were originally written in Rust in the POPQC repository \cite{popqc2025} (source code: \url{https://github.com/UmutAcarLab/popqc}). These have been transpiled to C++.
+
+\subsection{Circuit Representation}
+
+The implementation stores gate attributes in contiguous
+structure-of-arrays storage. A device-side circuit view references
+the GPU allocation. Angles retain a coefficient of $\pi$ and a
+real-valued remainder.
+
+The host parser is adapted from POPQC's Rust QASM parser, as recorded
+in the repository's third-party notices.
+
+\begin{lstlisting}[
+    caption={Circuit view for the structure-of-arrays representation.},
+    label={lst:circuit-view}
+]
+struct CircuitView {
+    GATE *gate_type;
+
+    // angle = angle_pi[0][g] * pi
+    //       + angle_pi[1][g]
+    float *angle_pi[2];
+
+    int *qubit_0; // CNOT control
+    int *qubit_1; // CNOT target
+
+    // Links for each gate operand.
+    int *next_idx[2];
+    int *prev_idx[2];
+
+    // Wire boundaries; -1 if empty.
+    int *qstart_indices;
+    int *qtail_indices;
+
+    // Pending Pauli state per qubit.
+    CARRY *xz_carry;
+};
+\end{lstlisting}
+
+For gate $g$, \texttt{qubit\_0[g]} and
+\texttt{qubit\_1[g]} identify the qubit wires that it operates on.
+For a double-qubit gate like CNOT, these are the control and target, respectively. For the remaining single-qubit gates, it acts on \texttt{qubit\_0[g]}. 
+The 2 indices of \texttt{next\_idx} and \texttt{prev\_idx}
+follow the same rules as \texttt{qubit\_0[g]} and \texttt{qubit\_1[g]}.
+These links support traversal along qubit wires without scanning
+unrelated gates.
+
+The gate-indexed arrays support assigning GPU threads to candidate
+starting gates, while wire boundary and Pauli-carry arrays are indexed
+by qubit. Separating attributes allows neighboring threads to access
+contiguous elements when reading the same field, although following
+circuit links introduces irregular memory accesses.
+
+Once a qubit is removed as a result of an optimization, it is marked as a tombstone, where tombstone is a gate type. Its logical predecessor and successor on its qubit wire then must logically remove it from their neighbor pointers. Compaction of these tombstones to physically remove them is only done at the end.
+
+\subsection{Mapping Operations to Parallel Hardware}
+
+In our final version of our optimizer, all work is performed on the GPU. Initially, there were small sequential passes that were performed on CPU that required to be moved over to CPU, but those have since been optimized to higher parallelized GPU operations.
+
+For the majority of the kernels, there is one thread launched per non-tombstoned gate in the circuit. Meaning that throughout the optimization process, we maintain a count of the number of active gates to then launch kernels. We prefer a 256-thread block size because empirically we observed no speed-up from deviated from such, which contains 8 warps, each of 32 threads.
+
+\begin{lstlisting}[language=C,basicstyle=\ttfamily\small,
+  caption={Pseudocode for the fused optimization passes and host-side passes.},
+  label={lst:fused-passes}]
+do {
+  round_changed = false;
+
+  // Fused local routines 1-3, repeated three times
+  for (int pass = 0; pass < 3; ++pass) {
+    reset_match_state();
+    match<<<blocks, threads>>>(num_gates, circuit, ..., FUSED);
+    apply<<<blocks, threads>>>(num_gates, circuit, ...);
+    relink_per_gate<<<blocks, threads>>>(num_gates, circuit);
+    round_changed |= read_changed_flag();
+  }
+
+  // Routine 4: group and merge RZ gates
+  rz_indices = select_rz_gates();
+  label_rz_one_worker_per_gate<<<blocks, threads>>>(...);
+  stable_sort_by_parity_label(rz_indices, rz_labels);
+  if (has_repeated_labels) {
+    rz_merge<<<blocks, threads>>>(...);
+    relink_per_gate<<<blocks, threads>>>(num_gates, circuit);
+  }
+
+  // Run once, immediately after the first routine 4
+  if (!pauli_propagation_done) {
+    host_not_propagation(...);
+    relink_per_gate<<<blocks, threads>>>(num_gates, circuit);
+    pauli_propagation_done = true;
+  }
+
+  round_changed |= stage_changed();
+} while (round_changed);
+
+// After convergence
+host_compact(...);
+\end{lstlisting}
+
+Uneven work is assigned to threads particularly in the \texttt{match} kernel where threads that do not start a suitable reduction pattern return immediately while others require multi-index hopping until discovery is terminated.
+
+\texttt{relink} also presents significant work-imbalance because this kernel logically removes tombstones, but for gates that are not affected by tombstones, they can simply return immediately without rewriting their neighbor pointers.
+
+\subsection{Hadamard Reductions}
+
+To parallelize this, we split the optimization into a matching phase and an apply phase. 
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/match_apply.png}
+  \caption{Resolution of contending circuit writes}
+  \label{fig:match_apply}
+\end{figure}
+
+In the match phase, we ran a thread per gate in the circuit. For each thread, it will check if it is an $H$-gate, and check for the 3 cases of optimization. Upon a successful scan, the thread will attempt to claim the gates within its optimization span by setting its id value on the gates' indicies in a separate array that tracks the potential owner of each gate. We resolve potential conflicts by having the thread with the smaller id retain control of the gate. 
+
+In the apply phase, each thread will find the appropriate starting point and apply the optimization that was identified in the match phase. In general, for operator fusion (like $R_z$), the earliest gate is kept, while the rest of the fused gates are converted to tombstones. 
+% \reporttodo{Explain matching, atomic ownership, candidate selection,
+% and application. Illustrate overlapping candidates and describe the
+% invariants that make concurrent updates safe. Explain why valid
+% connectivity is necessary before subsequent searches.}
+
+\subsection{Single and Double-qubit Gate Reductions}
+
+The parallel implementation of these reductions largely follows that of the Hadamard pattern discovery. However, these two require a larger search space because of the necessity to consider commutation rules Figure~\ref{fig:commutation-rules}.
+
+However, we bound the number of gates we commute over by 64 as a measure to reduce the memory burden of a single thread. This is the single largest explanatory factor for why our implementation observes worse total reduction than others as we do not consider the entire search space of commutations.
+
+Like the Hadamard pattern, only the thread that starts at the pattern will try to write that it owns a possible cancellation pattern in the \texttt{match} step. In the fused implementation, this \texttt{match} and \texttt{apply} behavior is actually done all in parallel across the first three rewrite rules.
+
+\subsection{Pauli Gate Propagation}
+
+In the effort to unlock other local optimizations, two Pauli gates, $X$ and $RZ(\pi)$ can be ``pushed'' to the end of the circuit.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/pauli_propagation.png}
+  \caption{Pauli propagation rewrite rules}
+  \label{fig:pauli_propagation}
+\end{figure}
+
+Not listed above is the transformation that $HX \rightarrow ZH$. This is why our implementaiton tracks a carry for $Z$ as well as $X$.
+
+In the original Nam paper \cite{nam2018}, this was done as a part of subroutine 4. However, after empirical consideration, we considered that all of the other rewrites in the subroutines do not generate new $X$ gates, such that this step only need be performed once.
+
+So it is done once after our first run through of subroutine 4 but not again.
+
+\subsection{Rotation Merging}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/rotation-merging.png}
+  \caption{Rotation merging schematic used by our optimizer.}
+  \label{fig:rotation-merging}
+\end{figure}
+
+
+On principle, we merge rotation gates (Rz) if they are acting on the same phase polynomial combination of the input. We have dissected this into the following policy
+
+\begin{itemize}
+    \item In the beginning, represent the state of the first gate in each qubit with a randomly generated 128-bit integer
+    \item Propagate this value to the next $X$ or $R_z$ gate
+    \item Upon reaching a $CNOT$ gate, propagate the original bitstring state in the control qubit, and propagate the XOR of the bitstring of both control and target inputs for the target output 
+    \item Upon reaching an $H$ gate, propagate a new randomly generated 128-bit integer
+\end{itemize}
+
+This strategy splits into separate labeling and merging phases. The labeling phase is responsible for returning a list of list of $Rz$ gates that are embodied by the same 128-bit integer state. The merging phase merges all $R_z$ gates under the same phase polynomial into the first $R_z$ gate in the gates sequence, and converts the rest to tombstones.
+
+Initially, we parallelized the merging phase by running a thread for each group of $R_z$ gates, since different groups have no contention for data with each other. This is done by flattening the list of lists into a single of $R_z$ gate indices, and then passing in the group boundaries within the flattened list for the CUDA thread to correspond to.  
+
+Next, we made an altered gate-parallel implementation where we launched a thread per-$RZ$ gate. We first needed to precompute the bit strings for the qubits at the start and after each of the $H$ gates, but then for every $RZ$ gate, we retroactively compute its bit string by walking its qubit wire and all of the neighboring wires that feed CNOT into its wires as target. This approach favors broader parallelism with more repeated work but empirically was much faster than the serial approach. It then relies on a thrust CUDA-native stable sorting algorithm to identify like bit strings and then elects the first of each to be the combined $RZ$ gate \cite{thrust2022}.
+
+\subsection{Compaction and Relinking}
+Relinking and compaction separate the logical and physical removal of tombstoned gates. First, recall that gates are stored in a struct-of-array style and are updated to gate type, tombstone, when they are no longer logically needed in the circuit.
+
+\texttt{relink} is performed by a gate-parallel kernel which launches a thread per gate. If and only if the gate has a predecessor or successor that is a tombstone, does it walk its qubit wire to find the next non-tombstone to point to. So large work-imbalance may be introduced here.
+
+We separate this logical relinking as distinct from the \texttt{apply} kernel for the following reason. If relinking were to be done in the \texttt{apply} phase, then it would need reserve a ``lock'' or claim an owning pattern over its neighbor to the left and right of all of the gates it acts upon in case it tombstones them. This could introduce the contention of two disjoint but adjacent gat patterns and therefore necessitate more rewrite rounds.
+
+Compaction is deferred to once after the entire optimization run and is largely done for the ease of writing the circuit back to its output. Compaction was originally thought to be a vital step to do frequently to enable greater locality of index hopping in the struct of arrays model. However, its expensive serial runtime strongly outweighed any benefit observed. Therefore, at present it is done once at the end and could be even removed in a future implementation if the script that writes the output is wired to ignore tombstones.
+
+% \subsection{Development and Optimization Process}
+
+% \reporttodo{Edit: might not be needed, we can just embed in the previous headers when we describe how each optimization was made
+
+% Tell the optimization history: initial design, observed
+% problem, diagnostic measurements, attempted fix, and resulting
+% decision. Cover CPU serial versus serial GPU work, frequent versus
+% deferred compaction, linking strategies, and separate versus fused
+% scheduling. Include unsuccessful approaches and regressions.
+% Identify commits for historical configurations.}
+
+\subsection{Other Optimizations}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fused_flowchart.png}
+  \caption{Order of optimization subroutines in fused approach}
+  \label{fig:fused_flowchart}
+\end{figure}
+
+On top of optimizing the separate heuristic checks in the Nam, we also investigated fusing the heuristic check for optimizations 1 to 3 together rather than look for them in separate stages. The motivation was to help reduce the total number of rounds of optimizations and quicker convergence. 
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Experimental Setup}
+
+Table~\ref{tab:current-configuration} summarizes the verified current machine and build configuration used for the experiments.
+
+We ran our optimizer on the 32 POPQC test cases \cite{popqc2025,popqc-code} (benchmark source: \url{https://github.com/UmutAcarLab/popqc}), and verified the equivalence (up to a global phase) of our compressed circuit with the original circuit with QCEC~\cite{qcec2021,qcec-code} (software: \url{https://github.com/munich-quantum-toolkit/qcec}). 
+
+
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Parameter & Verified current configuration \\
+\midrule
+Machine & \texttt{ghc38.ghc.andrew.cmu.edu} \\
+CPU & Intel Core i7-9700, 3.00\,GHz base frequency \\
+CPU cores / hardware threads & 8 physical cores / 8 hardware threads; one socket \\
+GPU & NVIDIA GeForce RTX 2080; 8\,GiB device memory; compute capability 7.5 \\
+System RAM & 15.45\,GiB reported by the operating system \\
+CUDA toolkit & CUDA 11.7, NVCC V11.7.99 \\
+NVIDIA driver & 550.67; \texttt{nvidia-smi} reports CUDA support up to 12.4 \\
+Host compiler & GCC 9.5.0 (\texttt{g++-9}) for the verified FP64 build \\
+Build flags & \texttt{nvcc -ccbin g++-9 -std=c++17}; no explicit
+optimization-level or GPU-architecture flags in this build command \\
+Angle representation & FP64 pi coefficient and radian remainder on CPU/GPU;
+17-significant-digit QASM output \\
+GPU launch configuration & Default 256 threads per block \\
+Fused verification options & \texttt{--fused --link-mode per-gate-1234};
+three fused local sweeps followed by Routine 4 per round;
+repeat to convergence; one final compaction \\
+\bottomrule
+\end{tabularx}
+\caption{Verified current hardware and FP64 build configuration, inspected on
+December 10, 2026. These observations do not establish the build or machine
+configuration of historical datasets that lack run metadata. The source
+revision is a base commit plus a modified working tree, not a clean release.}
+\label{tab:current-configuration}
+\end{table*}
+
+The benchmark set combines compact arithmetic and Toffoli circuits, QFT, QAOA, VQE, and Hamiltonian-simulation circuits with larger POPQC workloads, including Grover, HHL, Shor, and NWQ circuits.
+
+The default cohort selects the 32 input circuits living in the POPQC repository as the canonical set of circuits. This 32-circuit suite spans 5--60 qubits and 6,000--approximately 5.95 million gates.
+
+
+\subsection{Metrics and Measurement Method}
+
+We define speedup as
+\[
+    S = \frac{T_{\mathrm{baseline}}}{T_{\mathrm{QCOG}}},
+\]
+and gate-count reduction as
+\[
+    R = 100
+    \frac{G_{\mathrm{in}}-G_{\mathrm{out}}}{G_{\mathrm{in}}}.
+\]
+
+We largely refer to runtime as total wall clock time from the start of the optimizer; so its first host call of \texttt{optimize} to when the circuit's last call to \texttt{compact} is made. We do not count the reading of the circuit from its \textit{.qasm} file, nor its writing back out.
+
+\subsection{Correctness and Optimization Quality}
+
+\begin{tabular}{lr}
+\hline
+Verification Result & Count \\
+\hline
+Pass: equivalent & 4 \\
+Pass: equivalent up to global phase & 20 \\
+Timeout & 8 \\
+\hline
+Total & 32 \\
+\hline
+\end{tabular}
+
+To verify the correctness of our optimizer, we used the QCEC benchmark (TODO: cite QCEC paper) which 
+
+\reporttodo{Report parser, rewrite, statevector, phase-merge, fused,
+and link-invariant checks with tested commits. Explain equivalence
+up to global phase. Gate-count agreement alone is not equivalence.}
+
+\reporttodo{State whether QCEC checked final benchmark outputs.
+Main's runner does not currently perform QCEC checks. Separate
+verified, failed, inconclusive, and timed-out checks. Recheck or disclose
+the previously observed commutation-test compile issue and GPU
+wire-boundary failure before claiming the complete suite passes.}
+
+\subsection{Comparison with Reference Optimizers}
+
+\begin{table}
+    \centering
+    \caption{QCOG vs. CPU on 12-circuit suite}
+        \label{tab:cpu-comparison}
+    \resizebox{\linewidth}{!}{%
+        \begin{tabular}{lcc}
+            \toprule
+            Method & \multicolumn{2}{c}{Mean} \\
+            \cmidrule(lr){2-3}
+            & Runtime (s) & Gate Reduction (\%)\\
+            \midrule
+            QCOG (GPU) & 0.812 & 44.44 \\
+            VOQC (CPU Nam-only) & 116.431 & 51.51  \\
+            POPQC (CPU SOTA) & 9.919 & 49.47 \\
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+The two reference optimizers that we compare against are POPQC, which is a recursive cut-and-meld~\cite{popqc2025} algorithm that is highly parallelizable. This approach requires calling an optimizer oracle to locally optimize small series of layers of the circuit. Said POPQC implementation calls a Rust written high performance CPU oracle of VOQC~\cite{voqc2021} which is a largely faithful instantiation of the Rust rewrite rules.
+
+Then the VOQC baseline is simply passing the entire circuit to this VOQC executable.
+
+Notably, we perform significantly faster than both the VOQC and the POPQC optimizers. As noted in above discourse, our gate reduction is slightly worse, but this arises from the capped budget of commutation search space.
+
+Table~\ref{tab:cpu-comparison} looks at only a 12-circuit subset where the serial implementaiton did not time out, because that was the observed behavior on the 20 other circuits in the POPQC benchmark suite.
+
+\subsection{Performance Across Problem Sizes}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/runtime_comparison.png}
+  \caption{Runtime comparsion to POPQC.}
+  \label{fig:vs_popqc}
+\end{figure}
+
+Compared to a state-of-the-art parallel optimizer, POPQC, we note that we significantly outperform on all circuit sizes.
+
+Notably, for much of our development, our runtime speed-up on smaller circuits was much worse, even negative to POPQC. This can be largely explained by the overhead of kernel launches.
+
+However, after iterative improvements causing rapid reductions in bottlenecks, we have found that circuits of all tested sizes; between 5 and 60 qubit circuits, and between ~5,800 and ~6,000,000 total gates; we outperformed the CPU model.
+
+
+\subsection{CPU versus Serial GPU Work}
+
+For many of our intermediate implementations before we arrived at our final solution, we had extensive serial implementations of rotation merging, gate compaction, and gate relinking.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/serial_gpu_vs_cpu.png}
+  \caption{Serial work on CPU vs. GPU.}
+  \label{fig:serial_gpu_vs_cpu}
+\end{figure}
+
+Thus we considered whether performing said operations on host code (CPU) would outperform that of a single CUDA thread. Understanding that the given power of a single GPU thread is significantly less than that of the CPU thread, the trade-off then came down to whether the cost of data movement onto CPU was overall worthwhile.
+
+The ablation performed above in Figure~\ref{fig:serial_gpu_vs_cpu} demonstrated that large serial work was better off on host code. However, for our final implementation, we were able to make enough of this serial work parallelizable, such that the trade-off made small GPU work the choice.
+
+\subsection{Compaction Ablation}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/compaction_comparison.png}
+  \caption{Speed-up from deferred compaction.}
+  \label{fig:compaction_comparison}
+\end{figure}
+
+The starkest and most clear speed-up we found in an ablation study arose from the reduction in our frequency of physical compaction.
+
+Given that compaction exists strictly to remove tombstones physically and not logically, it is not necessary to perform any gate reduction rules. In theory, it would help make the circuit more compaction such that the index hops are closer, however we did not observe that this trade-off was worth it at all.
+
+The choice to compact once after the entire run of the optimizer proved clear.
+
+\subsection{Connectivity Maintenance Ablation}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/linking_comparison.png}
+  \caption{Speed-up from different relinking strategies.}
+  \label{fig:linking_comparison}
+\end{figure}
+
+In between fully serial code and per-gate parallelism, we tinkered with per-qubit parallelism for much of our development. The thought was that if you're logically removing tombstones, this could be accomplished by launching a thread for each qubit and then fixing the neighbor pointers when you encounter a tombstone.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/grovern9-relink-log.png}
+  \caption{Profiling of \texttt{grover\_n9} circuit.}
+  \label{fig:relink-profile}
+\end{figure}
+
+However, once we profiled a couple of candidate large circuits, we noted that the bottleneck appeared to be this expensive and frequent relinking.
+
+So the decision was made to ablate faster relinking approaches. A option we considered was fusing relinking into the apply kernel, but this required rserving the predecessor and sucessor of patterns that we desired to match which caused extra rounds of convergence due to contention.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/grover-final.png}
+  \caption{Profiling of \texttt{grover\_n9} circuit; final implementation.}
+
+  \label{fig:grover-final}
+\end{figure}
+
+The final solution we arrived at was the per-gate launch of relinking, where we only need to patch tombstones if a given gate was the neighbor to one. Notice that the relinking time is almost entirely reduced.
+
+\subsection{Fused Scheduling Ablation}
+
+We ran the POPQC test cases on the optimizer running on Light sequence vis-a-vis the optimizer running with the fused kernel described in section 3.9. 
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/stage_by_size.png}
+  \caption{Stage-wise runtime breakdown as a function of circuit size.}
+  \label{fig:stage-by-size}
+\end{figure}
+
+Our hypothesis was that the fused kernel might be able to detect more patterns to be matched per round, and thus reduce the number of rounds required to achieve convergence. 
+
+However, the data demonstrates a small 1.15x geometric-mean speedup for the fused kernel optimizer, and Figure 12 shows that both optimizers behave similarly with large test cases (circuits containing at least 100,000 gates), while the fused kernel optimizer performs slightly better on medium-sized circuits. 
+
+\subsection{Bottlenecks and Limits to Speedup}
+
+\begin{table}[t]
+\centering
+\caption{Runtime breakdown by optimization phase for the Grover $n=9$ circuit.}
+\begin{tabular}{lrr}
+\hline
+Phase & Time (ms) & Total (\%) \\
+\hline
+Phases 1--3 & 0.756 & 22.3 \\
+Relinking & 0.292 & 8.6 \\
+Phase 4 (RZ merge) & 1.781 & 52.5 \\
+Pauli propagation & 0.239 & 7.0 \\
+Compaction & 0.324 & 9.6 \\
+\hline
+Total & 3.392 & 100.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Observing the \texttt{grover\_n9} circuit in Figure~\ref{fig:grover-final}, we can see that the longest stretches of time are dedicated to the stage 4 optimization: phase-polynomial reduction. We have succesfully reduced the runtime of the relinking and compacting phases such that the largest un-addressed piece is that of the retroactive labeling of bit strings. 
+
+Phases 1-3 are entirely made gate-parallel so remaining speed-up would have to be in terms of better cache re-use or access patterns. Pauli propagation is done serially but does not dominate an extensive amount of time.
+
+
+\subsection{Discussion, Limitations, and Future Work}
+
+GPU presented a highly suitable target for this parallelizable work. Not only were the per-gate local rewrites able to be made incredibly fast with kernel launches, but less intuitive and seemingly serial work could be represented as per-gate parallel operations. These including logically removing tombstones as well as circuit compaction.
+
+Limitations including comparing our results against only one state-of-the-art optimizer, POPQC. Additionally, the serial-only Nam et al. CPU run is not maximally optimized for CPU work. It lives as an executable in the POPQC repository designed to be called on local rewrites only. Another limitation is that VOQC itself is only a common instantiation of the Nam et al. rules as opposed to be a completely faithful version of them.
+
+Additionally, extensive profiling on nsight compute remains. The large amount of optimizations were made looking at overall wall-clock. A more thorough understanding of the GPU behavior could unlock more optimizations.
+
+Future works would be determing a largely gate-paralell implementation of the step 4: phase polynomial reduction. Additionally, an implementation of the ``Heavy'' version of the Nam et al. optimizer. That was initially a stretch goal and remains as such.
+
+The last future work would be an adaptive scheduler which decides to do kernel launches if the circuit is sufficiently large, otherwise does CPU execution on smaller inputs. This arises from the fact that we observed relatively worse performance for our GPU implementation on smaller circuits.
+
+
+\begin{thebibliography}{10}
+
+\bibitem{nam2018}
+Y. Nam, N. J. Ross, Y. Su, A. M. Childs, and D. Maslov,
+``Automated optimization of large quantum circuits with continuous parameters,''
+\textit{npj Quantum Information}, vol. 4, art. 23, 2018.
+\url{https://doi.org/10.1038/s41534-018-0072-4}.
+
+\bibitem{popqc2025}
+P. Liu, J. Arora, M. Xu, and U. A. Acar,
+``POPQC: Parallel Optimization for Quantum Circuits,''
+in \textit{Proceedings of the 37th ACM Symposium on Parallelism in Algorithms and Architectures (SPAA '25)}, 2025, pp. 269--283.
+\url{https://doi.org/10.1145/3694906.3743325}.
+
+\bibitem{popqc-code}
+U. A. Acar Lab, ``POPQC source code and benchmark circuits.''
+\url{https://github.com/UmutAcarLab/popqc}.
+
+\bibitem{voqc2021}
+K. Hietala, R. Rand, S.-H. Hung, X. Wu, and M. Hicks,
+``A Verified Optimizer for Quantum Circuits,''
+\textit{Proceedings of the ACM on Programming Languages}, vol. 5, no. POPL, art. 37, 2021.
+\url{https://doi.org/10.1145/3434318}.
+
+\bibitem{qiskit2019}
+Qiskit contributors, ``Qiskit: An Open-source Framework for Quantum Computing,''
+Zenodo, version 0.7.2, 2019.
+\url{https://doi.org/10.5281/zenodo.2562111}.
+
+\bibitem{openqasm2017}
+A. W. Cross, L. S. Bishop, J. A. Smolin, and J. M. Gambetta,
+``Open Quantum Assembly Language,'' arXiv:1707.03429, 2017.
+\url{https://arxiv.org/abs/1707.03429}.
+
+\bibitem{qcec2021}
+L. Burgholzer and R. Wille,
+``QCEC: A JKQ tool for quantum circuit equivalence checking,''
+\textit{Software Impacts}, vol. 7, art. 100051, 2021.
+\url{https://doi.org/10.1016/j.simpa.2020.100051}.
+
+\bibitem{qcec-code}
+Munich Quantum Toolkit, ``MQT QCEC: A Tool for Quantum Circuit Equivalence Checking.''
+\url{https://github.com/munich-quantum-toolkit/qcec}.
+
+\bibitem{thrust2022}
+NVIDIA, ``Thrust: CUDA C++ Template Library,'' CUDA Toolkit 11.7 documentation, 2022.
+\url{https://docs.nvidia.com/cuda/archive/11.7.0/thrust/index.html}.
+
+\end{thebibliography}
+
+\section{List of Work by Each Student, and Distribution of Total Credit}
+\label{sec:contributions}
+
+\subsection{Noah Ford}
+
+Primary author rewrite rule 1, Pauli gate propagation, compaction and relinking. Designed delayed compaction and per-gate relinking optimizations.
+
+\subsection{Changxiang Gao}
+
+Primary author of rewrite rules 2,3,4 as well as circuit equivalence verification. Designed kernel fusion optimization.
+
+\subsection{Distribution of Total Credit}
+
+$50\%$ and $50\%$. This was a strong collaborative effort.
+
+\end{document}

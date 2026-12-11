@@ -3,4 +3,5 @@ description: 15-618 Final Project
 url: "https://nhford.github.io"
 baseurl: "/qcog"
 header_pages:
+  - final-report.md
   - initial-proposal.md
